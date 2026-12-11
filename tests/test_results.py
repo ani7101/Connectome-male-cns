@@ -72,3 +72,28 @@ def test_archive_validation(sweep, tmp_path):
     _update(jobs[0]["out_path"], wired_fingerprint="other")
     with pytest.raises(ValueError, match="Inconsistent wiring"):
         summarize_results(tmp_path, conn)
+
+
+def test_reject_mixed_sweep_after_smaller_overwrite(tmp_path):
+    conn = make_synthetic_connectome(18)
+    cfg = SweepConfig(out_dir=tmp_path, rungs=("standard",), experiments=("vinegar",),
+                      n_seeds=2, sim_cfg=SimConfig(duration_ms=10, onset_ms=5))
+    for shard in range(2):
+        run_sweep(conn, cfg, shard_id=shard, num_shards=2)
+    assert len(summarize_results(tmp_path, conn)["trials"]) == 4
+    run_sweep(conn, replace(cfg, n_seeds=1, base_seed=11, overwrite=True))
+    with pytest.raises(ValueError, match="Mixed sweep"):
+        summarize_results(tmp_path, conn)
+
+
+def test_reject_changed_metadata_and_unverifiable_archives(sweep, tmp_path):
+    conn, jobs = sweep
+    with pytest.raises(ValueError, match="metadata mismatch"):
+        summarize_results(tmp_path, replace(conn, cell_types=np.roll(conn.cell_types, 1)))
+    path = jobs[0]["out_path"]
+    with np.load(path) as archive:
+        payload = dict(archive)
+    del payload["sweep_digest"]
+    np.savez(path, **payload)
+    with pytest.raises(ValueError, match="Missing sweep provenance"):
+        summarize_results(tmp_path, conn)

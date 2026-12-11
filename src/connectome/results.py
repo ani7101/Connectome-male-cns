@@ -10,6 +10,7 @@ import pandas as pd
 
 from connectome.aggregate import aggregate_trials
 from connectome.data import select_population
+from connectome.runner import connectome_meta_digest
 from connectome.types import Connectome
 from connectome.wiring import wiring_fingerprint
 
@@ -41,12 +42,22 @@ def _populations(conn, roi_map):
 
 def _read_trials(root, conn, masks):
     fp = wiring_fingerprint(conn)
+    metadata = connectome_meta_digest(conn)
+    sweep = None
     rows, wirings = [], {}
     for path in sorted(root.glob("*/draw_*/*/*/seed_*.npz")):
         with np.load(path, allow_pickle=False) as z:
             job = json.loads(z["job_spec"].item())
             if z["base_fingerprint"].item() != fp:
                 raise ValueError(f"Base fingerprint mismatch at {path}")
+            if not {"sweep_digest", "connectome_meta_digest"}.issubset(z.files):
+                raise ValueError(f"Missing sweep provenance at {path}. Rerun in a fresh directory.")
+            if z["connectome_meta_digest"].item() != metadata:
+                raise ValueError(f"Connectome metadata mismatch at {path}")
+            digest = z["sweep_digest"].item()
+            if not digest or (sweep is not None and sweep != digest):
+                raise ValueError(f"Mixed sweep configurations at {path}. Rerun in a fresh directory.")
+            sweep = digest
             key = job["rung"], job["draw_id"]
             wired = z["wired_fingerprint"].item()
             if wirings.setdefault(key, wired) != wired:
