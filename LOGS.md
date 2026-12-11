@@ -625,3 +625,138 @@ tests/test_wiring.py::test_empty_wiring_diagnostics_zero_turnover PASSED [100%]
 
 ============================== 66 passed in 2.88s ==============================
 ```
+
+
+---
+
+## Wave 3 (Layer 3: `10^x` Sweep Runner & ER / Spectral Theory)
+
+**Date:** 2026-12-11
+**Branch:** `feat/wave3-runner-spectral` (base `43ba741`; `master` untouched at `43ba741`)
+**Commit range:** `2b22af0`..`16cf9c4` (2 commits on `feat/wave3-runner-spectral`, cherry-picked after verifier inspection)
+**Scope:**
+- Layer 3A: `src/connectome/runner.py` (`277 LOC`), `tests/test_runner.py` (`263 LOC`)
+- Layer 3B: `src/connectome/spectral.py` (`229 LOC`), `tests/test_spectral.py` (`245 LOC`)
+- Total Wave 3 delta: `1014 LOC`
+
+### Chronological Commit Log (on `feat/wave3-runner-spectral`)
+1. **`2b22af0`** — `feat(runner): 10^x CPU and NYU HPC Slurm-shardable sweep runner` (cherry-picked from `7c823f7`)
+   - Implemented `src/connectome/runner.py` (`SweepConfig`, `SweepJob`, `iter_jobs`, `run_sweep`, `_derive_seed`, `_execute_job`, `_write_npz_atomic`, `_load_cached_job`) and `tests/test_runner.py` (`5` unit tests).
+2. **`16cf9c4`** — `feat(spectral): ER baseline, eigenspectrum, PR, and MP edge` (cherry-picked from `401142e`)
+   - Implemented `src/connectome/spectral.py` (`erdos_renyi_baseline`, `graph_spectrum`, `activation_spectrum`) and `tests/test_spectral.py` (`7` unit tests).
+
+### Implemented APIs & Edge Cases Handled
+- **`src/connectome/runner.py` (Layer 3A — imports only `connectome.types`, `connectome.wiring`, `connectome.sim`, `connectome.experiments`)**:
+  - `SweepConfig` (`@dataclass(frozen=True)`): validates `rungs` (`REWIRING_MODES`), `experiments` (`EXPERIMENTS`), unique non-empty `lesions`, `n_draws >= 1`, `n_seeds >= 1`, `n_jobs >= 1`, `lesion_mode` in `{"outgoing", "incoming", "both"}`, optional `SimConfig`, freezes `lesion_masks` (read-only 1D `bool` arrays in `FrozenDict`) and `rewire_kwargs` (`FrozenDict`), and verifies all non-`"intact"` lesions are present in `lesion_masks`.
+  - `SweepJob` (`@dataclass(frozen=True)`) & `iter_jobs(cfg, shard_id=0, num_shards=1)`: enumerates the deterministic Cartesian grid with 1-draw optimization (`(0,)` for `"standard"`, `range(cfg.n_draws)` for stochastic rungs), derives cross-process deterministic 31-bit seeds via `hashlib.sha256`, and partitions non-overlapping Slurm shards (`idx % num_shards == shard_id`).
+  - `run_sweep(conn, cfg, shard_id=0, num_shards=1)`: enforces explicit `radius` for `rung5_spatial_swap` and `lesion_masks` length matching `N`; performs fingerprint-verified resume (`allow_pickle=False`, raising `ValueError` on stale `base_fingerprint` or `job_spec` mismatch when `not cfg.overwrite`); precomputes intact `"standard"` `PairedSimResult` baselines for every `(experiment, seed_idx)` so shuffled rungs always have an intact baseline for `rush_hour_check`; generates exchangeable wiring draws via `make_exchangeable_draws`; enforces `rewire -> apply_lesion -> run_experiment` inside top-level picklable `_execute_job` supporting `ProcessPoolExecutor` (`n_jobs > 1`); and writes `.npz` payloads atomically via `NamedTemporaryFile` + `os.replace`.
+- **`src/connectome/spectral.py` (Layer 3B — imports only `Connectome`, `PairedSimResult`, `SimResult` from `connectome.types`)**:
+  - `erdos_renyi_baseline(conn, seed=0)`: constructs a matched directed Erdős–Rényi `G(N, p)` connectome (`p = n_off / (N * (N - 1))`, zero diagonal, `Binomial(N*(N-1), p)` distinct off-diagonal positions, weights sampled from off-diagonal weight pool) returning a frozen `Connectome`.
+  - `graph_spectrum(W, k=50, seed=0)`: accepts `Connectome`, sparse matrix, or dense 2D array; handles `N == 0`, `N == 1`, small matrices (`N <= max(64, k + 2)`) via dense `eigvals`/`svd`, and large sparse matrices via `scipy.sparse.linalg.eigs`/`svds` with ARPACK retry + dense fallback; computes `top_eigenvalues`, `top_singular_values`, `spectral_radius`, `spectral_norm`, `algebraic_connectivity` (symmetrized unsigned Laplacian `λ_2`, returning `0.0` for disconnected/trivial graphs), RMT baselines (`girko_radius`, `wigner_edge`, `er_mean_outlier`, `spectral_radius_vs_girko`), and `er_spectral_radius` when given a `Connectome`.
+  - `activation_spectrum(X, held_out_X=None)`: accepts dense `(T, N)`, `SimResult`, or `PairedSimResult` (`stimulus - blank`); validates shape and finiteness; handles `T < 2`, `N == 0`, or zero-variance inputs cleanly; computes PCA eigenvalues via SVD, `explained_variance_ratio`, `participation_ratio`, Marchenko–Pastur `mp_sigma2`, `mp_bulk_edge`, `n_above_mp`, and optional `held_out_X` metrics (`held_out_variance_ratio`, `held_out_reconstruction_r2`, `held_out_spectrum_corr`).
+
+### Runtime Logging Instruments
+- `runner.py` (`logger = logging.getLogger(__name__)`): `DEBUG` on `iter_jobs` shard selection and resume skips; `INFO` on `run_sweep start` and `run_sweep done` (`total`, `completed`, `skipped`, `rush_hour_passed`, `elapsed_s`); `WARNING` on `rush_hour_check` failures.
+- `spectral.py` (`logger = logging.getLogger(__name__)`): `INFO` in `erdos_renyi_baseline`, `graph_spectrum`, and `activation_spectrum`; `DEBUG` on ARPACK retries and trivial/zero-variance `activation_spectrum`; `WARNING` on ARPACK/eigsh dense fallbacks.
+
+### Boundary Checks & Synthetic Smoke Diagnostics
+- **Layer 3 boundaries**: `src/connectome/runner.py` imports only `connectome.experiments`, `connectome.sim`, `connectome.types`, `connectome.wiring` (no `spectral`, no Layers 4–5); `src/connectome/spectral.py` imports only `connectome.types` (no `runner`, no Layers 4–5); zero `reference/` edits or imports.
+- **Synthetic smoke check on `make_synthetic_connectome(80, seed=0)`**:
+  - `run_sweep` across `("standard", "rung1_full_shuffle", "rung3_degree_strength_swap")`, `n_draws=2`, `("looming_threat", "vinegar")`, `num_shards=2`, `n_jobs=2`: `shard0=5`, `shard1=5`, `total=10`, `disjoint=True`, `rush_hour_passed=4/10`.
+  - `graph_spectrum(conn, k=20, seed=0)` + `activation_spectrum(run_experiment(conn, "looming_threat", seed=0))`: `rho=51.8294`, `sigma1=152.9019`, `alg_conn=8.9814`, `girko=44.6809`, `er_rho=50.3445`, `PR=1.7157`, `mp_edge=54.8811`, `n_above_mp=0`.
+
+### Verification (`python3 -m pytest -v`)
+Command run on `feat/wave3-runner-spectral` (`16cf9c4`):
+```text
+$ python3 -m pytest -v
+============================= test session starts ==============================
+platform darwin -- Python 3.12.7, pytest-8.3.5, pluggy-1.6.0 -- /Users/anirudhraghav/.pyenv/versions/3.12.7/bin/python3
+cachedir: .pytest_cache
+rootdir: /Users/anirudhraghav/Desktop/Personal-projects/connectome
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.12.1, hydra-core-1.3.8, langsmith-0.14.12
+collecting ... 
+collected 78 items                                                             
+
+tests/test_data.py::test_load_connectome_formats_and_filtering[.csv] PASSED [  1%]
+tests/test_data.py::test_load_connectome_formats_and_filtering[.parquet] PASSED [  2%]
+tests/test_data.py::test_load_connectome_formats_and_filtering[.feather] PASSED [  3%]
+tests/test_data.py::test_load_connectome_col_map_and_optional_omitted PASSED [  5%]
+tests/test_data.py::test_load_connectome_errors PASSED                   [  6%]
+tests/test_data.py::test_load_binary_connectome PASSED                   [  7%]
+tests/test_data.py::test_save_and_load_npz_roundtrip PASSED              [  8%]
+tests/test_data.py::test_select_population_and_load_mask PASSED          [ 10%]
+tests/test_data.py::test_make_synthetic_connectome_structure_and_determinism PASSED [ 11%]
+tests/test_data.py::test_load_mask_thr_typed_matches_whole_cell_type PASSED [ 12%]
+tests/test_data.py::test_save_and_load_npz_preserves_metadata_types PASSED [ 14%]
+tests/test_data.py::test_npz_meta_format_versioning PASSED               [ 15%]
+tests/test_data.py::test_npz_intermediate_44ae27d_unversioned_typed_meta PASSED [ 16%]
+tests/test_data.py::test_npz_meta_format_override_and_ambiguous_tags PASSED [ 17%]
+tests/test_experiments.py::test_layer2b_boundary_and_no_reference_imports PASSED [ 19%]
+tests/test_experiments.py::test_registry_register_and_unknown_errors PASSED [ 20%]
+tests/test_experiments.py::test_determinism_paired_structure_and_rhythm_drive PASSED [ 21%]
+tests/test_experiments.py::test_all_three_experiments_evoke_targets_readouts_and_pass_gates PASSED [ 23%]
+tests/test_experiments.py::test_calibration_gate_failure_modes PASSED    [ 24%]
+tests/test_experiments.py::test_disconnected_circuit_fails_calibration_gate_with_and_without_conn PASSED [ 25%]
+tests/test_experiments.py::test_run_experiment_rush_hour_guard_and_enforcement PASSED [ 26%]
+tests/test_experiments.py::test_shuffled_global_elevation_requires_intact_baseline PASSED [ 28%]
+tests/test_experiments.py::test_zero_input_warning_require_inputs_and_logging PASSED [ 29%]
+tests/test_runner.py::test_layer3a_boundary_and_no_reference_imports PASSED [ 30%]
+tests/test_runner.py::test_sweep_config_validation_and_immutability PASSED [ 32%]
+tests/test_runner.py::test_iter_jobs_sharding_coverage_and_cross_process_determinism PASSED [ 33%]
+tests/test_runner.py::test_run_sweep_end_to_end_wiring_lesion_resume_and_parallel PASSED [ 34%]
+tests/test_runner.py::test_run_sweep_rung5_radius_guard_sharding_and_warning_log PASSED [ 35%]
+tests/test_sim.py::test_layer2a_boundary_and_no_reference_imports PASSED [ 37%]
+tests/test_sim.py::test_determinism_seed_variation_and_immutability PASSED [ 38%]
+tests/test_sim.py::test_excitatory_drive_and_rhythm_drive_increase_rates PASSED [ 39%]
+tests/test_sim.py::test_inh_gain_suppresses_postsynaptic_target PASSED   [ 41%]
+tests/test_sim.py::test_refractory_cap_and_adaptation PASSED             [ 42%]
+tests/test_sim.py::test_counts_window_alignment_and_dtypes PASSED        [ 43%]
+tests/test_sim.py::test_empty_connectome_and_validation_errors PASSED    [ 44%]
+tests/test_sim.py::test_time_grid_onset_step_validation PASSED           [ 46%]
+tests/test_sim.py::test_onset_boundary_consistency_with_float_dt PASSED  [ 47%]
+tests/test_sim.py::test_rush_hour_check_global_and_per_region PASSED     [ 48%]
+tests/test_sim.py::test_logging_outputs PASSED                           [ 50%]
+tests/test_spectral.py::test_layer3b_boundary_and_no_reference_imports PASSED [ 51%]
+tests/test_spectral.py::test_erdos_renyi_baseline_determinism_density_and_immutability PASSED [ 52%]
+tests/test_spectral.py::test_graph_spectrum_edge_cases_disconnected_and_large_sparse PASSED [ 53%]
+tests/test_spectral.py::test_graph_spectrum_arpack_fallback PASSED       [ 55%]
+tests/test_spectral.py::test_graph_spectrum_girko_wigner_scaling PASSED  [ 56%]
+tests/test_spectral.py::test_activation_spectrum_pr_mp_edge_sim_types_and_held_out PASSED [ 57%]
+tests/test_spectral.py::test_logging_outputs PASSED                      [ 58%]
+tests/test_types.py::test_connectome_defaults_and_immutability PASSED    [ 60%]
+tests/test_types.py::test_connectome_meta_default_is_independent PASSED  [ 61%]
+tests/test_types.py::test_sim_result_defaults_and_immutability PASSED    [ 62%]
+tests/test_types.py::test_paired_sim_result_instantiation_and_immutability PASSED [ 64%]
+tests/test_types.py::test_constructor_alias_mutations_do_not_leak PASSED [ 65%]
+tests/test_types.py::test_direct_payload_writes_and_setflags_raise PASSED [ 66%]
+tests/test_types.py::test_frozen_csr_blocks_structural_edits_and_allows_reads PASSED [ 67%]
+tests/test_types.py::test_noncanonical_csr_is_canonicalized_before_freezing PASSED [ 69%]
+tests/test_types.py::test_frozen_csr_eliminates_explicit_zeros_and_cancelling_duplicates PASSED [ 70%]
+tests/test_types.py::test_object_dtype_and_metadata_freezing PASSED      [ 71%]
+tests/test_types.py::test_pickle_roundtrip_preserves_frozen_csr_and_readonly_arrays PASSED [ 73%]
+tests/test_types.py::test_array_headers_are_isolated[False] PASSED       [ 74%]
+tests/test_types.py::test_array_headers_are_isolated[True] PASSED        [ 75%]
+tests/test_types.py::test_metadata_rejects_numpy_record_views[i4] PASSED [ 76%]
+tests/test_types.py::test_metadata_rejects_numpy_record_views[object] PASSED [ 78%]
+tests/test_wiring.py::test_layer1_boundary_and_no_reference_imports PASSED [ 79%]
+tests/test_wiring.py::test_standard_mode_and_immutability PASSED         [ 80%]
+tests/test_wiring.py::test_unknown_mode_raises PASSED                    [ 82%]
+tests/test_wiring.py::test_rung1_full_shuffle_occupies_empty_slots_and_keeps_self_loops PASSED [ 83%]
+tests/test_wiring.py::test_rung2_sign_shuffle_preserves_per_sign_multisets_and_slots PASSED [ 84%]
+tests/test_wiring.py::test_rung3_degree_strength_swap_preserves_unequal_weight_margins PASSED [ 85%]
+tests/test_wiring.py::test_rung4_region_swap_preserves_region_pairs_and_rung3 PASSED [ 87%]
+tests/test_wiring.py::test_rung5_spatial_swap_requires_coords_and_enforces_radius PASSED [ 88%]
+tests/test_wiring.py::test_exchangeable_draws_determinism_and_non_degeneracy PASSED [ 89%]
+tests/test_wiring.py::test_apply_lesion_modes_and_whole_wiring_first_order PASSED [ 91%]
+tests/test_wiring.py::test_make_matched_random_mask_stratification_and_fallback PASSED [ 92%]
+tests/test_wiring.py::test_logging_and_diagnostics_keys PASSED           [ 93%]
+tests/test_wiring.py::test_rung5_spatial_swap_partial_and_all_nonfinite_coords PASSED [ 94%]
+tests/test_wiring.py::test_matched_random_mask_nearest_bin_strict_and_info PASSED [ 96%]
+tests/test_wiring.py::test_matched_random_mask_high_degree_tail_bin_preservation PASSED [ 97%]
+tests/test_wiring.py::test_explicit_zero_degree_handling_and_chunked_swaps PASSED [ 98%]
+tests/test_wiring.py::test_empty_wiring_diagnostics_zero_turnover PASSED [100%]
+
+============================== 78 passed in 4.53s ==============================
+```
