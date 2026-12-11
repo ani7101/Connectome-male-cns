@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import json, logging, os, re, tempfile
+import base64, json, logging, os, re, tempfile
 from pathlib import Path
 from typing import Any
 
@@ -120,12 +120,89 @@ def load_binary_connectome(data_dir: str | Path, min_synapses: int = 5) -> Conne
     return _finalize(indices[keep].astype(np.int32), pre_idx, weights[keep], body_ids, signs_raw, np.asarray(meta["superclasses"], dtype=str)[sc], np.asarray(meta["types"], dtype=str), _SIDE_MAP[np.where(side_idx < len(_SIDE_MAP), side_idx, 0)], coords, {"source": "binary", "min_synapses": int(min_synapses), "minWeight": min_w}, "load_binary_connectome")
 
 
-def _json_safe(obj: Any) -> Any:
-    if isinstance(obj, dict):
-        return {str(k): _json_safe(v) for k, v in obj.items()}
-    if isinstance(obj, (list, tuple, set, frozenset)):
-        return [_json_safe(v) for v in (sorted(obj, key=str) if isinstance(obj, (set, frozenset)) else obj)]
-    return obj.tolist() if isinstance(obj, np.ndarray) else (obj.item() if isinstance(obj, np.generic) else obj)
+_META_TAG = "__meta_type__"
+_REGEX_META = re.compile(r"[\\^$*+?()[\]{}|]")
+
+
+def _encode_meta(meta: dict[Any, Any], payload: dict[str, Any]) -> Any:
+    """Encode supported Connectome metadata values into JSON + reserved NPZ entries."""
+    arr_idx, csr_idx = 0, 0
+
+    def _add_arr(arr: np.ndarray) -> str:
+        nonlocal arr_idx
+        key = f"__meta_arr_{arr_idx}"
+        arr_idx += 1
+        payload[key] = arr
+        return key
+
+    def _enc(val: Any) -> Any:
+        nonlocal csr_idx
+        if isinstance(val, dict):
+            if all(type(k) is str for k in val) and _META_TAG not in val:
+                return {k: _enc(v) for k, v in val.items()}
+            return {_META_TAG: "dict", "items": [[_enc(k), _enc(v)] for k, v in val.items()]}
+        if isinstance(val, tuple):
+            return {_META_TAG: "tuple", "items": [_enc(v) for v in val]}
+        if isinstance(val, list):
+            return [_enc(v) for v in val]
+        if isinstance(val, (set, frozenset)):
+            items = sorted(val, key=lambda x: (type(x).__qualname__, repr(x)))
+            return {_META_TAG: "frozenset", "items": [_enc(v) for v in items]}
+        if isinstance(val, np.ndarray):
+            if val.dtype == object or val.dtype.hasobject:
+                if val.dtype == object and all(isinstance(x, str) for x in val.flat):
+                    val = val.astype(np.str_)
+                else:
+                    raise TypeError("Unsupported object-dtype numpy.ndarray in metadata")
+            return {_META_TAG: "ndarray", "key": _add_arr(val)}
+        if isinstance(val, sp.csr_matrix):
+            base = f"__meta_csr_{csr_idx}"
+            csr_idx += 1
+            payload[f"{base}_data"], payload[f"{base}_indices"], payload[f"{base}_indptr"] = val.data, val.indices, val.indptr
+            return {
+                _META_TAG: "csr", "data": f"{base}_data", "indices": f"{base}_indices",
+                "indptr": f"{base}_indptr", "shape": [int(val.shape[0]), int(val.shape[1])],
+            }
+        if isinstance(val, bytes):
+            return {_META_TAG: "bytes", "data": base64.b64encode(val).decode("ascii")}
+        if isinstance(val, np.void):
+            raise TypeError("Unsupported metadata value of type np.void")
+        if isinstance(val, np.generic):
+            return {_META_TAG: "np_scalar", "key": _add_arr(np.asarray(val))}
+        if isinstance(val, (str, int, float, bool, type(None))):
+            return val
+        raise TypeError(f"Unsupported metadata value of type {type(val).__name__}")
+
+    return _enc(meta)
+
+
+def _decode_meta(raw: Any, archive: Any) -> Any:
+    """Decode JSON + reserved NPZ entries back into typed Python/NumPy/SciPy metadata."""
+    if isinstance(raw, list):
+        return [_decode_meta(v, archive) for v in raw]
+    if not isinstance(raw, dict):
+        return raw
+    if _META_TAG not in raw:
+        return {k: _decode_meta(v, archive) for k, v in raw.items()}
+    tag = raw[_META_TAG]
+    if tag == "dict":
+        return {_decode_meta(k, archive): _decode_meta(v, archive) for k, v in raw["items"]}
+    if tag == "tuple":
+        return tuple(_decode_meta(v, archive) for v in raw["items"])
+    if tag == "frozenset":
+        return frozenset(_decode_meta(v, archive) for v in raw["items"])
+    if tag == "ndarray":
+        return archive[raw["key"]]
+    if tag == "csr":
+        return sp.csr_matrix(
+            (archive[raw["data"]], archive[raw["indices"]], archive[raw["indptr"]]),
+            shape=tuple(int(x) for x in raw["shape"]),
+        )
+    if tag == "bytes":
+        return base64.b64decode(raw["data"].encode("ascii"))
+    if tag == "np_scalar":
+        return archive[raw["key"]][()]
+    raise ValueError(f"Unknown metadata tag {tag!r}")
 
 
 def save_npz(conn: Connectome, path: str | Path) -> Path:
@@ -135,9 +212,11 @@ def save_npz(conn: Connectome, path: str | Path) -> Path:
     payload: dict[str, Any] = {
         "W_data": conn.W.data, "W_indices": conn.W.indices, "W_indptr": conn.W.indptr, "W_shape": np.array(conn.W.shape, dtype=np.int64),
         "neuron_ids": conn.neuron_ids, "signs": conn.signs, "regions": conn.regions, "cell_types": conn.cell_types,
-        "has_sides": np.array(conn.sides is not None), "has_coords": np.array(conn.coords is not None), "meta_json": np.array(json.dumps(_json_safe(dict(conn.meta)))),
+        "has_sides": np.array(conn.sides is not None), "has_coords": np.array(conn.coords is not None),
         **({"sides": conn.sides} if conn.sides is not None else {}), **({"coords": conn.coords} if conn.coords is not None else {}),
     }
+    payload["meta_json"] = np.array(json.dumps(_encode_meta(dict(conn.meta), payload)))
+    n_meta = sum(1 for k in payload if k.startswith("__meta_"))
     tmp_path: str | None = None
     try:
         with tempfile.NamedTemporaryFile(dir=out.parent, prefix=f".{out.stem}_", suffix=".npz", delete=False) as tmp:
@@ -148,7 +227,7 @@ def save_npz(conn: Connectome, path: str | Path) -> Path:
         if tmp_path and os.path.exists(tmp_path):
             os.unlink(tmp_path)
         raise
-    logger.info("save_npz(%s): N=%d, nnz=%d", out.name, len(conn.neuron_ids), conn.W.nnz)
+    logger.info("save_npz(%s): N=%d, nnz=%d, meta_entries=%d", out.name, len(conn.neuron_ids), conn.W.nnz, n_meta)
     return out
 
 
@@ -158,8 +237,10 @@ def load_npz(path: str | Path) -> Connectome:
         raise FileNotFoundError(f"Missing cache file: {in_path}")
     with np.load(in_path, allow_pickle=False) as z:
         W = sp.csr_matrix((z["W_data"], z["W_indices"], z["W_indptr"]), shape=tuple(int(x) for x in z["W_shape"]))
-        conn = Connectome(W=W, neuron_ids=z["neuron_ids"], signs=z["signs"], regions=z["regions"], cell_types=z["cell_types"], sides=z["sides"] if bool(z["has_sides"]) else None, coords=z["coords"] if bool(z["has_coords"]) else None, meta=json.loads(str(z["meta_json"].item())))
-    logger.info("load_npz(%s): N=%d, nnz=%d", in_path.name, len(conn.neuron_ids), conn.W.nnz)
+        meta = _decode_meta(json.loads(str(z["meta_json"].item())), z)
+        n_meta = sum(1 for k in z.files if k.startswith("__meta_"))
+        conn = Connectome(W=W, neuron_ids=z["neuron_ids"], signs=z["signs"], regions=z["regions"], cell_types=z["cell_types"], sides=z["sides"] if bool(z["has_sides"]) else None, coords=z["coords"] if bool(z["has_coords"]) else None, meta=meta)
+    logger.info("load_npz(%s): N=%d, nnz=%d, meta_entries=%d", in_path.name, len(conn.neuron_ids), conn.W.nnz, n_meta)
     return conn
 
 
@@ -171,6 +252,34 @@ def select_population(conn: Connectome, pattern: str) -> np.ndarray:
         raise ValueError(f"Invalid regex pattern {pattern!r}: {exc}") from exc
     mask = np.fromiter((rx.search(str(ct)) is not None for ct in conn.cell_types), dtype=bool, count=len(conn.cell_types))
     logger.debug("select_population(%r): matched %d / %d", pattern, int(mask.sum()), len(mask))
+    return mask
+
+
+def _match_thr_typed(conn: Connectome, patterns: Any) -> np.ndarray:
+    """Match thrTyped selectors against whole cell-type strings (exact or anchored regex)."""
+    n = len(conn.cell_types)
+    if not patterns:
+        return np.zeros(n, dtype=bool)
+    if not isinstance(patterns, (list, tuple)):
+        raise ValueError(f"Expected list or string for thrTyped, got {type(patterns).__name__}")
+    exact: set[str] = set()
+    compiled: list[re.Pattern[str]] = []
+    for pat in patterns:
+        if not isinstance(pat, str):
+            raise ValueError(f"Expected string selector in thrTyped, got {type(pat).__name__}")
+        if _REGEX_META.search(pat):
+            try:
+                compiled.append(re.compile(f"^(?:{pat})$"))
+            except re.error as exc:
+                raise ValueError(f"Invalid regex pattern {pat!r}: {exc}") from exc
+        else:
+            exact.add(pat)
+    mask = np.fromiter(
+        ((ct_s := str(ct)) in exact or any(rx.fullmatch(ct_s) is not None for rx in compiled) for ct in conn.cell_types),
+        dtype=bool,
+        count=n,
+    )
+    logger.debug("_match_thr_typed(%d selectors): matched %d / %d", len(patterns), int(mask.sum()), n)
     return mask
 
 
@@ -199,7 +308,8 @@ def load_mask(path: str | Path, conn: Connectome) -> np.ndarray:
         as_list = lambda v: [v] if isinstance(v, str) else v
         rules = (
             (("bodyIds", "neuron_ids"), lambda v: np.isin(conn.neuron_ids, np.asarray(v, dtype=np.int64))),
-            (("cell_types", "types", "thrTyped"), lambda v: np.logical_or.reduce([select_population(conn, str(p)) for p in as_list(v)]) if as_list(v) else np.zeros(n, dtype=bool)),
+            (("cell_types", "types"), lambda v: np.logical_or.reduce([select_population(conn, str(p)) for p in as_list(v)]) if as_list(v) else np.zeros(n, dtype=bool)),
+            (("thrTyped",), lambda v: _match_thr_typed(conn, [] if v is None else as_list(v))),
             (("regions", "superclasses"), lambda v: np.isin(conn.regions, np.asarray(as_list(v), dtype=str))),
         )
         matched = False

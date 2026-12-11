@@ -10,8 +10,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+import scipy.sparse as sp
 
 from connectome.data import (
+    _encode_meta,
     load_binary_connectome,
     load_connectome,
     load_mask,
@@ -20,7 +22,7 @@ from connectome.data import (
     save_npz,
     select_population,
 )
-from connectome.types import Connectome
+from connectome.types import Connectome, FrozenCSRMatrix, FrozenDict
 
 
 def _write_table_pair(tmp_path: Path, ext: str, *, alias_cols: bool = False, include_opt: bool = True) -> tuple[Path, Path]:
@@ -257,3 +259,106 @@ def test_make_synthetic_connectome_structure_and_determinism(caplog: pytest.LogC
     assert any("make_synthetic_connectome: N=180" in r.message for r in caplog.records)
     with pytest.raises(ValueError):
         make_synthetic_connectome(n_neurons=0)
+
+
+def test_load_mask_thr_typed_matches_whole_cell_type(tmp_path: Path) -> None:
+    cell_types = np.array(["T4a", "T4b", "LT41", "aDT4", "DNp01", "DNp01_x"], dtype=str)
+    n = len(cell_types)
+    conn = Connectome(
+        W=sp.csr_matrix((n, n), dtype=np.float32),
+        neuron_ids=np.arange(n, dtype=np.int64),
+        signs=np.ones(n, dtype=np.int8),
+        regions=np.full(n, "OL", dtype=str),
+        cell_types=cell_types,
+    )
+    p_thr = tmp_path / "thr.json"
+    p_thr.write_text(json.dumps({"thrTyped": ["T4.*", "DNp01"]}))
+    mask = load_mask(p_thr, conn)
+    assert cell_types[mask].tolist() == ["T4a", "T4b", "DNp01"]
+
+    p_single = tmp_path / "thr_single.json"
+    p_single.write_text(json.dumps({"thrTyped": "DNp01"}))
+    assert cell_types[load_mask(p_single, conn)].tolist() == ["DNp01"]
+
+    p_empty = tmp_path / "thr_empty.json"
+    p_empty.write_text(json.dumps({"thrTyped": []}))
+    assert not load_mask(p_empty, conn).any()
+
+    # General regex search in select_population remains unanchored
+    search_mask = select_population(conn, "T4")
+    assert cell_types[search_mask].tolist() == ["T4a", "T4b", "LT41", "aDT4"]
+
+    p_bad = tmp_path / "thr_bad.json"
+    p_bad.write_text(json.dumps({"thrTyped": ["[unclosed"]}))
+    with pytest.raises(ValueError, match="Invalid regex"):
+        load_mask(p_bad, conn)
+
+
+def test_save_and_load_npz_preserves_metadata_types(tmp_path: Path) -> None:
+    base = make_synthetic_connectome(n_neurons=12, seed=3)
+    num_arr = np.array([[1.5, -2.25, 0.0]], dtype=np.float32)
+    str_arr = np.array(["T4a", "DNp01"], dtype="<U5")
+    meta_csr = sp.csr_matrix(np.array([[0.0, 3.5], [-2.0, 0.0]], dtype=np.float32))
+    empty_csr = sp.csr_matrix((2, 3), dtype=np.float64)
+    conn = Connectome(
+        W=base.W,
+        neuron_ids=base.neuron_ids,
+        signs=base.signs,
+        regions=base.regions,
+        cell_types=base.cell_types,
+        sides=base.sides,
+        coords=base.coords,
+        meta={
+            "num_arr": num_arr,
+            "str_arr": str_arr,
+            "raw_bytes": b"\x00\x01hello\xff",
+            "empty_bytes": b"",
+            "fset": frozenset({"alpha", 7, ("nested", b"ok")}),
+            "tup": (1, "two", np.array([3, 4], dtype=np.uint8)),
+            "nested": {
+                "inner_list": [10, 20],
+                1: "int_key",
+                ("pair", 2): b"tuple_key",
+                "__meta_type__": "literal_user_value",
+            },
+            "csr": meta_csr,
+            "empty_csr": empty_csr,
+            "np_f32": np.float32(1.25),
+            "np_i64": np.int64(-9),
+            "np_bool": np.bool_(True),
+            "scalars": {"s": "ok", "i": 5, "f": 2.5, "b": False, "n": None},
+        },
+    )
+    cache = tmp_path / "typed_meta.npz"
+    save_npz(conn, cache)
+    loaded = load_npz(cache)
+
+    m = loaded.meta
+    assert isinstance(m, FrozenDict)
+    assert isinstance(m["num_arr"], np.ndarray) and m["num_arr"].dtype == np.float32 and m["num_arr"].shape == (1, 3)
+    np.testing.assert_array_equal(m["num_arr"], num_arr)
+    assert isinstance(m["str_arr"], np.ndarray) and m["str_arr"].dtype == np.dtype("<U5") and m["str_arr"].shape == (2,)
+    np.testing.assert_array_equal(m["str_arr"], str_arr)
+    assert isinstance(m["raw_bytes"], bytes) and m["raw_bytes"] == b"\x00\x01hello\xff"
+    assert isinstance(m["empty_bytes"], bytes) and m["empty_bytes"] == b""
+    assert isinstance(m["fset"], frozenset) and m["fset"] == frozenset({"alpha", 7, ("nested", b"ok")})
+    assert isinstance(m["tup"], tuple) and m["tup"][:2] == (1, "two")
+    assert isinstance(m["tup"][2], np.ndarray) and m["tup"][2].dtype == np.uint8
+    np.testing.assert_array_equal(m["tup"][2], np.array([3, 4], dtype=np.uint8))
+    assert isinstance(m["nested"], FrozenDict)
+    assert m["nested"]["inner_list"] == (10, 20)
+    assert m["nested"][1] == "int_key"
+    assert m["nested"][("pair", 2)] == b"tuple_key"
+    assert m["nested"]["__meta_type__"] == "literal_user_value"
+    assert isinstance(m["csr"], FrozenCSRMatrix) and m["csr"].dtype == np.float32 and m["csr"].shape == (2, 2)
+    np.testing.assert_array_equal(m["csr"].toarray(), meta_csr.toarray())
+    assert isinstance(m["empty_csr"], FrozenCSRMatrix) and m["empty_csr"].dtype == np.float64 and m["empty_csr"].shape == (2, 3)
+    assert isinstance(m["np_f32"], np.float32) and m["np_f32"] == np.float32(1.25)
+    assert isinstance(m["np_i64"], np.int64) and m["np_i64"] == np.int64(-9)
+    assert isinstance(m["np_bool"], np.bool_) and m["np_bool"] == np.bool_(True)
+    assert dict(m["scalars"]) == {"s": "ok", "i": 5, "f": 2.5, "b": False, "n": None}
+
+    with pytest.raises(TypeError, match="Unsupported"):
+        _encode_meta({"bad": object()}, {})
+    with pytest.raises(TypeError, match="Unsupported"):
+        _encode_meta({"bad": np.void(b"x")}, {})
