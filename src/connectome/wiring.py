@@ -241,8 +241,30 @@ def apply_lesion(conn: Connectome, mask: np.ndarray, mode: str = "outgoing") -> 
     return out
 
 
+def _degree_bins(deg: np.ndarray) -> np.ndarray:
+    """Assign quartile degree bins while preserving high-degree tails when quantiles coincide."""
+    n = len(deg)
+    if n == 0 or int(deg.min()) == int(deg.max()):
+        return np.zeros(n, dtype=np.int64)
+    q = np.unique(np.quantile(deg, [0.0, 0.25, 0.5, 0.75, 1.0]))
+    deg_max = float(deg.max())
+    if len(q) <= 2:
+        uniq = np.unique(deg)
+        cuts = np.unique(np.quantile(uniq, [0.25, 0.5, 0.75])) if len(uniq) > 2 else np.array([0.5 * (float(deg.min()) + deg_max)])
+    else:
+        cuts = q[1:-1]
+        if len(q) < 5 and len(top_vals := np.unique(deg[deg >= cuts[-1]])) > 1:
+            cuts = np.append(cuts, 0.5 * (float(top_vals[-2]) + deg_max))
+    return np.searchsorted(cuts, deg, side="right")
+
+
 def make_matched_random_mask(
-    conn: Connectome, target_mask: np.ndarray, seed: int = 0, strict: bool = False, return_info: bool = False
+    conn: Connectome,
+    target_mask: np.ndarray,
+    seed: int = 0,
+    strict: bool = False,
+    return_info: bool = False,
+    allow_overlap: bool = False,
 ) -> np.ndarray | tuple[np.ndarray, dict[str, int]]:
     """Sample a boolean mask matching target_mask count and (region, degree-bin) strata."""
     N, target = conn.W.shape[0], np.asarray(target_mask)
@@ -251,15 +273,20 @@ def make_matched_random_mask(
     k_target = int(target.sum())
     if k_target == 0:
         empty = np.zeros(N, dtype=bool)
-        info = {"exact_matches": 0, "region_mismatches": 0, "degree_bin_mismatches": 0, "max_bin_distance": 0}
+        info = {"exact_matches": 0, "region_mismatches": 0, "degree_bin_mismatches": 0, "max_bin_distance": 0, "target_overlap": 0}
         return (empty, info) if return_info else empty
+    n_non_target = int((~target).sum())
+    if k_target > n_non_target and not allow_overlap:
+        raise ValueError(
+            f"Disjoint matched control is infeasible: target has {k_target} neurons "
+            f"but only {n_non_target} non-target neurons exist; pass allow_overlap=True if target reuse is intended"
+        )
 
     rng = np.random.default_rng(seed)
     coo = conn.W.tocoo()
     nz = coo.data != 0
     deg = np.bincount(coo.row[nz], minlength=N) + np.bincount(coo.col[nz], minlength=N)
-    q = np.unique(np.quantile(deg, [0.0, 0.25, 0.5, 0.75, 1.0]))
-    bins = np.searchsorted(q[1:-1], deg, side="right") if len(q) > 2 else np.zeros(N, dtype=np.int64)
+    bins = _degree_bins(deg)
     selected, available = np.zeros(N, dtype=bool), ~target
 
     def _draw(pool_mask: np.ndarray, k: int) -> np.ndarray:
@@ -306,35 +333,38 @@ def make_matched_random_mask(
                     max_bin_distance = max(max_bin_distance, d)
                 shortfalls[(reg_str, b_int)] -= taken
 
-    for (reg_str, b_int), need in list(shortfalls.items()):
-        if need <= 0:
-            continue
-        chosen = _draw(~selected, need)
-        for u in chosen.tolist():
-            if str(conn.regions[u]) != reg_str:
-                region_mismatches += 1
-            if (dist := abs(int(bins[u]) - b_int)) > 0:
-                degree_bin_mismatches += 1
-                max_bin_distance = max(max_bin_distance, dist)
-        shortfalls[(reg_str, b_int)] -= len(chosen)
+    if allow_overlap:
+        for (reg_str, b_int), need in list(shortfalls.items()):
+            if need <= 0:
+                continue
+            chosen = _draw(~selected, need)
+            for u in chosen.tolist():
+                if str(conn.regions[u]) != reg_str:
+                    region_mismatches += 1
+                if (dist := abs(int(bins[u]) - b_int)) > 0:
+                    degree_bin_mismatches += 1
+                    max_bin_distance = max(max_bin_distance, dist)
+            shortfalls[(reg_str, b_int)] -= len(chosen)
 
+    target_overlap = int(np.sum(selected & target))
     info = {
         "exact_matches": exact_matches,
         "region_mismatches": region_mismatches,
         "degree_bin_mismatches": degree_bin_mismatches,
         "max_bin_distance": max_bin_distance,
+        "target_overlap": target_overlap,
     }
-    if exact_matches < k_target:
+    if exact_matches < k_target or target_overlap > 0:
         logger.warning(
-            "make_matched_random_mask fallback mismatch: exact=%d/%d region_mismatches=%d degree_bin_mismatches=%d max_bin_distance=%d",
-            exact_matches, k_target, region_mismatches, degree_bin_mismatches, max_bin_distance,
+            "make_matched_random_mask fallback mismatch: exact=%d/%d region_mismatches=%d degree_bin_mismatches=%d max_bin_distance=%d target_overlap=%d",
+            exact_matches, k_target, region_mismatches, degree_bin_mismatches, max_bin_distance, target_overlap,
         )
         if strict:
             raise ValueError(
                 f"make_matched_random_mask strict mode failed: exact={exact_matches}/{k_target}, "
-                f"region_mismatches={region_mismatches}, degree_bin_mismatches={degree_bin_mismatches}"
+                f"region_mismatches={region_mismatches}, degree_bin_mismatches={degree_bin_mismatches}, target_overlap={target_overlap}"
             )
-    logger.info("make_matched_random_mask count=%d seed=%d exact=%d/%d", int(selected.sum()), seed, exact_matches, k_target)
+    logger.info("make_matched_random_mask count=%d seed=%d exact=%d/%d target_overlap=%d", int(selected.sum()), seed, exact_matches, k_target, target_overlap)
     return (selected, info) if return_info else selected
 
 

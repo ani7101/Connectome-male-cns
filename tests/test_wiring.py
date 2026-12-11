@@ -288,7 +288,12 @@ def test_make_matched_random_mask_stratification_and_fallback() -> None:
         make_matched_random_mask(conn, np.ones(N - 1, dtype=bool))
 
     assert not np.any(make_matched_random_mask(conn, np.zeros(N, dtype=bool)))
-    assert np.all(make_matched_random_mask(conn, np.ones(N, dtype=bool)))
+    all_ones = np.ones(N, dtype=bool)
+    with pytest.raises(ValueError, match="allow_overlap=True"):
+        make_matched_random_mask(conn, all_ones)
+    m_all, info_all = make_matched_random_mask(conn, all_ones, allow_overlap=True, return_info=True)
+    assert np.all(m_all)
+    assert info_all["target_overlap"] == N
 
     target = np.zeros(N, dtype=bool)
     target[[0, 1, 12, 13, 24]] = True
@@ -307,10 +312,13 @@ def test_make_matched_random_mask_stratification_and_fallback() -> None:
     m_fb = make_matched_random_mask(conn, full_mb, seed=7)
     assert int(m_fb.sum()) == int(full_mb.sum())
     assert not np.any(m_fb & full_mb)
-    # Fallback when >50% of neurons are targeted (must still match exact target count)
+    # Infeasible disjoint control (>50% of neurons targeted) rejects by default; allow_overlap=True reports overlap
     majority = conn.regions != "OL"
-    m_maj = make_matched_random_mask(conn, majority, seed=8)
+    with pytest.raises(ValueError, match="allow_overlap=True"):
+        make_matched_random_mask(conn, majority, seed=8)
+    m_maj, info_maj = make_matched_random_mask(conn, majority, seed=8, allow_overlap=True, return_info=True)
     assert int(m_maj.sum()) == int(majority.sum())
+    assert info_maj["target_overlap"] == int(majority.sum()) - int((~majority).sum())
 
 
 def test_logging_and_diagnostics_keys(caplog: pytest.LogCaptureFixture) -> None:
@@ -417,7 +425,7 @@ def test_matched_random_mask_nearest_bin_strict_and_info(caplog: pytest.LogCaptu
     exact_target[0] = True
     m_exact, info_exact = make_matched_random_mask(conn, exact_target, seed=0, strict=True, return_info=True)
     assert int(m_exact.sum()) == 1
-    assert info_exact == {"exact_matches": 1, "region_mismatches": 0, "degree_bin_mismatches": 0, "max_bin_distance": 0}
+    assert info_exact == {"exact_matches": 1, "region_mismatches": 0, "degree_bin_mismatches": 0, "max_bin_distance": 0, "target_overlap": 0}
 
     # Nearest-bin same-region fallback (a): target ALL bin-0 neurons in R0 (neurons 0 and 1).
     # R0 still has bins 1, 2, 3 available; R1 has bin 0 available, so stage (a) must prefer R0 bin 1 over R1 bin 0.
@@ -445,13 +453,69 @@ def test_matched_random_mask_nearest_bin_strict_and_info(caplog: pytest.LogCaptu
     assert info_b["degree_bin_mismatches"] == 0
     assert info_b["max_bin_distance"] == 0
 
-    # Global remaining fallback (c): >50% targeted -> must fall back to target pool to match count
+    # Global remaining fallback (c): >50% targeted -> raises by default, allow_overlap=True reports target_overlap
     majority = np.arange(N) < 9
+    with pytest.raises(ValueError, match="allow_overlap=True"):
+        make_matched_random_mask(conn, majority, seed=3)
     with pytest.raises(ValueError, match="strict"):
-        make_matched_random_mask(conn, majority, seed=3, strict=True)
-    m_c, info_c = make_matched_random_mask(conn, majority, seed=3, return_info=True)
+        make_matched_random_mask(conn, majority, seed=3, strict=True, allow_overlap=True)
+    m_c, info_c = make_matched_random_mask(conn, majority, seed=3, return_info=True, allow_overlap=True)
     assert int(m_c.sum()) == 9
     assert info_c["exact_matches"] < 9
+    assert info_c["target_overlap"] == 6
+
+
+def test_matched_random_mask_high_degree_tail_bin_preservation() -> None:
+    # 18-neuron single-region star: hub (node 0) has degree 17, 17 leaves have degree 1 ([1]*17 + [17])
+    n_star = 18
+    rows = list(range(1, n_star))
+    cols = [0] * (n_star - 1)
+    W_star = scipy.sparse.csr_matrix((np.ones(n_star - 1, dtype=np.float32), (rows, cols)), shape=(n_star, n_star))
+    star_conn = Connectome(
+        W=W_star,
+        neuron_ids=np.arange(n_star, dtype=np.int64),
+        signs=np.ones(n_star, dtype=np.int8),
+        regions=np.array(["OL"] * n_star),
+        cell_types=np.array(["T"] * n_star),
+    )
+    hub_mask = np.zeros(n_star, dtype=bool)
+    hub_mask[0] = True
+    with pytest.raises(ValueError, match="strict"):
+        make_matched_random_mask(star_conn, hub_mask, seed=0, strict=True)
+    m_star, info_star = make_matched_random_mask(star_conn, hub_mask, seed=0, return_info=True)
+    assert int(m_star.sum()) == 1 and not m_star[0]
+    assert info_star == {
+        "exact_matches": 0,
+        "region_mismatches": 0,
+        "degree_bin_mismatches": 1,
+        "max_bin_distance": 1,
+        "target_overlap": 0,
+    }
+
+    # Collapsed multi-tier quartiles ([1]*11 + [2]*10 + [17]): hub (deg 17) must not merge with deg-2 nodes
+    n_tail = 22
+    t_rows = [21] * 17
+    t_cols = list(range(17))
+    extra_edges = [(11, 12), (13, 14), (15, 16), (17, 18), (18, 19), (19, 20), (20, 17)]
+    t_rows.extend(r for r, _ in extra_edges)
+    t_cols.extend(c for _, c in extra_edges)
+    W_tail = scipy.sparse.csr_matrix((np.ones(len(t_rows), dtype=np.float32), (t_rows, t_cols)), shape=(n_tail, n_tail))
+    tail_conn = Connectome(
+        W=W_tail,
+        neuron_ids=np.arange(n_tail, dtype=np.int64),
+        signs=np.ones(n_tail, dtype=np.int8),
+        regions=np.array(["OL"] * n_tail),
+        cell_types=np.array(["T"] * n_tail),
+    )
+    tail_hub = np.zeros(n_tail, dtype=bool)
+    tail_hub[21] = True
+    with pytest.raises(ValueError, match="strict"):
+        make_matched_random_mask(tail_conn, tail_hub, seed=0, strict=True)
+    m_tail, info_tail = make_matched_random_mask(tail_conn, tail_hub, seed=0, return_info=True)
+    assert int(m_tail.sum()) == 1 and not m_tail[21]
+    assert info_tail["exact_matches"] == 0
+    assert info_tail["degree_bin_mismatches"] == 1
+    assert info_tail["target_overlap"] == 0
 
 
 def test_explicit_zero_degree_handling_and_chunked_swaps(monkeypatch: pytest.MonkeyPatch) -> None:
