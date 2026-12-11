@@ -12,6 +12,7 @@ import scipy.sparse.linalg
 from connectome.types import Connectome, PairedSimResult, SimResult
 
 logger = logging.getLogger(__name__)
+MAX_DENSE_N = 2048
 
 
 def _sample_distinct(rng: np.random.Generator, high: int, size: int) -> np.ndarray:
@@ -77,50 +78,59 @@ def _off_diag_stats(mat: scipy.sparse.csr_matrix | np.ndarray) -> tuple[float, f
     return float(n_off / n_slots), mean_e, max(0.0, sum_w2 / n_slots - mean_e ** 2), max(0.0, (0.5 * sum_w2 + 0.5 * sum_wwt) / n_slots - mean_e ** 2)
 
 
-def _arpack_top(mat: scipy.sparse.csr_matrix, k: int, seed: int, singular: bool) -> np.ndarray:
-    """Compute top-`k` eigenvalues or singular values via ARPACK with safe fallback."""
+def _arpack_top(mat: scipy.sparse.csr_matrix, k: int, seed: int, singular: bool) -> tuple[np.ndarray, bool]:
+    """Compute top-`k` eigenvalues or singular values via ARPACK with bounded dense fallback."""
     n = mat.shape[0]
+    dtype = np.float64 if singular else np.complex128
     if mat.nnz == 0:
-        return np.zeros(k, dtype=np.float64 if singular else np.complex128)
+        return np.zeros(k, dtype=dtype), True
     v0 = np.random.default_rng(seed).standard_normal(n)
     fn = scipy.sparse.linalg.svds if singular else scipy.sparse.linalg.eigs
     for kw in ({"k": k, "which": "LM", "v0": v0},
                {"k": k, "which": "LM", "v0": v0, "ncv": min(n - 1, max(4 * k + 1, 40)), "maxiter": max(2000, 20 * n), "tol": 1e-6}):
         try:
             if singular:
-                return np.sort(np.asarray(fn(mat, return_singular_vectors=False, **kw), dtype=np.float64))[::-1][:k]
+                return np.sort(np.asarray(fn(mat, return_singular_vectors=False, **kw), dtype=np.float64))[::-1][:k], True
             vals = fn(mat, **kw)[0]
-            return vals[np.argsort(np.abs(vals))[::-1]][:k]
+            return vals[np.argsort(np.abs(vals))[::-1]][:k], True
         except (scipy.sparse.linalg.ArpackNoConvergence, scipy.sparse.linalg.ArpackError) as exc:
             logger.debug("ARPACK %s failed (N=%d, k=%d): %s", "svds" if singular else "eigs", n, k, exc)
+    if n > MAX_DENSE_N:
+        logger.warning("ARPACK %s did not converge (N=%d > MAX_DENSE_N=%d, k=%d); returning NaNs without dense fallback",
+                       "svds" if singular else "eigs", n, MAX_DENSE_N, k)
+        return np.full(k, np.nan, dtype=dtype), False
     logger.warning("Falling back to dense %s for N=%d, k=%d", "svd" if singular else "eigvals", n, k)
     dense = mat.toarray()
     if singular:
-        return np.linalg.svd(dense, compute_uv=False)[:k]
+        return np.linalg.svd(dense, compute_uv=False)[:k], True
     vals = np.linalg.eigvals(dense)
-    return vals[np.argsort(np.abs(vals))[::-1]][:k]
+    return vals[np.argsort(np.abs(vals))[::-1]][:k], True
 
 
-def _algebraic_connectivity(mat: scipy.sparse.csr_matrix | np.ndarray, seed: int) -> float:
+def _algebraic_connectivity(mat: scipy.sparse.csr_matrix | np.ndarray, seed: int) -> tuple[float, bool]:
     """Compute second-smallest eigenvalue of symmetrized unsigned Laplacian."""
     n = mat.shape[0]
     if n < 2:
-        return 0.0
-    if not scipy.sparse.issparse(mat) or n <= 512:
+        return 0.0, True
+    if not scipy.sparse.issparse(mat) or n <= min(512, MAX_DENSE_N):
         arr = mat.toarray().astype(np.float64) if scipy.sparse.issparse(mat) else np.asarray(mat, dtype=np.float64)
         a_sym = 0.5 * (np.abs(arr) + np.abs(arr).T)
-        return float(max(0.0, np.linalg.eigvalsh(np.diag(a_sym.sum(axis=1)) - a_sym)[1]))
+        return float(max(0.0, np.linalg.eigvalsh(np.diag(a_sym.sum(axis=1)) - a_sym)[1])), True
     a_abs = abs(mat.astype(np.float64))
     a_sym = 0.5 * (a_abs + a_abs.T)
     if a_sym.nnz == 0:
-        return 0.0
+        return 0.0, True
     lap = scipy.sparse.diags(np.asarray(a_sym.sum(axis=1)).ravel(), format="csr") - a_sym
     try:
         vals = scipy.sparse.linalg.eigsh(lap, k=2, sigma=-1e-6, which="LM", v0=np.random.default_rng(seed).standard_normal(n), return_eigenvectors=False)
-        return float(max(0.0, np.sort(vals)[1]))
+        return float(max(0.0, np.sort(vals)[1])), True
     except Exception as exc:  # pragma: no cover
+        if n > MAX_DENSE_N:
+            logger.warning("Sparse algebraic connectivity eigsh failed (N=%d > MAX_DENSE_N=%d): %s; returning NaN without dense fallback",
+                           n, MAX_DENSE_N, exc)
+            return float("nan"), False
         logger.warning("Sparse algebraic connectivity eigsh failed (N=%d): %s; falling back to dense", n, exc)
-        return float(max(0.0, np.linalg.eigvalsh(lap.toarray())[1]))
+        return float(max(0.0, np.linalg.eigvalsh(lap.toarray())[1])), True
 
 
 def graph_spectrum(W: Connectome | scipy.sparse.spmatrix | np.ndarray, k: int = 50, seed: int = 0) -> dict[str, Any]:
@@ -137,29 +147,44 @@ def graph_spectrum(W: Connectome | scipy.sparse.spmatrix | np.ndarray, k: int = 
     if n == 0:
         out: dict[str, Any] = {"top_eigenvalues": np.empty(0, dtype=np.complex128), "top_singular_values": np.empty(0, dtype=np.float64),
                                "spectral_radius": 0.0, "spectral_norm": 0.0, "algebraic_connectivity": 0.0,
-                               "girko_radius": 0.0, "wigner_edge": 0.0, "er_mean_outlier": 0.0, "spectral_radius_vs_girko": 0.0}
+                               "girko_radius": 0.0, "wigner_edge": 0.0, "er_mean_outlier": 0.0, "spectral_radius_vs_girko": 0.0,
+                               "converged": True}
         return {**out, "er_spectral_radius": 0.0} if conn_obj is not None else out
     k_eff = min(k, n)
-    if not scipy.sparse.issparse(mat) or n <= max(64, k + 2):
+    if not scipy.sparse.issparse(mat) or (n <= MAX_DENSE_N and n <= max(64, k + 2)):
         arr = mat.toarray().astype(np.float64) if scipy.sparse.issparse(mat) else np.asarray(mat, dtype=np.float64)
         eigs = np.linalg.eigvals(arr)
-        top_eigs, top_svs = eigs[np.argsort(np.abs(eigs))[::-1]][:k_eff], np.linalg.svd(arr, compute_uv=False)[:k_eff]
+        top_eigs, eigs_conv = eigs[np.argsort(np.abs(eigs))[::-1]][:k_eff], True
+        top_svs, svs_conv = np.linalg.svd(arr, compute_uv=False)[:k_eff], True
     else:
         m_f = mat.astype(np.float64)
-        top_eigs, top_svs = _arpack_top(m_f, k_eff, seed, False), _arpack_top(m_f, k_eff, seed, True)
-    alg_conn, rho, sigma_1 = _algebraic_connectivity(mat, seed), float(np.max(np.abs(top_eigs))), float(top_svs[0])
+        top_eigs, eigs_conv = _arpack_top(m_f, k_eff, seed, False)
+        top_svs, svs_conv = _arpack_top(m_f, k_eff, seed, True)
+    alg_conn, alg_conv = _algebraic_connectivity(mat, seed)
+    rho = float(np.max(np.abs(top_eigs))) if eigs_conv else float("nan")
+    sigma_1 = float(top_svs[0]) if svs_conv else float("nan")
     p_off, mean_e, var_e, var_sym = _off_diag_stats(mat)
     girko, wigner, er_out = float(np.sqrt(n * var_e)), float(2.0 * np.sqrt(n * var_sym)), float((n - 1) * mean_e)
+    rho_vs_girko = (float(rho / girko) if girko > 0.0 else 0.0) if eigs_conv else float("nan")
+    converged = eigs_conv and svs_conv and alg_conv
     result: dict[str, Any] = {
         "top_eigenvalues": top_eigs, "top_singular_values": top_svs, "spectral_radius": rho,
         "spectral_norm": sigma_1, "algebraic_connectivity": alg_conn, "girko_radius": girko,
-        "wigner_edge": wigner, "er_mean_outlier": er_out, "spectral_radius_vs_girko": float(rho / girko) if girko > 0.0 else 0.0,
+        "wigner_edge": wigner, "er_mean_outlier": er_out, "spectral_radius_vs_girko": rho_vs_girko,
+        "converged": converged,
     }
     if conn_obj is not None:
         er_m = erdos_renyi_baseline(conn_obj, seed=seed).W.astype(np.float64) if n >= 2 else None
-        er_eigs = (np.linalg.eigvals(er_m.toarray()) if n <= 66 else _arpack_top(er_m, 1, seed, False)) if er_m is not None else np.empty(0)
-        result["er_spectral_radius"] = float(np.max(np.abs(er_eigs))) if er_eigs.size else 0.0
-    logger.info("graph_spectrum N=%d p=%.4f rho=%.4f sigma1=%.4f alg_conn=%.4f girko=%.4f", n, p_off, rho, sigma_1, alg_conn, girko)
+        if er_m is None:
+            er_eigs, er_conv = np.empty(0), True
+        elif n <= min(66, MAX_DENSE_N):
+            er_eigs, er_conv = np.linalg.eigvals(er_m.toarray()), True
+        else:
+            er_eigs, er_conv = _arpack_top(er_m, 1, seed, False)
+        result["er_spectral_radius"] = (float(np.max(np.abs(er_eigs))) if er_eigs.size else 0.0) if er_conv else float("nan")
+        result["converged"] = bool(converged and er_conv)
+    logger.info("graph_spectrum N=%d p=%.4f rho=%.4f sigma1=%.4f alg_conn=%.4f girko=%.4f converged=%s",
+                n, p_off, rho, sigma_1, alg_conn, girko, result["converged"])
     return result
 
 
@@ -210,8 +235,9 @@ def activation_spectrum(
         logger.debug("activation_spectrum zero-variance T=%d N=%d", t_len, n_feat)
         return _zero_activation(eigs.size, ho is not None)
     evr, sum_l2 = eigs / total_var, float(np.square(eigs).sum())
-    pr, mp_sigma2 = float((total_var ** 2) / sum_l2) if sum_l2 > 0.0 else 0.0, float(np.mean(eigs))
-    mp_edge = float(mp_sigma2 * (1.0 + np.sqrt(n_feat / t_len)) ** 2)
+    t_eff = max(1, t_len - 1)
+    pr, mp_sigma2 = float((total_var ** 2) / sum_l2) if sum_l2 > 0.0 else 0.0, float(total_var / n_feat)
+    mp_edge = float(mp_sigma2 * (1.0 + np.sqrt(n_feat / t_eff)) ** 2)
     result: dict[str, Any] = {"eigenvalues": eigs, "explained_variance_ratio": evr, "participation_ratio": pr,
                               "mp_sigma2": mp_sigma2, "mp_bulk_edge": mp_edge, "n_above_mp": int(np.sum(eigs > mp_edge))}
     if ho is not None:

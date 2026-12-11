@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 import scipy.sparse
 
+import connectome.spectral as spectral_mod
 from connectome.data import make_synthetic_connectome
 from connectome.experiments import run_experiment
 from connectome.sim import SimConfig, simulate
@@ -146,8 +147,53 @@ def test_graph_spectrum_arpack_fallback(monkeypatch: pytest.MonkeyPatch) -> None
     monkeypatch.setattr(scipy.sparse.linalg, "eigs", _boom)
     monkeypatch.setattr(scipy.sparse.linalg, "svds", _boom)
     res = graph_spectrum(sp, k=5, seed=0)
+    assert res["converged"] is True
     assert res["spectral_radius"] == pytest.approx(float(np.max(np.abs(np.linalg.eigvals(sp.toarray())))), rel=1e-6)
     assert res["spectral_norm"] == pytest.approx(float(np.linalg.svd(sp.toarray(), compute_uv=False)[0]), rel=1e-6)
+
+
+def test_graph_spectrum_no_dense_fallback_above_max_dense_n(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    rng = np.random.default_rng(17)
+    sp = scipy.sparse.random(80, 80, density=0.1, random_state=rng, format="csr")
+    sp.data = rng.normal(size=sp.nnz)
+
+    def _forbid_dense(*args, **kwargs):
+        raise AssertionError("toarray()/todense() must not be called when n > MAX_DENSE_N")
+
+    def _boom(*args, **kwargs):
+        raise scipy.sparse.linalg.ArpackNoConvergence("forced", np.array([]), np.array([[]]))
+
+    monkeypatch.setattr(spectral_mod, "MAX_DENSE_N", 32)
+    monkeypatch.setattr(scipy.sparse._compressed._cs_matrix, "toarray", _forbid_dense)
+    monkeypatch.setattr(scipy.sparse._base._spbase, "toarray", _forbid_dense)
+    monkeypatch.setattr(scipy.sparse._base._spbase, "todense", _forbid_dense)
+    monkeypatch.setattr(scipy.sparse.linalg, "eigs", _boom)
+    monkeypatch.setattr(scipy.sparse.linalg, "svds", _boom)
+    monkeypatch.setattr(scipy.sparse.linalg, "eigsh", _boom)
+
+    with caplog.at_level(logging.WARNING, logger="connectome.spectral"):
+        res = graph_spectrum(sp, k=5, seed=0)
+
+    assert res["converged"] is False
+    assert res["top_eigenvalues"].shape == (5,)
+    assert np.all(np.isnan(res["top_eigenvalues"]))
+    assert res["top_singular_values"].shape == (5,)
+    assert np.all(np.isnan(res["top_singular_values"]))
+    assert np.isnan(res["spectral_radius"])
+    assert np.isnan(res["spectral_norm"])
+    assert np.isnan(res["algebraic_connectivity"])
+    assert np.isnan(res["spectral_radius_vs_girko"])
+    assert np.isfinite(res["girko_radius"])
+    assert np.isfinite(res["wigner_edge"])
+    assert "without dense fallback" in caplog.text
+
+    # Connectome path also avoids dense fallback when n > MAX_DENSE_N
+    conn = make_synthetic_connectome(80, seed=1)
+    res_conn = graph_spectrum(conn, k=5, seed=0)
+    assert res_conn["converged"] is False
+    assert np.isnan(res_conn["er_spectral_radius"])
 
 
 def test_graph_spectrum_girko_wigner_scaling() -> None:
@@ -231,6 +277,25 @@ def test_activation_spectrum_pr_mp_edge_sim_types_and_held_out() -> None:
         activation_spectrum(iso, held_out_X=np.zeros((10, n_feat + 1)))
     with pytest.raises(ValueError):
         activation_spectrum(iso, held_out_X=np.zeros((1, n_feat)))
+
+
+def test_activation_spectrum_wide_matrix_mp_normalization() -> None:
+    rng = np.random.default_rng(42)
+    t_len, n_feat = 30, 200
+    noise_var = 1.5
+    pure_noise = rng.normal(0.0, np.sqrt(noise_var), size=(t_len, n_feat))
+    res_noise = activation_spectrum(pure_noise)
+    assert res_noise["mp_sigma2"] == pytest.approx(noise_var, rel=0.15)
+
+    unit_noise = rng.normal(0.0, 1.0, size=(t_len, n_feat))
+    z = rng.normal(0.0, 1.0, size=(t_len, 1))
+    u = rng.normal(0.0, 1.0, size=(1, n_feat))
+    u /= np.linalg.norm(u)
+    res_planted = activation_spectrum(unit_noise + 8.0 * (z @ u))
+    assert res_planted["mp_sigma2"] == pytest.approx(1.0, abs=0.6)
+    assert res_planted["mp_sigma2"] < 2.0  # not inflated by N / T (~6.67)
+    assert res_planted["n_above_mp"] >= 1
+    assert res_planted["eigenvalues"][0] > res_planted["mp_bulk_edge"]
 
 
 def test_logging_outputs(caplog: pytest.LogCaptureFixture) -> None:
