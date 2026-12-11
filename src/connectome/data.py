@@ -232,6 +232,36 @@ def save_npz(conn: Connectome, path: str | Path) -> Path:
     return out
 
 
+def _is_intermediate_typed_meta(raw: Any, archive_files: set[str]) -> bool:
+    """Detect unversioned 44ae27d typed-metadata caches without misclassifying plain v1 JSON."""
+    if any(k.startswith(("__meta_arr_", "__meta_csr_")) for k in archive_files):
+        return True
+    stack = [raw]
+    while stack:
+        cur = stack.pop()
+        if isinstance(cur, list):
+            stack.extend(cur)
+        elif isinstance(cur, dict):
+            if _META_TAG in cur:
+                tag, keys = cur[_META_TAG], set(cur.keys())
+                if tag in ("ndarray", "np_scalar") and keys == {_META_TAG, "key"} and isinstance(cur["key"], str) and cur["key"] in archive_files:
+                    return True
+                if tag == "csr" and keys == {_META_TAG, "data", "indices", "indptr", "shape"} and all(
+                    isinstance(cur[f], str) and cur[f] in archive_files for f in ("data", "indices", "indptr")
+                ):
+                    return True
+                if tag == "dict" and keys == {_META_TAG, "items"} and isinstance(cur["items"], list) and all(
+                    isinstance(p, list) and len(p) == 2 for p in cur["items"]
+                ):
+                    return True
+                if tag in ("tuple", "frozenset") and keys == {_META_TAG, "items"} and isinstance(cur["items"], list):
+                    return True
+                if tag == "bytes" and keys == {_META_TAG, "data"} and isinstance(cur["data"], str):
+                    return True
+            stack.extend(cur.values())
+    return False
+
+
 def load_npz(path: str | Path) -> Connectome:
     """Load a cached Connectome from a .npz archive."""
     if not (in_path := Path(path)).is_file():
@@ -241,7 +271,11 @@ def load_npz(path: str | Path) -> Connectome:
         version = int(z["meta_format_version"].item()) if "meta_format_version" in z.files else 1
         raw_meta = json.loads(str(z["meta_json"].item()))
         if version == 1:
-            meta = raw_meta
+            if _is_intermediate_typed_meta(raw_meta, set(z.files)):
+                logger.debug("load_npz(%s): detected intermediate unversioned typed metadata", in_path.name)
+                meta = _decode_meta(raw_meta, z)
+            else:
+                meta = raw_meta
         elif version == 2:
             meta = _decode_meta(raw_meta, z)
         else:

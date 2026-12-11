@@ -425,3 +425,70 @@ def test_npz_meta_format_versioning(tmp_path: Path) -> None:
     np.savez_compressed(v99_path, **payload)
     with pytest.raises(ValueError, match="Unsupported meta_format_version"):
         load_npz(v99_path)
+
+
+def test_npz_intermediate_44ae27d_unversioned_typed_meta(tmp_path: Path) -> None:
+    base = make_synthetic_connectome(n_neurons=8, seed=13)
+    arr = np.array([1.5, -2.5, 3.0], dtype=np.float32)
+    empty_arr = np.empty((0, 2), dtype=np.int16)
+    meta_csr = sp.csr_matrix(np.array([[0.0, 4.0], [-1.0, 0.0]], dtype=np.float32))
+    typed_payload: dict[str, object] = {}
+    encoded_meta = _encode_meta(
+        {
+            "arr": arr,
+            "empty_arr": empty_arr,
+            "scalar": np.int64(42),
+            "csr": meta_csr,
+            "tup": (1, "a"),
+            "raw_bytes": b"xy",
+            "__meta_type__": "experiment",
+        },
+        typed_payload,
+    )
+    inter_path = tmp_path / "intermediate_44ae27d.npz"
+    np.savez_compressed(
+        inter_path,
+        W_data=base.W.data,
+        W_indices=base.W.indices,
+        W_indptr=base.W.indptr,
+        W_shape=np.array(base.W.shape, dtype=np.int64),
+        neuron_ids=base.neuron_ids,
+        signs=base.signs,
+        regions=base.regions,
+        cell_types=base.cell_types,
+        has_sides=np.array(False),
+        has_coords=np.array(False),
+        meta_json=np.array(json.dumps(encoded_meta)),
+        **typed_payload,
+    )
+    loaded = load_npz(inter_path)
+    assert isinstance(loaded.meta["arr"], np.ndarray)
+    np.testing.assert_array_equal(loaded.meta["arr"], arr)
+    assert isinstance(loaded.meta["empty_arr"], np.ndarray) and loaded.meta["empty_arr"].shape == (0, 2)
+    assert isinstance(loaded.meta["scalar"], np.int64) and loaded.meta["scalar"] == np.int64(42)
+    assert isinstance(loaded.meta["csr"], FrozenCSRMatrix)
+    np.testing.assert_array_equal(loaded.meta["csr"].toarray(), meta_csr.toarray())
+    assert loaded.meta["tup"] == (1, "a")
+    assert loaded.meta["raw_bytes"] == b"xy"
+    assert loaded.meta["__meta_type__"] == "experiment"
+
+    # Unversioned 44ae27d cache with only inline typed tags (no __meta_arr_ / __meta_csr_ entries)
+    inline_path = tmp_path / "intermediate_inline.npz"
+    inline_encoded = _encode_meta({"tup": (3, 4), "raw_bytes": b"ok"}, {})
+    np.savez_compressed(
+        inline_path,
+        W_data=base.W.data,
+        W_indices=base.W.indices,
+        W_indptr=base.W.indptr,
+        W_shape=np.array(base.W.shape, dtype=np.int64),
+        neuron_ids=base.neuron_ids,
+        signs=base.signs,
+        regions=base.regions,
+        cell_types=base.cell_types,
+        has_sides=np.array(False),
+        has_coords=np.array(False),
+        meta_json=np.array(json.dumps(inline_encoded)),
+    )
+    loaded_inline = load_npz(inline_path)
+    assert loaded_inline.meta["tup"] == (3, 4)
+    assert loaded_inline.meta["raw_bytes"] == b"ok"
