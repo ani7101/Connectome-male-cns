@@ -884,3 +884,19 @@ tests/test_wiring.py::test_empty_wiring_diagnostics_zero_turnover PASSED [100%]
 
 ============================== 84 passed in 5.73s ==============================
 ```
+## Wave 4 — Trial variation, γ KC appendix and sweep reductions
+
+Branch `feat/wave4-analysis` starts at Wave 3 revision `37345d4`. Baseline `python3 -m pytest -q` reported `84 passed in 5.94s`.
+
+- `48f066a` adds descriptive statistics with seeded percentile bootstrap in bounded batches. Empirical variance components weight every observed trial equally. Between-draw variation includes finite-seed noise. Use a single rung, lesion and population per decomposition.
+- `245967e` compares onset-relative population trajectories over shared timestamps. The causal filter uses seconds for time constants. Fluorescence comparisons keep units separate and omit rate MAE. No local aragon.csv was available. The built-in fixture is synthetic. CSV inputs use time_s or time_ms, rate_hz or dff, optional cell_id.
+- `2b2f184` reads one runner archive at a time, verifies base and within-draw wiring fingerprints and retains failed guards in trials. Passing pairs use the same experiment, wiring, lesion mode and seed index. Actual RNG seeds vary by lesion. Interactions subtract both single deficits from the combined deficit. Summaries weight shuffled draw means equally and use individual seeds for standard wiring.
+
+### Verification
+
+- `python3 -m pytest -v tests/test_aggregate.py` — 10 passed in 0.43s.
+- `python3 -m pytest -q tests/test_appendix.py` — 5 passed in 1.14s.
+- `python3 -m pytest -q tests/test_results.py` — 3 passed in 0.83s.
+- `python3 -m pytest -v` — 102 passed in 6.72s.
+- Layer imports and git status checked. New module lengths were 85, 116 and 120 lines respectively. No reference edits.
+- Temporary-directory smoke through run_sweep and summarize_results used make_synthetic_connectome(150), vinegar, seed 0, one standard job and 100 Rung 1 draws, one seed each. SimConfig overrides were duration_ms=150, onset_ms=50, bg_rate_hz=25, bg_amp=4.5, noise_std=1, w_scale=0.15, inh_gain=1.1. All 101 jobs passed the guard. Mean evoked γ KC / whole-brain Hz were 0.236000 / 1.340667 for Rung 1 and 0.800000 / 2.066667 for standard. This exercised the reduction only.
