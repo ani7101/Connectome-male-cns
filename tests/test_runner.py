@@ -15,11 +15,13 @@ import pytest
 import scipy.sparse
 
 from connectome.data import make_synthetic_connectome, select_population
-from connectome.experiments import run_experiment
+from connectome.experiments import EXPERIMENTS, ExperimentSpec, register_experiment, run_experiment
+import connectome.runner as runner_mod
 from connectome.runner import SweepConfig, SweepJob, _derive_seed, iter_jobs, run_sweep
 from connectome.sim import SimConfig
 from connectome.types import Connectome
-from connectome.wiring import apply_lesion, make_exchangeable_draws, wiring_fingerprint
+import connectome.wiring as wiring_mod
+from connectome.wiring import apply_lesion, make_exchangeable_draws, rewire, wiring_fingerprint
 
 _FAST_SIM = SimConfig(dt_ms=1.0, bin_ms=50.0, duration_ms=150.0, onset_ms=50.0, bg_rate_hz=25.0, bg_amp=4.5, noise_std=1.0, w_scale=0.15, inh_gain=1.1)
 
@@ -165,7 +167,8 @@ def test_run_sweep_end_to_end_wiring_lesion_resume_and_parallel(tmp_path: Path, 
         expected_keys = {
             "delta_rates_hz", "stim_rates_hz", "blank_rates_hz",
             "base_fingerprint", "wired_fingerprint", "lesioned_fingerprint",
-            "rush_hour_passed", "rush_hour_evaluated", "job_spec", "meta_json",
+            "job_input_digest", "rush_hour_passed", "rush_hour_evaluated",
+            "job_spec", "meta_json",
         }
         assert expected_keys.issubset(zf.files)
         assert zf["delta_rates_hz"].shape == (60,)
@@ -261,3 +264,201 @@ def test_run_sweep_rung5_radius_guard_sharding_and_warning_log(tmp_path: Path, c
         warn_recs = run_sweep(conn, warn_cfg)
     assert warn_recs[1]["rush_hour_evaluated"] is True and warn_recs[1]["rush_hour_passed"] is False
     assert any("rush_hour_check failures" in m for m in caplog.messages)
+
+
+def test_sweep_config_rejects_unsafe_path_labels(monkeypatch: pytest.MonkeyPatch) -> None:
+    mask = np.array([True, False, True], dtype=bool)
+    bad_labels = ["", "   ", "\t\n", ".", "..", "/abs/path", "a/b", "a\\b", "../escape", "bad\x00label"]
+    for bad in bad_labels:
+        with pytest.raises(ValueError):
+            SweepConfig(lesions=(bad,), lesion_masks={bad: mask})
+        with pytest.raises(ValueError):
+            SweepConfig(rungs=(bad,))
+        with pytest.raises(ValueError):
+            SweepConfig(experiments=(bad,))
+
+    for bad_exp in (".", "..", "/abs", "dir/exp", "dir\\exp", "bad\x00exp"):
+        monkeypatch.setitem(EXPERIMENTS, bad_exp, ExperimentSpec(bad_exp, r"^ORN_", r"^KCg"))
+        with pytest.raises(ValueError, match="invalid path-component label"):
+            SweepConfig(experiments=(bad_exp,))
+
+
+def test_resume_invalidates_on_any_result_changing_input(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    conn = make_synthetic_connectome(60, seed=0)
+    kc_mask = select_population(conn, r"^KCg(?:-|$)")
+    cfg = SweepConfig(
+        rungs=("standard", "rung5_spatial_swap"),
+        n_draws=1,
+        experiments=("vinegar",),
+        lesions=("intact", "kc_lesion"),
+        lesion_masks={"kc_lesion": kc_mask},
+        rewire_kwargs={"radius": 50.0, "n_swaps": 20},
+        out_dir=tmp_path / "digest_cache",
+        sim_cfg=_FAST_SIM,
+    )
+    recs = run_sweep(conn, cfg)
+    assert all(r["job_input_digest"] for r in recs)
+
+    # 1) SimConfig change
+    sim_changed = SimConfig(**{**_FAST_SIM.__dict__, "bg_rate_hz": 30.0})
+    with pytest.raises(ValueError, match="Stale cache job input mismatch"):
+        run_sweep(conn, SweepConfig(**{**cfg.__dict__, "sim_cfg": sim_changed}))
+
+    # 2) Lesion mask contents change under same lesion name
+    flipped_mask = kc_mask.copy()
+    flipped_mask[0] = not flipped_mask[0]
+    with pytest.raises(ValueError, match="Stale cache job input mismatch"):
+        run_sweep(conn, SweepConfig(**{**cfg.__dict__, "lesion_masks": {"kc_lesion": flipped_mask}}))
+
+    # 3) rewire_kwargs (radius) change
+    with pytest.raises(ValueError, match="Stale cache job input mismatch"):
+        run_sweep(conn, SweepConfig(**{**cfg.__dict__, "rewire_kwargs": {"radius": 60.0, "n_swaps": 20}}))
+
+    # 4) ExperimentSpec change
+    orig_v = EXPERIMENTS["vinegar"]
+    mod_v = ExperimentSpec(
+        name="vinegar", input_pattern=orig_v.input_pattern, readout_pattern=orig_v.readout_pattern,
+        drive_amp=orig_v.drive_amp + 5.0,
+    )
+    with monkeypatch.context() as mp:
+        mp.setitem(EXPERIMENTS, "vinegar", mod_v)
+        with pytest.raises(ValueError, match="Stale cache job input mismatch"):
+            run_sweep(conn, cfg)
+
+    # 5) conn.coords change (base_fingerprint unchanged)
+    new_coords = conn.coords.copy()
+    new_coords[0, 0] += 10.0
+    conn_coords = Connectome(
+        W=conn.W, neuron_ids=conn.neuron_ids, signs=conn.signs, regions=conn.regions,
+        cell_types=conn.cell_types, sides=conn.sides, coords=new_coords, meta=dict(conn.meta),
+    )
+    assert wiring_fingerprint(conn_coords) == wiring_fingerprint(conn)
+    with pytest.raises(ValueError, match="Stale cache job input mismatch"):
+        run_sweep(conn_coords, cfg)
+
+    # 6) conn.cell_types change (base_fingerprint unchanged)
+    new_types = conn.cell_types.copy()
+    new_types[0] = "KCg-custom"
+    conn_types = Connectome(
+        W=conn.W, neuron_ids=conn.neuron_ids, signs=conn.signs, regions=conn.regions,
+        cell_types=new_types, sides=conn.sides, coords=conn.coords, meta=dict(conn.meta),
+    )
+    assert wiring_fingerprint(conn_types) == wiring_fingerprint(conn)
+    with pytest.raises(ValueError, match="Stale cache job input mismatch"):
+        run_sweep(conn_types, cfg)
+
+    # overwrite=True succeeds and updates job_input_digest
+    overwritten = run_sweep(conn_coords, SweepConfig(**{**cfg.__dict__, "overwrite": True}))
+    assert all(not r["skipped"] for r in overwritten)
+    assert overwritten[0]["job_input_digest"] != recs[0]["job_input_digest"]
+
+
+def test_lazy_shard_draws_only_materialize_pending_and_match_exchangeable_draws(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    conn = make_synthetic_connectome(60, seed=0)
+    cfg = SweepConfig(
+        rungs=("rung1_full_shuffle", "rung5_spatial_swap"),
+        n_draws=10,
+        experiments=("vinegar",),
+        lesions=("intact",),
+        rewire_kwargs={"radius": 50.0, "n_swaps": 20},
+        out_dir=tmp_path / "lazy_resume",
+        sim_cfg=_FAST_SIM,
+    )
+    full_recs = run_sweep(conn, cfg)
+    target_rec = next(r for r in full_recs if r["rung"] == "rung1_full_shuffle" and r["draw_id"] == 7)
+    Path(target_rec["out_path"]).unlink()
+
+    rewire_calls: list[tuple[str, int]] = []
+
+    def _spy_rewire(c: Connectome, mode: str, seed: int = 0, **kw: object) -> Connectome:
+        rewire_calls.append((mode, int(seed)))
+        return rewire(c, mode, seed=seed, **kw)
+
+    def _forbid_all(*_args: object, **_kwargs: object) -> list[Connectome]:
+        raise AssertionError("make_exchangeable_draws must not be called")
+
+    monkeypatch.setattr(runner_mod, "rewire", _spy_rewire)
+    monkeypatch.setattr(wiring_mod, "make_exchangeable_draws", _forbid_all)
+
+    resumed = run_sweep(conn, cfg)
+    assert sum(1 for r in resumed if not r["skipped"]) == 1
+    assert sum(1 for r in resumed if r["skipped"]) == 19
+    # Only: 1 standard (baseline), 1 rung1 hub, 1 rung1 draw_id=7 (never rung5 or unused draws)
+    assert [m for m, _ in rewire_calls] == ["standard", "rung1_full_shuffle", "rung1_full_shuffle"]
+
+    r1_seed = _derive_seed(cfg.base_seed, "rung1_full_shuffle", 0, "__draws__", "__intact__", 0)
+    monkeypatch.undo()
+    expected_r1 = make_exchangeable_draws(conn, "rung1_full_shuffle", 10, seed=r1_seed, radius=50.0, n_swaps=20)
+    resumed_target = next(r for r in resumed if r["rung"] == "rung1_full_shuffle" and r["draw_id"] == 7)
+    assert resumed_target["wired_fingerprint"] == wiring_fingerprint(expected_r1[7])
+
+    # Single-shard execution of rung5_spatial_swap only materializes that shard's draw_id
+    rewire_calls.clear()
+    monkeypatch.setattr(runner_mod, "rewire", _spy_rewire)
+    shard_cfg = SweepConfig(
+        rungs=("rung5_spatial_swap",),
+        n_draws=10,
+        experiments=("vinegar",),
+        lesions=("intact",),
+        rewire_kwargs={"radius": 50.0, "n_swaps": 20},
+        out_dir=tmp_path / "lazy_shard",
+        sim_cfg=_FAST_SIM,
+    )
+    shard_recs = run_sweep(conn, shard_cfg, shard_id=3, num_shards=10)
+    assert len(shard_recs) == 1 and shard_recs[0]["draw_id"] == 3
+    assert [m for m, _ in rewire_calls] == ["standard", "rung5_spatial_swap", "rung5_spatial_swap"]
+    monkeypatch.undo()
+    r5_seed = _derive_seed(shard_cfg.base_seed, "rung5_spatial_swap", 0, "__draws__", "__intact__", 0)
+    expected_r5 = make_exchangeable_draws(conn, "rung5_spatial_swap", 10, seed=r5_seed, radius=50.0, n_swaps=20)
+    assert shard_recs[0]["wired_fingerprint"] == wiring_fingerprint(expected_r5[3])
+
+
+def test_custom_and_modified_experiment_spec_in_process_pool(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    conn = make_synthetic_connectome(60, seed=0)
+    kc_mask = select_population(conn, r"^KCg(?:-|$)")
+    orig_vinegar = EXPERIMENTS["vinegar"]
+
+    # Baseline run with unmodified built-in vinegar
+    orig_cfg = SweepConfig(
+        rungs=("rung1_full_shuffle",), n_draws=1, experiments=("vinegar",),
+        lesions=("intact",), out_dir=tmp_path / "orig_v", n_jobs=1, sim_cfg=_FAST_SIM,
+    )
+    orig_rec = run_sweep(conn, orig_cfg)[0]
+    with np.load(orig_rec["out_path"], allow_pickle=False) as zo:
+        orig_delta = zo["delta_rates_hz"].copy()
+
+    custom_spec = ExperimentSpec(
+        name="custom_kc_drive", input_pattern=r"^ORN_", readout_pattern=r"^KCg(?:-|$)",
+        drive_amp=8.0, ramp=True, ramp_start=0.2,
+    )
+    mod_vinegar = ExperimentSpec(
+        name="vinegar", input_pattern=orig_vinegar.input_pattern, readout_pattern=orig_vinegar.readout_pattern,
+        drive_amp=25.0, ramp=True, ramp_start=0.2,
+    )
+    monkeypatch.setitem(EXPERIMENTS, custom_spec.name, custom_spec)
+    monkeypatch.setitem(EXPERIMENTS, mod_vinegar.name, mod_vinegar)
+
+    seq_cfg = SweepConfig(
+        rungs=("standard", "rung1_full_shuffle"), n_draws=1,
+        experiments=("custom_kc_drive", "vinegar"), lesions=("intact", "kc_lesion"),
+        lesion_masks={"kc_lesion": kc_mask}, out_dir=tmp_path / "seq_custom", n_jobs=1, sim_cfg=_FAST_SIM,
+    )
+    par_cfg = SweepConfig(**{**seq_cfg.__dict__, "out_dir": tmp_path / "par_custom", "n_jobs": 2})
+
+    seq_recs = run_sweep(conn, seq_cfg)
+    par_recs = run_sweep(conn, par_cfg)
+    assert len(seq_recs) == len(par_recs) == 8
+    for sr, pr in zip(seq_recs, par_recs):
+        assert sr["wired_fingerprint"] == pr["wired_fingerprint"]
+        assert sr["lesioned_fingerprint"] == pr["lesioned_fingerprint"]
+        assert sr["job_input_digest"] == pr["job_input_digest"]
+        with np.load(sr["out_path"], allow_pickle=False) as zs, np.load(pr["out_path"], allow_pickle=False) as zp:
+            np.testing.assert_array_equal(zs["delta_rates_hz"], zp["delta_rates_hz"])
+            np.testing.assert_array_equal(zs["stim_rates_hz"], zp["stim_rates_hz"])
+            np.testing.assert_array_equal(zs["blank_rates_hz"], zp["blank_rates_hz"])
+
+    par_v = next(r for r in par_recs if r["rung"] == "rung1_full_shuffle" and r["experiment"] == "vinegar" and r["lesion"] == "intact")
+    with np.load(par_v["out_path"], allow_pickle=False) as zv:
+        assert not np.allclose(zv["delta_rates_hz"], orig_delta)
