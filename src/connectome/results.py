@@ -1,0 +1,120 @@
+"""Layer 4B. Reduce sharded paired sweep archives to population summaries."""
+
+import json
+import logging
+from collections.abc import Mapping
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from connectome.aggregate import aggregate_trials
+from connectome.data import select_population
+from connectome.types import Connectome
+from connectome.wiring import wiring_fingerprint
+
+logger = logging.getLogger(__name__)
+_GROUP = ["rung", "experiment", "lesion_mode", "roi"]
+_PAIR = _GROUP + ["draw_id", "seed_idx"]
+_STATS = ["n", "mean", "sd", "sem", "median", "iqr", "ci_low", "ci_high", "cv"]
+
+
+def _populations(conn, roi_map):
+    n = len(conn.neuron_ids)
+    masks = {"whole_brain": np.ones(n, dtype=bool)}
+    for name, selector in {"gamma_kc": r"^KCg(?:-|$)", **roi_map}.items():
+        if name == "whole_brain":
+            raise ValueError("whole_brain is reserved")
+        mask = select_population(conn, selector) if isinstance(selector, str) else np.asarray(selector)
+        if mask.shape != (n,) or mask.dtype != np.bool_:
+            raise ValueError(f"Expected a boolean mask of length {n} for {name}")
+        if not mask.any():
+            if name in roi_map:
+                raise ValueError(f"Empty population {name}")
+            logger.warning("No gamma KC cells in this connectome")
+            continue
+        masks[name] = mask
+    if not n:
+        raise ValueError("Empty connectome")
+    return masks
+
+
+def _read_trials(root, conn, masks):
+    fp = wiring_fingerprint(conn)
+    rows, wirings = [], {}
+    for path in sorted(root.glob("*/draw_*/*/*/seed_*.npz")):
+        with np.load(path, allow_pickle=False) as z:
+            job = json.loads(z["job_spec"].item())
+            if z["base_fingerprint"].item() != fp:
+                raise ValueError(f"Base fingerprint mismatch at {path}")
+            key = job["rung"], job["draw_id"]
+            wired = z["wired_fingerprint"].item()
+            if wirings.setdefault(key, wired) != wired:
+                raise ValueError(f"Inconsistent wiring for {key}")
+            valid = bool(z["rush_hour_evaluated"].item() and z["rush_hour_passed"].item())
+            delta = z["delta_rates_hz"]
+            if delta.shape != conn.neuron_ids.shape or not np.isfinite(delta).all():
+                raise ValueError(f"Invalid delta_rates_hz at {path}")
+            for name, mask in masks.items():
+                rows.append({**job, "roi": name, "n_cells": int(mask.sum()),
+                             "wired_fingerprint": wired, "valid": valid,
+                             "delta_rates_hz": float(delta[mask].mean(dtype=np.float64))})
+    if not rows:
+        raise FileNotFoundError(f"No completed sweep jobs in {root}")
+    trials = pd.DataFrame(rows)
+    if trials.duplicated(_PAIR + ["lesion"]).any():
+        raise ValueError("Duplicate sweep job")
+    logger.info("Loaded %d jobs, %d populations, %d wirings, base=%s",
+                len(rows) // len(masks), len(masks), len(wirings), fp[:12])
+    return trials
+
+
+def _summary(frame, value):
+    keys = _GROUP + ["lesion"]
+    rows = []
+    for key, group in frame.groupby(keys, observed=True):
+        # Native wiring has only one draw. For surrogates weight each draw equally.
+        values = group[value] if key[0] == "standard" else group.groupby("draw_id")[value].mean()
+        stats = aggregate_trials(values)
+        rows.append((*key, len(group), *(stats[name] for name in _STATS)))
+    return pd.DataFrame(rows, columns=keys + ["n_trials"] + _STATS)
+
+
+def summarize_results(
+    run_dir: str | Path, conn: Connectome,
+    roi_map: Mapping[str, str | np.ndarray] | None = None,
+    *, interactions: Mapping[str, tuple[str, str]] | None = None,
+) -> dict[str, pd.DataFrame]:
+    """Summarize delta Hz for whole brain, gamma KC and additional regex or mask ROIs.
+
+    Trials retain failed guards for audit. Only passing jobs enter summaries.
+    Deficits pair intact and lesion by wiring and replicate index (the runner
+    assigns different RNG seeds per lesion). Interactions map a combined label
+    to two constituents, default AB -> (A, B), and use complete deficit triples.
+    Summary n counts seeds for standard and draw means for shuffled rungs.
+    """
+    trials = _read_trials(Path(run_dir), conn, _populations(conn, roi_map or {}))
+    good = trials.loc[trials.valid]
+    intact = good.loc[good.lesion == "intact", _PAIR + ["delta_rates_hz"]]
+    lesions = good.loc[good.lesion != "intact"]
+    paired = lesions.merge(intact, on=_PAIR, suffixes=("", "_intact"), validate="many_to_one")
+    paired["deficit_hz"] = paired.delta_rates_hz_intact - paired.delta_rates_hz
+    if len(paired) < len(lesions):
+        logger.warning("Excluded %d lesion rows lacking valid intact partners", len(lesions) - len(paired))
+    wide = paired.pivot(index=_PAIR, columns="lesion", values="deficit_hz")
+    contrasts = []
+    for combined, (a, b) in ({"AB": ("A", "B")} if interactions is None else interactions).items():
+        if len({combined, a, b}) != 3:
+            raise ValueError("Interaction requires three distinct lesion labels")
+        if {combined, a, b} <= set(wide):
+            effect = (wide[combined] - wide[a] - wide[b]).dropna()
+            contrasts.append(effect.rename("interaction_hz").reset_index().assign(lesion=combined))
+    effects = pd.concat(contrasts) if contrasts else pd.DataFrame(columns=_PAIR + ["lesion", "interaction_hz"])
+    logger.info("Population rows=%d excluded=%d deficits=%d interactions=%d",
+                len(trials), len(trials) - len(good), len(paired), len(effects))
+    return {
+        "trials": trials,
+        "activations": _summary(good, "delta_rates_hz"),
+        "deficits": _summary(paired, "deficit_hz"),
+        "interactions": _summary(effects, "interaction_hz"),
+    }
