@@ -473,6 +473,7 @@ def test_npz_intermediate_44ae27d_unversioned_typed_meta(tmp_path: Path) -> None
     assert loaded.meta["__meta_type__"] == "experiment"
 
     # Unversioned 44ae27d cache with only inline typed tags (no __meta_arr_ / __meta_csr_ entries)
+    # preserves plain JSON under meta_format="auto" and decodes under meta_format="typed"
     inline_path = tmp_path / "intermediate_inline.npz"
     inline_encoded = _encode_meta({"tup": (3, 4), "raw_bytes": b"ok"}, {})
     np.savez_compressed(
@@ -489,6 +490,62 @@ def test_npz_intermediate_44ae27d_unversioned_typed_meta(tmp_path: Path) -> None
         has_coords=np.array(False),
         meta_json=np.array(json.dumps(inline_encoded)),
     )
-    loaded_inline = load_npz(inline_path)
-    assert loaded_inline.meta["tup"] == (3, 4)
-    assert loaded_inline.meta["raw_bytes"] == b"ok"
+    loaded_inline_auto = load_npz(inline_path)
+    assert dict(loaded_inline_auto.meta["tup"]) == {"__meta_type__": "tuple", "items": (3, 4)}
+    assert dict(loaded_inline_auto.meta["raw_bytes"]) == {"__meta_type__": "bytes", "data": "b2s="}
+
+    loaded_inline_typed = load_npz(inline_path, meta_format="typed")
+    assert loaded_inline_typed.meta["tup"] == (3, 4)
+    assert loaded_inline_typed.meta["raw_bytes"] == b"ok"
+
+
+def test_npz_meta_format_override_and_ambiguous_tags(tmp_path: Path) -> None:
+    base = make_synthetic_connectome(n_neurons=8, seed=17)
+    ambiguous_meta = {"note": {"__meta_type__": "bytes", "data": "YQ=="}}
+    common = dict(
+        W_data=base.W.data,
+        W_indices=base.W.indices,
+        W_indptr=base.W.indptr,
+        W_shape=np.array(base.W.shape, dtype=np.int64),
+        neuron_ids=base.neuron_ids,
+        signs=base.signs,
+        regions=base.regions,
+        cell_types=base.cell_types,
+        has_sides=np.array(False),
+        has_coords=np.array(False),
+        meta_json=np.array(json.dumps(ambiguous_meta)),
+    )
+
+    # Explicit meta_format_version=1 strictly honors plain JSON
+    explicit_v1 = tmp_path / "explicit_v1.npz"
+    np.savez_compressed(explicit_v1, **common, meta_format_version=np.array(1, dtype=np.int32))
+    loaded_v1 = load_npz(explicit_v1)
+    assert dict(loaded_v1.meta["note"]) == {"__meta_type__": "bytes", "data": "YQ=="}
+
+    # Unversioned archive without __meta_arr_*/__meta_csr_* preserves plain dict under "auto",
+    # and decodes {"note": b"a"} when meta_format="typed"
+    unversioned = tmp_path / "unversioned_ambiguous.npz"
+    np.savez_compressed(unversioned, **common)
+    loaded_auto = load_npz(unversioned)
+    assert dict(loaded_auto.meta["note"]) == {"__meta_type__": "bytes", "data": "YQ=="}
+    loaded_typed = load_npz(unversioned, meta_format="typed")
+    assert loaded_typed.meta["note"] == b"a"
+
+    # meta_format="plain" forces plain JSON even on v2 caches
+    v2_path = tmp_path / "v2_plain_override.npz"
+    save_npz(
+        Connectome(
+            W=base.W,
+            neuron_ids=base.neuron_ids,
+            signs=base.signs,
+            regions=base.regions,
+            cell_types=base.cell_types,
+            meta={"raw_bytes": b"a"},
+        ),
+        v2_path,
+    )
+    loaded_plain = load_npz(v2_path, meta_format="plain")
+    assert dict(loaded_plain.meta["raw_bytes"]) == {"__meta_type__": "bytes", "data": "YQ=="}
+
+    with pytest.raises(ValueError, match="Unsupported meta_format"):
+        load_npz(unversioned, meta_format="invalid")

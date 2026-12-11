@@ -233,9 +233,11 @@ def save_npz(conn: Connectome, path: str | Path) -> Path:
 
 
 def _is_intermediate_typed_meta(raw: Any, archive_files: set[str]) -> bool:
-    """Detect unversioned 44ae27d typed-metadata caches without misclassifying plain v1 JSON."""
-    if any(k.startswith(("__meta_arr_", "__meta_csr_")) for k in archive_files):
-        return True
+    """Detect unversioned 44ae27d typed-metadata caches via unambiguous binary payload entries."""
+    arr_keys = {k for k in archive_files if k.startswith("__meta_arr_")}
+    csr_keys = {k for k in archive_files if k.startswith("__meta_csr_")}
+    if not (arr_keys or csr_keys):
+        return False
     stack = [raw]
     while stack:
         cur = stack.pop()
@@ -244,42 +246,42 @@ def _is_intermediate_typed_meta(raw: Any, archive_files: set[str]) -> bool:
         elif isinstance(cur, dict):
             if _META_TAG in cur:
                 tag, keys = cur[_META_TAG], set(cur.keys())
-                if tag in ("ndarray", "np_scalar") and keys == {_META_TAG, "key"} and isinstance(cur["key"], str) and cur["key"] in archive_files:
+                if tag in ("ndarray", "np_scalar") and keys == {_META_TAG, "key"} and isinstance(cur["key"], str) and cur["key"] in arr_keys:
                     return True
                 if tag == "csr" and keys == {_META_TAG, "data", "indices", "indptr", "shape"} and all(
-                    isinstance(cur[f], str) and cur[f] in archive_files for f in ("data", "indices", "indptr")
+                    isinstance(cur[f], str) and cur[f] in csr_keys for f in ("data", "indices", "indptr")
                 ):
-                    return True
-                if tag == "dict" and keys == {_META_TAG, "items"} and isinstance(cur["items"], list) and all(
-                    isinstance(p, list) and len(p) == 2 for p in cur["items"]
-                ):
-                    return True
-                if tag in ("tuple", "frozenset") and keys == {_META_TAG, "items"} and isinstance(cur["items"], list):
-                    return True
-                if tag == "bytes" and keys == {_META_TAG, "data"} and isinstance(cur["data"], str):
                     return True
             stack.extend(cur.values())
     return False
 
 
-def load_npz(path: str | Path) -> Connectome:
+def load_npz(path: str | Path, meta_format: str = "auto") -> Connectome:
     """Load a cached Connectome from a .npz archive."""
+    if meta_format not in ("auto", "plain", "typed"):
+        raise ValueError(f"Unsupported meta_format: {meta_format!r}")
     if not (in_path := Path(path)).is_file():
         raise FileNotFoundError(f"Missing cache file: {in_path}")
     with np.load(in_path, allow_pickle=False) as z:
         W = sp.csr_matrix((z["W_data"], z["W_indices"], z["W_indptr"]), shape=tuple(int(x) for x in z["W_shape"]))
-        version = int(z["meta_format_version"].item()) if "meta_format_version" in z.files else 1
         raw_meta = json.loads(str(z["meta_json"].item()))
-        if version == 1:
-            if _is_intermediate_typed_meta(raw_meta, set(z.files)):
-                logger.debug("load_npz(%s): detected intermediate unversioned typed metadata", in_path.name)
+        if meta_format == "plain":
+            meta = raw_meta
+        elif meta_format == "typed":
+            meta = _decode_meta(raw_meta, z)
+        elif "meta_format_version" in z.files:
+            version = int(z["meta_format_version"].item())
+            if version == 1:
+                meta = raw_meta
+            elif version == 2:
                 meta = _decode_meta(raw_meta, z)
             else:
-                meta = raw_meta
-        elif version == 2:
+                raise ValueError(f"Unsupported meta_format_version: {version}")
+        elif _is_intermediate_typed_meta(raw_meta, set(z.files)):
+            logger.debug("load_npz(%s): detected intermediate unversioned typed metadata", in_path.name)
             meta = _decode_meta(raw_meta, z)
         else:
-            raise ValueError(f"Unsupported meta_format_version: {version}")
+            meta = raw_meta
         n_meta = sum(1 for k in z.files if k.startswith("__meta_"))
         conn = Connectome(W=W, neuron_ids=z["neuron_ids"], signs=z["signs"], regions=z["regions"], cell_types=z["cell_types"], sides=z["sides"] if bool(z["has_sides"]) else None, coords=z["coords"] if bool(z["has_coords"]) else None, meta=meta)
     logger.info("load_npz(%s): N=%d, nnz=%d, meta_entries=%d", in_path.name, len(conn.neuron_ids), conn.W.nnz, n_meta)
