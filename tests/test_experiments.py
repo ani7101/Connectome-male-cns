@@ -194,38 +194,96 @@ def test_disconnected_circuit_fails_calibration_gate_with_and_without_conn() -> 
 def test_run_experiment_rush_hour_guard_and_enforcement(caplog: pytest.LogCaptureFixture) -> None:
     conn = make_synthetic_connectome(150, seed=0)
     intact_res = run_experiment(conn, "vinegar", seed=0)
+    assert intact_res.stimulus.meta["rush_hour"]["evaluated"] is True
     assert intact_res.stimulus.meta["rush_hour"]["passed"] is True
     assert intact_res.stimulus.meta["rush_hour"]["baseline_source"] == "self_blank"
 
     shuf = rewire(conn, "rung1_full_shuffle", seed=0)
-    with caplog.at_level(logging.INFO, logger="connectome.experiments"):
+    with caplog.at_level(logging.WARNING, logger="connectome.experiments"):
         shuf_res = run_experiment(shuf, "vinegar", seed=0)
     rh = shuf_res.stimulus.meta["rush_hour"]
-    assert isinstance(rh["passed"], bool)
-    assert np.isfinite(rh["rate_ratio"])
-    assert isinstance(dict(rh["region_ratios"]), dict)
-    assert rh["baseline_source"] == "self_blank"
-    assert "compared stimulus vs blank on the shuffled graph" in "\n".join(r.getMessage() for r in caplog.records)
+    assert rh["evaluated"] is False
+    assert rh["passed"] is False
+    assert rh["reason"] == "missing_intact_baseline"
+    assert rh["baseline_source"] == "none_shuffled"
+    assert isinstance(rh["self_check"]["passed"], bool)
+    assert np.isfinite(rh["self_check"]["rate_ratio"])
+    assert isinstance(dict(rh["self_check"]["region_ratios"]), dict)
+    assert "without an intact baseline" in "\n".join(r.getMessage() for r in caplog.records)
 
     shuf_vs_paired = run_experiment(shuf, "vinegar", seed=0, baseline=intact_res)
     rh_paired = shuf_vs_paired.stimulus.meta["rush_hour"]
     expected_stim_rh = rush_hour_check(shuf_vs_paired.stimulus, intact_res.stimulus, conn=shuf)
+    assert rh_paired["evaluated"] is True
     assert rh_paired["baseline_source"] == "paired_baseline"
     assert rh_paired["rate_ratio"] == pytest.approx(expected_stim_rh["rate_ratio"])
     assert dict(rh_paired["region_ratios"]) == pytest.approx(expected_stim_rh["region_ratios"])
     assert "stimulus" in rh_paired and "blank" in rh_paired
 
     shuf_vs_sim = run_experiment(shuf, "vinegar", seed=0, baseline=intact_res.stimulus)
+    assert shuf_vs_sim.stimulus.meta["rush_hour"]["evaluated"] is True
     assert shuf_vs_sim.stimulus.meta["rush_hour"]["baseline_source"] == "sim_baseline"
     assert shuf_vs_sim.stimulus.meta["rush_hour"]["rate_ratio"] == pytest.approx(expected_stim_rh["rate_ratio"])
 
     silent_cfg = SimConfig(duration_ms=100.0, onset_ms=20.0, bg_rate_hz=0.0, noise_std=0.0, v_thresh=100.0)
-    with pytest.raises(RuntimeError, match="rush_hour_check failed"):
+    with pytest.raises(ValueError, match="without an intact baseline"):
         run_experiment(shuf, "vinegar", seed=0, sim_cfg=silent_cfg, enforce_rush_hour=True)
+    with pytest.raises(RuntimeError, match="rush_hour_check failed"):
+        run_experiment(conn, "vinegar", seed=0, sim_cfg=silent_cfg, enforce_rush_hour=True)
 
     runaway_cfg = SimConfig(duration_ms=100.0, onset_ms=20.0, bg_rate_hz=500.0, bg_amp=25.0, w_scale=5.0, inh_gain=0.0)
     with pytest.raises(RuntimeError, match="rush_hour_check failed"):
         run_experiment(shuf, "vinegar", seed=0, sim_cfg=runaway_cfg, baseline=intact_res, enforce_rush_hour=True)
+
+
+def test_shuffled_global_elevation_requires_intact_baseline() -> None:
+    n = 24
+    regions = np.array(["AL"] * 12 + ["MB"] * 12, dtype=str)
+    signs = np.array([1] * 18 + [-1] * 6, dtype=np.int8)
+    cell_types = np.array(["ORN_vinegar"] * 4 + ["KCg"] * 14 + ["LN"] * 6, dtype=str)
+    W = np.zeros((n, n), dtype=np.float32)
+    for i in range(18):
+        for j in range(18):
+            if i != j:
+                W[i, j] = 12.0
+        for j in range(18, 24):
+            W[i, j] = -40.0
+            W[j, i] = 20.0
+    conn = Connectome(
+        W=scipy.sparse.csr_matrix(W),
+        neuron_ids=np.arange(n, dtype=np.int64),
+        signs=signs,
+        regions=regions,
+        cell_types=cell_types,
+        meta={"mode": "standard"},
+    )
+    cfg = SimConfig(duration_ms=250.0, onset_ms=50.0, bg_rate_hz=25.0, bg_amp=4.5, noise_std=1.0, w_scale=0.4, inh_gain=1.0)
+    intact_res = run_experiment(conn, "vinegar", seed=0, sim_cfg=cfg)
+    assert intact_res.stimulus.rates_hz.mean() < 15.0
+
+    shuf = rewire(conn, "rung1_full_shuffle", seed=0)
+    shuf_no_base = run_experiment(shuf, "vinegar", seed=0, sim_cfg=cfg)
+    # Both stimulus and blank jump well above intact (~80 Hz < 200 Hz ceiling), fooling self-blank
+    assert 40.0 < float(shuf_no_base.stimulus.rates_hz.mean()) < 200.0
+    assert 40.0 < float(shuf_no_base.blank.rates_hz.mean()) < 200.0
+    rh_no_base = shuf_no_base.stimulus.meta["rush_hour"]
+    assert rh_no_base["self_check"]["passed"] is True
+    assert rh_no_base["evaluated"] is False
+    assert rh_no_base["passed"] is False
+    assert rh_no_base["reason"] == "missing_intact_baseline"
+    assert rh_no_base["baseline_source"] == "none_shuffled"
+
+    with pytest.raises(ValueError, match="without an intact baseline"):
+        run_experiment(shuf, "vinegar", seed=0, sim_cfg=cfg, enforce_rush_hour=True)
+
+    shuf_with_base = run_experiment(shuf, "vinegar", seed=0, sim_cfg=cfg, baseline=intact_res)
+    rh_with_base = shuf_with_base.stimulus.meta["rush_hour"]
+    assert rh_with_base["evaluated"] is True
+    assert rh_with_base["passed"] is False
+    assert rh_with_base["rate_ratio"] > 2.5
+    assert "seizure_rate_ratio" in rh_with_base["reason"]
+    with pytest.raises(RuntimeError, match="rush_hour_check failed"):
+        run_experiment(shuf, "vinegar", seed=0, sim_cfg=cfg, baseline=intact_res, enforce_rush_hour=True)
 
 
 def test_zero_input_warning_require_inputs_and_logging(caplog: pytest.LogCaptureFixture) -> None:

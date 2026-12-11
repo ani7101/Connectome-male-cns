@@ -103,6 +103,7 @@ def _run_rush_hour_guard(
         ]
         return {
             **stim_rh,
+            "evaluated": True,
             "passed": bool(stim_rh["passed"] and blank_rh["passed"]),
             "reason": "ok" if not reasons else "; ".join(reasons),
             "stimulus": stim_rh,
@@ -110,16 +111,27 @@ def _run_rush_hour_guard(
             "baseline_source": "paired_baseline",
         }
     if isinstance(baseline, SimResult):
-        return {**rush_hour_check(stimulus, baseline, conn=conn), "baseline_source": "sim_baseline"}
+        return {
+            **rush_hour_check(stimulus, baseline, conn=conn),
+            "evaluated": True,
+            "baseline_source": "sim_baseline",
+        }
 
-    rh = {**rush_hour_check(stimulus, blank, conn=conn), "baseline_source": "self_blank"}
+    self_rh = rush_hour_check(stimulus, blank, conn=conn)
     if (mode := conn.meta.get("mode")) not in (None, "standard"):
-        logger.info(
-            "run_experiment(%s): wiring mode=%r without explicit baseline; "
-            "rush_hour_check compared stimulus vs blank on the shuffled graph (passed=%s)",
-            name, mode, rh["passed"],
+        logger.warning(
+            "run_experiment(%s): wiring mode=%r without an intact baseline; "
+            "rush_hour guard not evaluated (self_check passed=%s, ratio=%.3f)",
+            name, mode, self_rh["passed"], self_rh["rate_ratio"],
         )
-    return rh
+        return {
+            "evaluated": False,
+            "passed": False,
+            "reason": "missing_intact_baseline",
+            "baseline_source": "none_shuffled",
+            "self_check": self_rh,
+        }
+    return {**self_rh, "evaluated": True, "baseline_source": "self_blank"}
 
 
 def run_experiment(
@@ -183,6 +195,11 @@ def run_experiment(
         },
     )
     if enforce_rush_hour and not rh_outcome["passed"]:
+        if not rh_outcome.get("evaluated", True):
+            raise ValueError(
+                f"Cannot enforce rush_hour_check for rewired wiring mode={conn.meta.get('mode')!r} "
+                "without an intact baseline (pass baseline=<intact SimResult or PairedSimResult>)"
+            )
         raise RuntimeError(f"rush_hour_check failed: {rh_outcome['reason']}")
     logger.info(
         "run_experiment: experiment=%s seed=%d n_input=%d n_readout=%d "
