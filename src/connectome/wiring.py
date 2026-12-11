@@ -84,35 +84,62 @@ def _rewire_sample_shuffle(conn: Connectome, rng: np.random.Generator, by_sign: 
     return _build_csr(N, nr, nc, nw, conn.W.dtype), {"swaps_attempted": 0, "swaps_accepted": 0}
 
 
-def _resolve_spatial(conn: Connectome, or_: np.ndarray, oc: np.ndarray, radius: Any) -> tuple[np.ndarray, float]:
+_SWAP_CHUNK_SIZE = 65536
+
+
+def _resolve_spatial(
+    conn: Connectome, or_: np.ndarray, oc: np.ndarray, radius: Any
+) -> tuple[np.ndarray, float, np.ndarray, np.ndarray]:
     if conn.coords is None:
         raise ValueError("rung5_spatial_swap requires conn.coords, got None")
     N, coords = conn.W.shape[0], np.asarray(conn.coords, dtype=np.float64)
     if coords.ndim != 2 or coords.shape[0] != N:
         raise ValueError(f"Expected conn.coords shape ({N}, D), got {coords.shape}")
+    with np.errstate(invalid="ignore"):
+        dists = np.linalg.norm(coords[or_] - coords[oc], axis=1) if len(or_) else np.empty(0, dtype=np.float64)
+    valid_dist = np.isfinite(dists)
     if radius is None:
-        dists = np.linalg.norm(coords[or_] - coords[oc], axis=1) if len(or_) else np.empty(0)
-        radius = float(np.percentile(dists, 90)) if len(dists) else 0.0
-        if radius == 0.0 and len(dists):
-            radius = float(np.max(dists))
+        if not np.any(valid_dist):
+            logger.warning(
+                "rung5_spatial_swap: no edges with finite coordinates; setting radius=0.0 and keeping all edges fixed"
+            )
+            radius = 0.0
+        else:
+            finite_dists = dists[valid_dist]
+            radius = float(np.percentile(finite_dists, 90))
+            if radius == 0.0:
+                radius = float(np.max(finite_dists))
     radius = float(radius)
     if not math.isfinite(radius) or radius < 0.0:
         raise ValueError(f"radius must be finite and non-negative, got {radius}")
-    return coords, radius
+    return coords, radius, dists, valid_dist
 
 
 def _bucket_swap_step(conn: Connectome, rng: np.random.Generator, use_regions: bool, use_spatial: bool, **kwargs: Any) -> tuple[scipy.sparse.csr_matrix, dict[str, Any]]:
     """Run equal-bucket reversible edge swaps for Rungs 3, 4, or 5."""
     N = conn.W.shape[0]
     dr, dc, dw, or_, oc, ow = _split_edges(conn.W)
-    coords, radius = _resolve_spatial(conn, or_, oc, kwargs.get("radius")) if use_spatial else (None, None)
-    r_lim = radius + 1e-12 * max(1.0, radius) if radius is not None else None
+    if use_spatial:
+        coords, radius, dists, valid_dist = _resolve_spatial(conn, or_, oc, kwargs.get("radius"))
+        r_lim = radius + 1e-12 * max(1.0, radius)
+        native_ok = (valid_dist & (dists <= r_lim)) if len(ow) else np.empty(0, dtype=bool)
+    else:
+        coords, radius, r_lim = None, None, None
+        native_ok = np.ones(len(ow), dtype=bool)
     _, reg = np.unique(conn.regions, return_inverse=True) if use_regions else (None, None)
     keys = list(zip(ow.tolist(), reg[oc].tolist(), reg[or_].tolist())) if use_regions else ow.tolist()
-    in_r = (lambda a, b: math.sqrt(float(np.dot(coords[a] - coords[b], coords[a] - coords[b]))) <= r_lim) if coords is not None else (lambda a, b: True)
+    if coords is not None and r_lim is not None:
+        r_bound = r_lim
+
+        def in_r(a: int, b: int) -> bool:
+            diff = coords[a] - coords[b]
+            d2 = float(np.dot(diff, diff))
+            return math.isfinite(d2) and math.sqrt(d2) <= r_bound
+    else:
+        def in_r(a: int, b: int) -> bool:
+            return True
 
     occ = {int(r) * N + int(c) for r, c in zip(or_.tolist(), oc.tolist())}
-    native_ok = (np.linalg.norm(coords[or_] - coords[oc], axis=1) <= r_lim) if (coords is not None and r_lim is not None and len(ow)) else np.ones(len(ow), dtype=bool)
     fixed_idxs = np.flatnonzero(~native_ok).tolist()
     groups: dict[Any, list[int]] = defaultdict(list)
     for idx in np.flatnonzero(native_ok).tolist():
@@ -135,19 +162,23 @@ def _bucket_swap_step(conn: Connectome, rng: np.random.Generator, use_regions: b
 
     accepted = 0
     if n_attempts > 0:
-        for b_idx in rng.choice(len(buckets), size=n_attempts, p=np.asarray(pair_counts, dtype=np.float64) / total_pairs).tolist():
-            br, bc, _ = buckets[b_idx]
-            i = int(rng.integers(len(br)))
-            j = int(rng.integers(len(br) - 1))
-            j += j >= i
-            r1, c1, r2, c2 = br[i], bc[i], br[j], bc[j]
-            k1, k2 = r1 * N + c2, r2 * N + c1
-            if r1 == r2 or c1 == c2 or r1 == c2 or r2 == c1 or k1 in occ or k2 in occ or not (in_r(r1, c2) and in_r(r2, c1)):
-                continue
-            occ.difference_update((r1 * N + c1, r2 * N + c2))
-            occ.update((k1, k2))
-            bc[i], bc[j] = c2, c1
-            accepted += 1
+        probs = np.asarray(pair_counts, dtype=np.float64) / total_pairs
+        with np.errstate(invalid="ignore"):
+            for start in range(0, n_attempts, _SWAP_CHUNK_SIZE):
+                chunk = min(_SWAP_CHUNK_SIZE, n_attempts - start)
+                for b_idx in rng.choice(len(buckets), size=chunk, p=probs).tolist():
+                    br, bc, _ = buckets[b_idx]
+                    i = int(rng.integers(len(br)))
+                    j = int(rng.integers(len(br) - 1))
+                    j += j >= i
+                    r1, c1, r2, c2 = br[i], bc[i], br[j], bc[j]
+                    k1, k2 = r1 * N + c2, r2 * N + c1
+                    if r1 == r2 or c1 == c2 or r1 == c2 or r2 == c1 or k1 in occ or k2 in occ or not (in_r(r1, c2) and in_r(r2, c1)):
+                        continue
+                    occ.difference_update((r1 * N + c1, r2 * N + c2))
+                    occ.update((k1, k2))
+                    bc[i], bc[j] = c2, c1
+                    accepted += 1
 
     f_idx = np.asarray(fixed_idxs, dtype=np.int64)
     nr = np.concatenate([dr, or_[f_idx]] + [np.asarray(b[0], dtype=np.int64) for b in buckets])
@@ -184,10 +215,11 @@ def make_exchangeable_draws(conn: Connectome, mode: str, n_draws: int, seed: int
     """Generate Besag-Clifford exchangeable hub-sampled wiring draws."""
     if n_draws < 1:
         raise ValueError(f"n_draws must be >= 1, got {n_draws}")
+    if mode == "rung5_spatial_swap" and kwargs.get("radius") is None:
+        raise ValueError("make_exchangeable_draws with mode='rung5_spatial_swap' requires a prespecified 'radius'")
     rng = np.random.default_rng(seed)
     hub = rewire(conn, mode, seed=int(rng.integers(0, 2**31 - 1)), **kwargs)
-    draw_kw = {**kwargs, **({"radius": hub.meta["radius"]} if mode == "rung5_spatial_swap" and kwargs.get("radius") is None else {})}
-    draws = [rewire(hub, mode, seed=int(s), **draw_kw) for s in rng.integers(0, 2**31 - 1, size=n_draws).tolist()]
+    draws = [rewire(hub, mode, seed=int(s), **kwargs) for s in rng.integers(0, 2**31 - 1, size=n_draws).tolist()]
     logger.info("make_exchangeable_draws mode=%s n_draws=%d seed=%d hub_fp=%s", mode, n_draws, seed, wiring_fingerprint(hub)[:12])
     return draws
 
@@ -209,41 +241,101 @@ def apply_lesion(conn: Connectome, mask: np.ndarray, mode: str = "outgoing") -> 
     return out
 
 
-def make_matched_random_mask(conn: Connectome, target_mask: np.ndarray, seed: int = 0) -> np.ndarray:
+def make_matched_random_mask(
+    conn: Connectome, target_mask: np.ndarray, seed: int = 0, strict: bool = False, return_info: bool = False
+) -> np.ndarray | tuple[np.ndarray, dict[str, int]]:
     """Sample a boolean mask matching target_mask count and (region, degree-bin) strata."""
     N, target = conn.W.shape[0], np.asarray(target_mask)
     if target.dtype != np.bool_ or target.shape != (N,):
         raise ValueError(f"target_mask must be boolean with shape ({N},), got {target.dtype} {target.shape}")
     k_target = int(target.sum())
-    if k_target == 0 or k_target == N:
-        return np.full(N, k_target == N, dtype=bool)
+    if k_target == 0:
+        empty = np.zeros(N, dtype=bool)
+        info = {"exact_matches": 0, "region_mismatches": 0, "degree_bin_mismatches": 0, "max_bin_distance": 0}
+        return (empty, info) if return_info else empty
+
     rng = np.random.default_rng(seed)
-    deg = np.diff(conn.W.indptr) + np.bincount(conn.W.indices, minlength=N)
+    coo = conn.W.tocoo()
+    nz = coo.data != 0
+    deg = np.bincount(coo.row[nz], minlength=N) + np.bincount(coo.col[nz], minlength=N)
     q = np.unique(np.quantile(deg, [0.0, 0.25, 0.5, 0.75, 1.0]))
     bins = np.searchsorted(q[1:-1], deg, side="right") if len(q) > 2 else np.zeros(N, dtype=np.int64)
     selected, available = np.zeros(N, dtype=bool), ~target
 
-    def _draw(pool_mask: np.ndarray, k: int) -> int:
+    def _draw(pool_mask: np.ndarray, k: int) -> np.ndarray:
         pool = np.flatnonzero(pool_mask)
         take = min(k, len(pool))
-        if take > 0:
-            chosen = rng.choice(pool, size=take, replace=False)
-            selected[chosen], available[chosen] = True, False
-        return take
+        if take <= 0:
+            return np.empty(0, dtype=np.int64)
+        chosen = rng.choice(pool, size=take, replace=False)
+        selected[chosen], available[chosen] = True, False
+        return chosen
 
-    shortfall: dict[str, int] = defaultdict(int)
+    shortfalls: dict[tuple[str, int], int] = {}
+    exact_matches = 0
     for reg in np.unique(conn.regions[target]):
-        for b in np.unique(bins[target & (conn.regions == reg)]):
-            need = int(np.sum(target & (conn.regions == reg) & (bins == b)))
-            shortfall[str(reg)] += need - _draw(available & (conn.regions == reg) & (bins == b), need)
-    for reg, need in shortfall.items():
-        _draw(available & (conn.regions == reg), need)
-    if (rem := k_target - int(selected.sum())) > 0:
-        _draw(available, rem)
-    if (rem := k_target - int(selected.sum())) > 0:
-        _draw(~selected, rem)
-    logger.info("make_matched_random_mask count=%d seed=%d", int(selected.sum()), seed)
-    return selected
+        reg_str, reg_mask = str(reg), conn.regions == reg
+        for b in np.unique(bins[target & reg_mask]):
+            b_int = int(b)
+            need = int(np.sum(target & reg_mask & (bins == b_int)))
+            taken = len(_draw(available & reg_mask & (bins == b_int), need))
+            exact_matches += taken
+            if taken < need:
+                shortfalls[(reg_str, b_int)] = need - taken
+
+    region_mismatches = degree_bin_mismatches = max_bin_distance = 0
+    max_d = int(bins.max()) if N else 0
+
+    for d in range(1, max_d + 1):
+        for (reg_str, b_int), need in list(shortfalls.items()):
+            if need <= 0:
+                continue
+            if taken := len(_draw(available & (conn.regions == reg_str) & (np.abs(bins - b_int) == d), need)):
+                degree_bin_mismatches += taken
+                max_bin_distance = max(max_bin_distance, d)
+                shortfalls[(reg_str, b_int)] -= taken
+
+    for d in range(0, max_d + 1):
+        for (reg_str, b_int), need in list(shortfalls.items()):
+            if need <= 0:
+                continue
+            if taken := len(_draw(available & (np.abs(bins - b_int) == d), need)):
+                region_mismatches += taken
+                if d > 0:
+                    degree_bin_mismatches += taken
+                    max_bin_distance = max(max_bin_distance, d)
+                shortfalls[(reg_str, b_int)] -= taken
+
+    for (reg_str, b_int), need in list(shortfalls.items()):
+        if need <= 0:
+            continue
+        chosen = _draw(~selected, need)
+        for u in chosen.tolist():
+            if str(conn.regions[u]) != reg_str:
+                region_mismatches += 1
+            if (dist := abs(int(bins[u]) - b_int)) > 0:
+                degree_bin_mismatches += 1
+                max_bin_distance = max(max_bin_distance, dist)
+        shortfalls[(reg_str, b_int)] -= len(chosen)
+
+    info = {
+        "exact_matches": exact_matches,
+        "region_mismatches": region_mismatches,
+        "degree_bin_mismatches": degree_bin_mismatches,
+        "max_bin_distance": max_bin_distance,
+    }
+    if exact_matches < k_target:
+        logger.warning(
+            "make_matched_random_mask fallback mismatch: exact=%d/%d region_mismatches=%d degree_bin_mismatches=%d max_bin_distance=%d",
+            exact_matches, k_target, region_mismatches, degree_bin_mismatches, max_bin_distance,
+        )
+        if strict:
+            raise ValueError(
+                f"make_matched_random_mask strict mode failed: exact={exact_matches}/{k_target}, "
+                f"region_mismatches={region_mismatches}, degree_bin_mismatches={degree_bin_mismatches}"
+            )
+    logger.info("make_matched_random_mask count=%d seed=%d exact=%d/%d", int(selected.sum()), seed, exact_matches, k_target)
+    return (selected, info) if return_info else selected
 
 
 def wiring_diagnostics(orig: Connectome, rewired: Connectome) -> dict[str, Any]:
@@ -253,6 +345,8 @@ def wiring_diagnostics(orig: Connectome, rewired: Connectome) -> dict[str, Any]:
     N = orig.W.shape[0]
     co, cr = orig.W.tocoo(), rewired.W.tocoo()
     nzo, nzr = co.data != 0, cr.data != 0
+    in_o, out_o = np.bincount(co.row[nzo], minlength=N), np.bincount(co.col[nzo], minlength=N)
+    in_r, out_r = np.bincount(cr.row[nzr], minlength=N), np.bincount(cr.col[nzr], minlength=N)
     sm_ok = np.array_equal(orig.signs, rewired.signs) and all(
         np.array_equal(np.sort(co.data[nzo][orig.signs[co.col[nzo]] == s]), np.sort(cr.data[nzr][rewired.signs[cr.col[nzr]] == s]))
         for s in np.unique(np.concatenate([orig.signs, rewired.signs]))
@@ -261,15 +355,16 @@ def wiring_diagnostics(orig: Connectome, rewired: Connectome) -> dict[str, Any]:
     reg_r = Counter(zip(rewired.regions[cr.col[nzr]].tolist(), rewired.regions[cr.row[nzr]].tolist()))
     eo = {(int(r), int(c), float(w)) for r, c, w in zip(co.row[nzo].tolist(), co.col[nzo].tolist(), co.data[nzo].tolist())}
     er = {(int(r), int(c), float(w)) for r, c, w in zip(cr.row[nzr].tolist(), cr.col[nzr].tolist(), cr.data[nzr].tolist())}
+    turnover = 0.0 if (not eo and not er) else float(1.0 - len(eo & er) / max(len(eo), len(er)))
     return {
         "nnz_orig": int(orig.W.nnz), "nnz_rewired": int(rewired.W.nnz),
         "self_loops_preserved": bool(np.array_equal(orig.W.diagonal(), rewired.W.diagonal())),
-        "max_in_degree_diff": int(np.max(np.abs(np.diff(orig.W.indptr) - np.diff(rewired.W.indptr)))) if N else 0,
-        "max_out_degree_diff": int(np.max(np.abs(np.bincount(orig.W.indices, minlength=N) - np.bincount(rewired.W.indices, minlength=N)))) if N else 0,
+        "max_in_degree_diff": int(np.max(np.abs(in_o - in_r))) if N else 0,
+        "max_out_degree_diff": int(np.max(np.abs(out_o - out_r))) if N else 0,
         "max_in_strength_diff": float(np.max(np.abs(np.asarray(orig.W.sum(axis=1, dtype=np.float64)).ravel() - np.asarray(rewired.W.sum(axis=1, dtype=np.float64)).ravel()))) if N else 0.0,
         "max_out_strength_diff": float(np.max(np.abs(np.asarray(orig.W.sum(axis=0, dtype=np.float64)).ravel() - np.asarray(rewired.W.sum(axis=0, dtype=np.float64)).ravel()))) if N else 0.0,
         "sign_multiset_preserved": bool(sm_ok),
         "region_pair_counts_preserved": bool(reg_o == reg_r),
-        "edge_turnover_fraction": float(1.0 - len(eo & er) / max(len(eo), len(er), 1)),
+        "edge_turnover_fraction": turnover,
         "fingerprint": wiring_fingerprint(rewired),
     }

@@ -227,15 +227,19 @@ def test_exchangeable_draws_determinism_and_non_degeneracy() -> None:
     conn = _make_rich_connectome(seed=7)
     with pytest.raises(ValueError, match="n_draws"):
         make_exchangeable_draws(conn, "rung1_full_shuffle", n_draws=0)
+    with pytest.raises(ValueError, match="radius"):
+        make_exchangeable_draws(conn, "rung5_spatial_swap", n_draws=4, seed=99)
 
     for mode in REWIRING_MODES:
-        kw = {"n_swaps": 150} if "swap" in mode else {}
+        kw: dict[str, object] = {"n_swaps": 150} if "swap" in mode else {}
+        if mode == "rung5_spatial_swap":
+            kw["radius"] = 25.0
         d1 = make_exchangeable_draws(conn, mode, n_draws=4, seed=99, **kw)
         d2 = make_exchangeable_draws(conn, mode, n_draws=4, seed=99, **kw)
         assert len(d1) == 4
         assert [wiring_fingerprint(x) for x in d1] == [wiring_fingerprint(x) for x in d2]
         if mode == "rung5_spatial_swap":
-            assert len({x.meta["radius"] for x in d1}) == 1
+            assert {x.meta["radius"] for x in d1} == {25.0}
         if mode != "standard":
             assert len({wiring_fingerprint(x) for x in d1}) > 1
 
@@ -336,3 +340,194 @@ def test_logging_and_diagnostics_keys(caplog: pytest.LogCaptureFixture) -> None:
     }
     assert set(diag.keys()) == expected_keys
     assert len(diag["fingerprint"]) == 64
+
+
+def test_rung5_spatial_swap_partial_and_all_nonfinite_coords(caplog: pytest.LogCaptureFixture) -> None:
+    conn = _make_rich_connectome(seed=12, with_coords=True)
+    assert conn.coords is not None
+    N = conn.W.shape[0]
+
+    # Partial NaN/Inf coords: mark one third of neurons non-finite
+    partial_coords = conn.coords.copy()
+    bad_nodes = {0, 3, 6, 12, 15, 24}
+    for idx in bad_nodes:
+        partial_coords[idx] = [np.nan, 0.0, 0.0] if idx % 2 == 0 else [np.inf, 0.0, 0.0]
+    partial_conn = Connectome(
+        W=conn.W, neuron_ids=conn.neuron_ids, signs=conn.signs, regions=conn.regions,
+        cell_types=conn.cell_types, sides=conn.sides, coords=partial_coords, meta=dict(conn.meta),
+    )
+
+    r5_partial = rewire(partial_conn, "rung5_spatial_swap", seed=5, n_swaps=600)
+    assert np.isfinite(r5_partial.meta["radius"]) and r5_partial.meta["radius"] > 0.0
+    assert r5_partial.meta["swaps_accepted"] > 0
+    diag = wiring_diagnostics(partial_conn, r5_partial)
+    assert diag["max_in_degree_diff"] == 0
+    assert diag["max_out_degree_diff"] == 0
+    assert diag["region_pair_counts_preserved"] is True
+
+    # Edges touching any non-finite coordinate neuron must remain completely fixed
+    orig_off = _edge_set(partial_conn, off_diag_only=True)
+    new_off = _edge_set(r5_partial, off_diag_only=True)
+    orig_bad = {(r, c) for r, c in orig_off if r in bad_nodes or c in bad_nodes}
+    new_bad = {(r, c) for r, c in new_off if r in bad_nodes or c in bad_nodes}
+    assert orig_bad == new_bad
+    # Explicit radius on partial NaN coords also keeps non-finite edges fixed
+    r5_exp = rewire(partial_conn, "rung5_spatial_swap", seed=6, radius=25.0, n_swaps=400)
+    assert {(r, c) for r, c in _edge_set(r5_exp, off_diag_only=True) if r in bad_nodes or c in bad_nodes} == orig_bad
+
+    # All NaN coords: logs warning, sets radius=0.0, keeps all edges fixed
+    all_nan_coords = np.full((N, 3), np.nan, dtype=np.float32)
+    all_nan_conn = Connectome(
+        W=conn.W, neuron_ids=conn.neuron_ids, signs=conn.signs, regions=conn.regions,
+        cell_types=conn.cell_types, sides=conn.sides, coords=all_nan_coords, meta=dict(conn.meta),
+    )
+    with caplog.at_level(logging.WARNING, logger="connectome.wiring"):
+        r5_nan = rewire(all_nan_conn, "rung5_spatial_swap", seed=7, n_swaps=200)
+    assert r5_nan.meta["radius"] == 0.0
+    assert r5_nan.meta["swaps_accepted"] == 0
+    assert wiring_fingerprint(r5_nan) == wiring_fingerprint(all_nan_conn)
+    assert any(rec.levelno == logging.WARNING and "finite" in rec.getMessage() for rec in caplog.records)
+
+
+def test_matched_random_mask_nearest_bin_strict_and_info(caplog: pytest.LogCaptureFixture) -> None:
+    # Build 12 neurons across 2 regions (R0: 0..7, R1: 8..11) with exact total degrees:
+    # R0: [0, 0, 2, 2, 4, 4, 6, 6] -> bins [0, 0, 1, 1, 2, 2, 3, 3]
+    # R1: [0, 2, 4, 6]             -> bins [0, 1, 2, 3]
+    N = 12
+    edges = [
+        (2, 2), (3, 3), (9, 9),
+        (4, 4), (5, 5), (4, 5), (5, 4),
+        (10, 10), (10, 11), (11, 10),
+        (6, 6), (7, 7), (6, 7), (7, 6), (6, 11), (11, 6), (7, 11), (11, 7),
+    ]
+    rows = [r for r, _ in edges]
+    cols = [c for _, c in edges]
+    W = scipy.sparse.csr_matrix((np.ones(len(edges), dtype=np.float32), (rows, cols)), shape=(N, N))
+    regions = np.array(["R0"] * 8 + ["R1"] * 4)
+    conn = Connectome(
+        W=W,
+        neuron_ids=np.arange(N, dtype=np.int64),
+        signs=np.ones(N, dtype=np.int8),
+        regions=regions,
+        cell_types=np.array(["T"] * N),
+    )
+
+    # Exact match: target 1 neuron in (R0, bin 0) -> matches another (R0, bin 0) neuron
+    exact_target = np.zeros(N, dtype=bool)
+    exact_target[0] = True
+    m_exact, info_exact = make_matched_random_mask(conn, exact_target, seed=0, strict=True, return_info=True)
+    assert int(m_exact.sum()) == 1
+    assert info_exact == {"exact_matches": 1, "region_mismatches": 0, "degree_bin_mismatches": 0, "max_bin_distance": 0}
+
+    # Nearest-bin same-region fallback (a): target ALL bin-0 neurons in R0 (neurons 0 and 1).
+    # R0 still has bins 1, 2, 3 available; R1 has bin 0 available, so stage (a) must prefer R0 bin 1 over R1 bin 0.
+    same_reg_fb = np.zeros(N, dtype=bool)
+    same_reg_fb[[0, 1]] = True
+    with pytest.raises(ValueError, match="strict"):
+        make_matched_random_mask(conn, same_reg_fb, seed=1, strict=True)
+    with caplog.at_level(logging.WARNING, logger="connectome.wiring"):
+        m_a, info_a = make_matched_random_mask(conn, same_reg_fb, seed=1, return_info=True)
+    assert int(m_a.sum()) == 2
+    assert np.all(conn.regions[m_a] == "R0")
+    assert set(np.flatnonzero(m_a).tolist()) == {2, 3}
+    assert info_a["exact_matches"] == 0
+    assert info_a["region_mismatches"] == 0
+    assert info_a["degree_bin_mismatches"] == 2
+    assert info_a["max_bin_distance"] == 1
+    assert any(rec.levelno == logging.WARNING and "fallback" in rec.getMessage() for rec in caplog.records)
+
+    # Cross-region fallback (b): target all R1 neurons (8..11) -> must draw matching degree bins from R0
+    full_r1 = regions == "R1"
+    m_b, info_b = make_matched_random_mask(conn, full_r1, seed=2, return_info=True)
+    assert int(m_b.sum()) == 4
+    assert not np.any(m_b & full_r1)
+    assert info_b["region_mismatches"] == 4
+    assert info_b["degree_bin_mismatches"] == 0
+    assert info_b["max_bin_distance"] == 0
+
+    # Global remaining fallback (c): >50% targeted -> must fall back to target pool to match count
+    majority = np.arange(N) < 9
+    with pytest.raises(ValueError, match="strict"):
+        make_matched_random_mask(conn, majority, seed=3, strict=True)
+    m_c, info_c = make_matched_random_mask(conn, majority, seed=3, return_info=True)
+    assert int(m_c.sum()) == 9
+    assert info_c["exact_matches"] < 9
+
+
+def test_explicit_zero_degree_handling_and_chunked_swaps(monkeypatch: pytest.MonkeyPatch) -> None:
+    import connectome.wiring as wiring_mod
+
+    conn = _make_rich_connectome(seed=14)
+    N = conn.W.shape[0]
+    # Build manually so explicit zeros stay in W.data
+    coo = conn.W.tocoo()
+    W_explicit = scipy.sparse.csr_matrix(
+        (
+            np.concatenate([coo.data, np.zeros(20, dtype=np.float32)]),
+            (np.concatenate([coo.row, np.zeros(20, dtype=np.int32)]), np.concatenate([coo.col, np.arange(10, 30, dtype=np.int32)])),
+        ),
+        shape=(N, N),
+    )
+    conn_z = Connectome(
+        W=W_explicit, neuron_ids=conn.neuron_ids, signs=conn.signs, regions=conn.regions,
+        cell_types=conn.cell_types, sides=conn.sides, coords=conn.coords, meta=dict(conn.meta),
+    )
+    # Bypass FrozenCSRMatrix zero-elimination in test fixture so W.data truly holds explicit zeros
+    object.__setattr__(conn_z, "W", W_explicit)
+    assert np.any(conn_z.W.data == 0.0)
+    # wiring_diagnostics compares nonzero degrees against clean Rung 3 rewire
+    r3 = rewire(conn_z, "rung3_degree_strength_swap", seed=3, n_swaps=100)
+    diag = wiring_diagnostics(conn_z, r3)
+    assert diag["max_in_degree_diff"] == 0
+    assert diag["max_out_degree_diff"] == 0
+
+    # make_matched_random_mask ignores explicit zeros when computing degree bins:
+    # nonzero degrees [0, 1, 2, 5] -> bins [0, 1, 2, 3]; neuron 0 has 5 explicit zeros and 0 nonzero edges
+    W_deg = scipy.sparse.csr_matrix(
+        (
+            np.array([0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0], dtype=np.float32),
+            (np.array([0, 0, 0, 1, 2, 2, 3, 1, 3], dtype=np.int32), np.array([1, 2, 3, 0, 0, 3, 2, 3, 3], dtype=np.int32)),
+        ),
+        shape=(4, 4),
+    )
+    c_deg = Connectome(
+        W=W_deg,
+        neuron_ids=np.arange(4, dtype=np.int64),
+        signs=np.ones(4, dtype=np.int8),
+        regions=np.array(["R"] * 4),
+        cell_types=np.array(["T"] * 4),
+    )
+    object.__setattr__(c_deg, "W", W_deg)
+    assert np.any(c_deg.W.data == 0.0)
+    # Neuron 3 is uniquely in bin 3 (nonzero degree 5); neuron 0 is in bin 0 (nonzero degree 0 despite 5 explicit zeros)
+    t3 = np.zeros(4, dtype=bool)
+    t3[3] = True
+    with pytest.raises(ValueError, match="strict"):
+        make_matched_random_mask(c_deg, t3, seed=0, strict=True)
+
+    # Chunked swap loop runs across multiple chunks with small chunk size
+    monkeypatch.setattr(wiring_mod, "_SWAP_CHUNK_SIZE", 17)
+    r3_chunked = rewire(conn, "rung3_degree_strength_swap", seed=19, n_swaps=100)
+    assert r3_chunked.meta["swaps_attempted"] == 100
+    assert r3_chunked.meta["swaps_accepted"] > 0
+    assert wiring_diagnostics(conn, r3_chunked)["max_in_strength_diff"] < 1e-6
+
+
+def test_empty_wiring_diagnostics_zero_turnover() -> None:
+    empty_W = scipy.sparse.csr_matrix((6, 6), dtype=np.float32)
+    c1 = Connectome(
+        W=empty_W, neuron_ids=np.arange(6, dtype=np.int64), signs=np.ones(6, dtype=np.int8),
+        regions=np.array(["R"] * 6), cell_types=np.array(["T"] * 6),
+    )
+    c2 = rewire(c1, "rung1_full_shuffle", seed=0)
+    diag = wiring_diagnostics(c1, c2)
+    assert diag["edge_turnover_fraction"] == 0.0
+    assert diag["max_in_degree_diff"] == 0
+    assert diag["max_out_degree_diff"] == 0
+
+    zero_N_W = scipy.sparse.csr_matrix((0, 0), dtype=np.float32)
+    c0 = Connectome(
+        W=zero_N_W, neuron_ids=np.empty(0, dtype=np.int64), signs=np.empty(0, dtype=np.int8),
+        regions=np.empty(0, dtype=str), cell_types=np.empty(0, dtype=str),
+    )
+    assert wiring_diagnostics(c0, c0)["edge_turnover_fraction"] == 0.0
