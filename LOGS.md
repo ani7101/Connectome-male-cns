@@ -241,3 +241,43 @@ tests/test_wiring.py::test_empty_wiring_diagnostics_zero_turnover PASSED [100%]
 ============================== 42 passed in 0.82s ==============================
 ```
 
+### Follow-up Sub-entry: `data.py` v2 Metadata & `thrTyped` Fixes (`785f430`)
+- **Commit:** **`785f430`** — `fix(data): version npz metadata, fix thrTyped regex/validation, preserve np.bytes_` (cherry-picked from `c3bfc66`; updated `src/connectome/data.py` to `358 LOC` and `tests/test_data.py` to `427 LOC`)
+- **4 Fixes Verified:**
+  1. **NPZ metadata format versioning (`save_npz` / `load_npz`)**: `save_npz` writes `meta_format_version = np.array(2, dtype=np.int32)`; `load_npz` defaults missing `meta_format_version` to `1` and decodes v1 `meta_json` as plain JSON without `_decode_meta`, decodes v2 with `_decode_meta`, and raises `ValueError` on unsupported versions.
+  2. **Unwrapped `thrTyped` regex compilation (`_match_thr_typed`)**: replaced `re.compile(f"^(?:{pat})$")` with `re.compile(pat)` while retaining `rx.fullmatch(ct_s)` so inline global flags such as `(?i)dnp01` work without breaking whole-string matching.
+  3. **Container validation before emptiness check (`_match_thr_typed` / `load_mask`)**: moved `isinstance(patterns, (list, tuple))` before `if not patterns:` and passed `as_list(v)` directly in `load_mask` so malformed selectors (`False`, `0`, `{}`, `None`) raise `ValueError` while `[]` still returns an all-False mask.
+  4. **NumPy byte scalar preservation (`_encode_meta`)**: checked `np.void` and `np.generic` before `isinstance(val, bytes)` so `np.bytes_` encodes as `"np_scalar"` and round-trips with `type(...) is np.bytes_` while Python `bytes` remains `bytes`.
+- **Boundary & Test Coverage**: Confirmed `src/connectome/data.py` imports only `Connectome` from `connectome.types` (zero `reference/` or upward-layer imports), and added coverage in `tests/test_data.py` (`test_load_mask_thr_typed_matches_whole_cell_type`, `test_save_and_load_npz_preserves_metadata_types`, and `test_npz_meta_format_versioning`; `12` tests in `test_data.py`).
+- **Verification (`python3 -m pytest -v` on `785f430`):**
+```text
+$ python3 -m pytest -v
+============================= test session starts ==============================
+platform darwin -- Python 3.12.7, pytest-8.3.5, pluggy-1.6.0 -- /Users/anirudhraghav/.pyenv/versions/3.12.7/bin/python3
+cachedir: .pytest_cache
+rootdir: /Users/anirudhraghav/Desktop/Personal-projects/connectome
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.12.1, hydra-core-1.3.8, langsmith-0.14.12
+collecting ... 
+collecting 12 items                                                            
+collected 43 items                                                             
+
+tests/test_data.py::test_load_connectome_formats_and_filtering[.csv] PASSED [  2%]
+tests/test_data.py::test_load_connectome_formats_and_filtering[.parquet] PASSED [  4%]
+tests/test_data.py::test_load_connectome_formats_and_filtering[.feather] PASSED [  6%]
+tests/test_data.py::test_load_connectome_col_map_and_optional_omitted PASSED [  9%]
+tests/test_data.py::test_load_connectome_errors PASSED                   [ 11%]
+tests/test_data.py::test_load_binary_connectome PASSED                   [ 13%]
+tests/test_data.py::test_save_and_load_npz_roundtrip PASSED              [ 16%]
+tests/test_data.py::test_select_population_and_load_mask PASSED          [ 18%]
+tests/test_data.py::test_make_synthetic_connectome_structure_and_determinism PASSED [ 20%]
+tests/test_data.py::test_load_mask_thr_typed_matches_whole_cell_type PASSED [ 23%]
+tests/test_data.py::test_save_and_load_npz_preserves_metadata_types PASSED [ 25%]
+tests/test_data.py::test_npz_meta_format_versioning PASSED               [ 27%]
+tests/test_types.py (15 tests) PASSED                                    [ 30%..62%]
+tests/test_wiring.py (16 tests) PASSED                                   [ 65%..100%]
+
+============================== 43 passed in 1.05s ==============================
+```
+
