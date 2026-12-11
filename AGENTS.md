@@ -41,3 +41,7 @@ Always-on engineering and scientific rules for `/Users/anirudhraghav/Desktop/Per
 - Every module `src/connectome/<name>.py` must have a matching `tests/test_<name>.py` using small synthetic fixtures (`make_synthetic_connectome`).
 - Make **one atomic git commit per module/rung** (or wave deliverable) only after `python3 -m pytest -v` passes completely.
 - Workspace skills live under `.agents/skills/` (`connectome-module`, `wiring-nulls`, `swarm-layer`, `hpc-sweep`).
+
+## 6. Detailed Logging
+- **Runtime code logging**: every module under `src/connectome/` uses `logging.getLogger(__name__)` to emit detailed `INFO`/`DEBUG` logs (shapes, counts, filter stats, swap acceptance rates, fingerprints, timings/diagnostics).
+- **Persistent project logs**: maintain `LOGS.md` with chronological, detailed entries per wave/stage (design choices, invariants checked, diagnostics, exact test commands/outputs, and commit hashes).
