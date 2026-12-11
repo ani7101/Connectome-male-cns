@@ -1,0 +1,211 @@
+"""Pure CPU vectorized sparse LIF simulation engine and rush-hour guard (Layer 2A)."""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+import logging
+import time
+from typing import Any, Callable
+
+import numpy as np
+import scipy.sparse
+
+from connectome.types import Connectome, SimResult
+
+logger = logging.getLogger(__name__)
+DriveFn = Callable[[float, Connectome], np.ndarray]
+
+
+@dataclass(frozen=True)
+class SimConfig:
+    """Configuration for the vectorized CPU leaky integrate-and-fire engine."""
+
+    dt_ms: float = 0.5
+    bin_ms: float = 50.0
+    duration_ms: float = 1000.0
+    onset_ms: float = 250.0
+    tau_mem_ms: float = 20.0
+    tau_syn_ms: float = 5.0
+    v_rest: float = -52.0
+    v_reset: float = -52.0
+    v_thresh: float = -45.0
+    t_ref_ms: float = 2.0
+    w_scale: float = 0.25
+    inh_gain: float = 1.0
+    bg_rate_hz: float = 10.0
+    bg_amp: float = 2.0
+    noise_std: float = 0.5
+    adapt_inc: float = 0.0
+    tau_adapt_ms: float = 100.0
+
+    def __post_init__(self) -> None:
+        for name, val in asdict(self).items():
+            if not np.isfinite(val):
+                raise ValueError(f"SimConfig.{name} must be finite, got {val}")
+        for name in ("dt_ms", "bin_ms", "duration_ms", "tau_mem_ms", "tau_syn_ms", "tau_adapt_ms"):
+            if getattr(self, name) <= 0.0:
+                raise ValueError(f"SimConfig.{name} must be > 0, got {getattr(self, name)}")
+        for name in ("t_ref_ms", "inh_gain", "bg_rate_hz", "noise_std"):
+            if getattr(self, name) < 0.0:
+                raise ValueError(f"SimConfig.{name} must be >= 0, got {getattr(self, name)}")
+        if not (0.0 <= self.onset_ms < self.duration_ms):
+            raise ValueError(f"Require 0 <= onset_ms < duration_ms, got {self.onset_ms}, {self.duration_ms}")
+        if self.v_thresh <= self.v_rest:
+            raise ValueError(f"Require v_thresh > v_rest, got {self.v_thresh} <= {self.v_rest}")
+
+
+def _eval_drive(fn: DriveFn, t_ms: float, conn: Connectome, n: int, name: str) -> np.ndarray:
+    """Evaluate a drive hook and validate finite shape (N,)."""
+    arr = np.asarray(fn(t_ms, conn), dtype=np.float64)
+    if arr.shape != (n,) or not np.all(np.isfinite(arr)):
+        raise ValueError(f"{name} at t={t_ms} ms must return finite array of shape ({n},), got {arr.shape}")
+    return arr
+
+
+def _flush_bin(bin_idx: int, accum: np.ndarray, rows: list[np.ndarray], cols: list[np.ndarray], vals: list[np.ndarray]) -> None:
+    """Store nonzero binned spike counts into sparse triplet buffers."""
+    if (nz := np.flatnonzero(accum)).size:
+        rows.append(np.full(nz.size, bin_idx, dtype=np.int32))
+        cols.append(nz.astype(np.int32, copy=False))
+        vals.append(accum[nz])
+    logger.debug("sim bin=%d spikes=%d active=%d", bin_idx, int(accum.sum()), int(nz.size))
+
+
+def simulate(
+    conn: Connectome,
+    drive_fn: DriveFn | None = None,
+    cfg: SimConfig | None = None,
+    seed: int = 0,
+    rhythm_drive: DriveFn | None = None,
+) -> SimResult:
+    """Run a deterministic CPU sparse LIF simulation on `conn` without mutating it."""
+    t0, cfg = time.perf_counter(), cfg or SimConfig()
+    n = int(len(conn.neuron_ids))
+    if conn.W.shape != (n, n) or len(conn.signs) != n:
+        raise ValueError(f"Inconsistent connectome shapes: W={conn.W.shape}, N={n}, signs={len(conn.signs)}")
+    n_steps = max(1, int(np.ceil(cfg.duration_ms / cfg.dt_ms - 1e-12)))
+    n_bins = max(1, int(np.ceil(cfg.duration_ms / cfg.bin_ms - 1e-12)))
+    onset_step = min(max(0, int(np.ceil(cfg.onset_ms / cfg.dt_ms - 1e-12))), n_steps - 1)
+    stim_dur_s = (n_steps - onset_step) * cfg.dt_ms / 1000.0
+    base_meta: dict[str, Any] = {"seed": int(seed), "n_neurons": n, "n_steps": n_steps, "n_bins": n_bins, "config": asdict(cfg)}
+    if n == 0:
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        logger.info("simulate: N=0, n_bins=%d, total_spikes=0, elapsed_ms=%.2f", n_bins, elapsed_ms)
+        return SimResult(
+            counts=scipy.sparse.csr_matrix((n_bins, 0), dtype=np.int32), rates_hz=np.zeros(0, dtype=np.float32),
+            dt_ms=cfg.dt_ms, bin_ms=cfg.bin_ms, duration_ms=cfg.duration_ms, onset_ms=cfg.onset_ms,
+            meta={**base_meta, "total_spikes": 0, "stim_spikes": 0, "elapsed_ms": elapsed_ms},
+        )
+
+    rng = np.random.default_rng(seed)
+    a_mem, a_syn = float(np.exp(-cfg.dt_ms / cfg.tau_mem_ms)), float(np.exp(-cfg.dt_ms / cfg.tau_syn_ms))
+    a_adapt, ref_steps = float(np.exp(-cfg.dt_ms / cfg.tau_adapt_ms)), int(round(cfg.t_ref_ms / cfg.dt_ms))
+    bg_lam = cfg.bg_rate_hz * (cfg.dt_ms / 1000.0)
+    inh_mult = None if cfg.inh_gain == 1.0 else np.where(conn.signs < 0, float(cfg.inh_gain), 1.0)
+    v, g, adapt = np.full(n, cfg.v_rest, dtype=np.float64), np.zeros(n, dtype=np.float64), np.zeros(n, dtype=np.float64)
+    ref, spk = np.zeros(n, dtype=np.int32), np.zeros(n, dtype=np.float64)
+    stim_spikes, bin_accum = np.zeros(n, dtype=np.int64), np.zeros(n, dtype=np.int32)
+    rows, cols, vals = [], [], []
+    cur_bin, total_spikes = 0, 0
+
+    for k in range(n_steps):
+        t_ms = k * cfg.dt_ms
+        if (b := min(n_bins - 1, int((t_ms + 1e-9) // cfg.bin_ms))) != cur_bin:
+            _flush_bin(cur_bin, bin_accum, rows, cols, vals)
+            bin_accum.fill(0)
+            cur_bin = b
+        ext = _eval_drive(drive_fn, t_ms, conn, n, "drive_fn") if drive_fn is not None else 0.0
+        if rhythm_drive is not None:
+            ext = ext + _eval_drive(rhythm_drive, t_ms, conn, n, "rhythm_drive")
+        rec = cfg.w_scale * (conn.W @ (spk if inh_mult is None else spk * inh_mult))
+        bg = cfg.bg_amp * rng.poisson(bg_lam, size=n) if bg_lam > 0.0 and cfg.bg_amp != 0.0 else 0.0
+        g = a_syn * g + rec + bg
+        noise = cfg.noise_std * rng.normal(size=n) if cfg.noise_std > 0.0 else 0.0
+        v = cfg.v_rest + (v - cfg.v_rest) * a_mem + (1.0 - a_mem) * (g + ext - adapt) + noise
+        if ref_steps > 0:
+            v = np.where(ref > 0, cfg.v_reset, v)
+            ref = np.maximum(ref - 1, 0)
+        fired = (v >= cfg.v_thresh) & (ref == 0)
+        spk = fired.astype(np.float64)
+        if fired.any():
+            v = np.where(fired, cfg.v_reset, v)
+            if ref_steps > 0:
+                ref = np.where(fired, ref_steps, ref)
+            total_spikes += int(fired.sum())
+            bin_accum += fired
+            if k >= onset_step:
+                stim_spikes += fired
+        if cfg.adapt_inc != 0.0:
+            adapt = a_adapt * adapt + cfg.adapt_inc * spk
+
+    _flush_bin(cur_bin, bin_accum, rows, cols, vals)
+    counts = scipy.sparse.csr_matrix(
+        (np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))) if rows else ([], ([], [])),
+        shape=(n_bins, n), dtype=np.int32,
+    )
+    rates_hz = (stim_spikes / stim_dur_s).astype(np.float32)
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    logger.info(
+        "simulate: N=%d steps=%d bins=%d total_spikes=%d mean_rate_hz=%.3f max_rate_hz=%.3f elapsed_ms=%.2f",
+        n, n_steps, n_bins, total_spikes, float(rates_hz.mean()), float(rates_hz.max()), elapsed_ms,
+    )
+    return SimResult(
+        counts=counts, rates_hz=rates_hz, dt_ms=cfg.dt_ms, bin_ms=cfg.bin_ms, duration_ms=cfg.duration_ms,
+        onset_ms=cfg.onset_ms, meta={**base_meta, "total_spikes": total_spikes, "stim_spikes": int(stim_spikes.sum()), "elapsed_ms": elapsed_ms},
+    )
+
+
+def rush_hour_check(
+    sim_res: SimResult,
+    baseline_res: SimResult,
+    min_ratio: float = 0.25,
+    max_ratio: float = 2.5,
+    conn: Connectome | None = None,
+    min_active_frac: float = 0.01,
+    max_mean_rate_hz: float = 200.0,
+) -> dict[str, Any]:
+    """Verify simulated activity stays within physiological bounds vs baseline (Step 3 guard)."""
+    rates, base = np.asarray(sim_res.rates_hz, dtype=np.float64), np.asarray(baseline_res.rates_hz, dtype=np.float64)
+    if rates.shape != base.shape:
+        raise ValueError(f"Shape mismatch: sim_res={rates.shape} vs baseline_res={base.shape}")
+    if rates.size == 0 or not (np.all(np.isfinite(rates)) and np.all(np.isfinite(base))):
+        reason = "empty_network" if rates.size == 0 else "non_finite_rates"
+        val = 0.0 if rates.size == 0 else float("nan")
+        logger.info("rush_hour_check: passed=False reason=%s", reason)
+        return {"passed": False, "reason": reason, "mean_rate_hz": val, "baseline_mean_rate_hz": val, "rate_ratio": val, "active_frac": 0.0, "region_ratios": None, "region_rates_hz": None}
+
+    mean_rate, base_mean, active_frac = float(np.mean(rates)), float(np.mean(base)), float(np.mean(rates > 0.0))
+    rate_ratio = (mean_rate / base_mean) if base_mean > 0.0 else (0.0 if mean_rate == 0.0 else float("inf"))
+    failures: list[str] = []
+    if mean_rate > max_mean_rate_hz:
+        failures.append(f"seizure_mean_rate({mean_rate:.2f}>{max_mean_rate_hz})")
+    if active_frac < min_active_frac:
+        failures.append(f"silent_active_frac({active_frac:.4f}<{min_active_frac})")
+    if rate_ratio < min_ratio:
+        failures.append(f"silent_rate_ratio({rate_ratio:.3f}<{min_ratio})")
+    elif rate_ratio > max_ratio:
+        failures.append(f"seizure_rate_ratio({rate_ratio:.3f}>{max_ratio})")
+
+    region_ratios: dict[str, float] | None = None
+    region_rates: dict[str, float] | None = None
+    if conn is not None:
+        if len(conn.regions) != rates.size:
+            raise ValueError(f"conn.regions length {len(conn.regions)} != rates length {rates.size}")
+        region_ratios, region_rates = {}, {}
+        for reg in np.unique(conn.regions):
+            mask = conn.regions == reg
+            reg_mean, reg_base = float(np.mean(rates[mask])), float(np.mean(base[mask]))
+            reg_ratio = (reg_mean / reg_base) if reg_base > 0.0 else (0.0 if reg_mean == 0.0 else float("inf"))
+            region_rates[str(reg)], region_ratios[str(reg)] = reg_mean, reg_ratio
+            if reg_mean > max_mean_rate_hz or (reg_base > 0.0 and reg_ratio > max_ratio):
+                failures.append(f"region_blowup:{reg}({reg_ratio:.3f})")
+            elif reg_base > 0.0 and reg_ratio < min_ratio:
+                failures.append(f"region_collapse:{reg}({reg_ratio:.3f})")
+        logger.debug("rush_hour_check regions: ratios=%s rates=%s", region_ratios, region_rates)
+
+    passed, reason = len(failures) == 0, ("ok" if not failures else "; ".join(failures))
+    logger.info("rush_hour_check: passed=%s reason=%s mean=%.3fHz base=%.3fHz ratio=%.3f active=%.3f", passed, reason, mean_rate, base_mean, rate_ratio, active_frac)
+    return {
+        "passed": passed, "reason": reason, "mean_rate_hz": mean_rate, "baseline_mean_rate_hz": base_mean,
+        "rate_ratio": rate_ratio, "active_frac": active_frac, "region_ratios": region_ratios, "region_rates_hz": region_rates,
+    }

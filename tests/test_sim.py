@@ -1,0 +1,270 @@
+"""Standalone unit tests for src/connectome/sim.py (Layer 2A)."""
+
+from __future__ import annotations
+
+import ast
+import logging
+from pathlib import Path
+
+import numpy as np
+import pytest
+import scipy.sparse
+
+from connectome.sim import SimConfig, rush_hour_check, simulate
+from connectome.types import Connectome, SimResult
+
+
+def _make_sim_connectome(n_per_region: int = 8, seed: int = 0) -> Connectome:
+    """Build a small standalone multi-region Connectome using only Layer 0 types."""
+    rng = np.random.default_rng(seed)
+    n = 3 * n_per_region
+    regions = np.array(["AL"] * n_per_region + ["MB"] * n_per_region + ["LH"] * n_per_region, dtype=str)
+    signs = np.array([1 if i % 4 != 3 else -1 for i in range(n)], dtype=np.int8)
+    cell_types = np.array([f"T_{regions[i]}_{'E' if signs[i] > 0 else 'I'}" for i in range(n)], dtype=str)
+    neuron_ids = np.arange(100, 100 + n, dtype=np.int64)
+    sides = np.array(["L" if i % 2 == 0 else "R" for i in range(n)], dtype=str)
+    rows, cols, vals = [], [], []
+    for pre in range(n):
+        targets = rng.choice(n, size=max(2, n // 5), replace=False)
+        for post in targets:
+            if post != pre:
+                rows.append(int(post))
+                cols.append(int(pre))
+                vals.append(float(signs[pre]) * float(rng.uniform(4.0, 12.0)))
+    W = scipy.sparse.csr_matrix((np.array(vals, dtype=np.float32), (rows, cols)), shape=(n, n))
+    return Connectome(
+        W=W,
+        neuron_ids=neuron_ids,
+        signs=signs,
+        regions=regions,
+        cell_types=cell_types,
+        sides=sides,
+        meta={"source": "test_sim"},
+    )
+
+
+def test_layer2a_boundary_and_no_reference_imports() -> None:
+    sim_path = Path(__file__).resolve().parents[1] / "src" / "connectome" / "sim.py"
+    tree = ast.parse(sim_path.read_text())
+    imported_modules: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported_modules.extend(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imported_modules.append(node.module)
+    connectome_imports = [m for m in imported_modules if m.startswith("connectome")]
+    assert connectome_imports == ["connectome.types"]
+    assert not any("reference" in m for m in imported_modules)
+
+    # Confirm sim.py imports only Connectome and SimResult from connectome.types
+    type_imports = [
+        alias.name
+        for node in ast.walk(tree)
+        if isinstance(node, ast.ImportFrom) and node.module == "connectome.types"
+        for alias in node.names
+    ]
+    assert set(type_imports) == {"Connectome", "SimResult"}
+
+
+def test_determinism_seed_variation_and_immutability() -> None:
+    conn = _make_sim_connectome(8, seed=1)
+    w_before = conn.W.toarray().copy()
+    cfg = SimConfig(duration_ms=200.0, onset_ms=50.0, bin_ms=50.0)
+
+    r1 = simulate(conn, cfg=cfg, seed=42)
+    r2 = simulate(conn, cfg=cfg, seed=42)
+    r3 = simulate(conn, cfg=cfg, seed=99)
+
+    assert np.array_equal(r1.counts.toarray(), r2.counts.toarray())
+    assert np.array_equal(r1.rates_hz, r2.rates_hz)
+    assert not np.array_equal(r1.counts.toarray(), r3.counts.toarray())
+    assert np.array_equal(conn.W.toarray(), w_before)
+
+    with pytest.raises(ValueError):
+        r1.rates_hz[0] = 123.0
+    with pytest.raises(AttributeError):
+        r1.dt_ms = 1.0  # type: ignore[misc]
+    with pytest.raises(TypeError):
+        r1.counts[0, 0] = 5
+    with pytest.raises(TypeError):
+        r1.meta["mutated"] = True
+
+
+def test_excitatory_drive_and_rhythm_drive_increase_rates() -> None:
+    conn = _make_sim_connectome(6, seed=2)
+    n = len(conn.neuron_ids)
+    cfg = SimConfig(duration_ms=300.0, onset_ms=100.0, bin_ms=50.0, noise_std=0.2, bg_rate_hz=5.0)
+    al_mask = conn.regions == "AL"
+
+    blank = simulate(conn, cfg=cfg, seed=7)
+
+    def stim_drive(t_ms: float, c: Connectome) -> np.ndarray:
+        out = np.zeros(len(c.neuron_ids), dtype=np.float64)
+        if t_ms >= 100.0:
+            out[c.regions == "AL"] = 14.0
+        return out
+
+    def osc_drive(t_ms: float, c: Connectome) -> np.ndarray:
+        out = np.zeros(len(c.neuron_ids), dtype=np.float64)
+        if t_ms >= 100.0 and np.sin(2.0 * np.pi * t_ms / 100.0) > 0.0:
+            out[c.regions == "MB"] = 12.0
+        return out
+
+    driven = simulate(conn, drive_fn=stim_drive, cfg=cfg, seed=7)
+    rhythm = simulate(conn, drive_fn=stim_drive, rhythm_drive=osc_drive, cfg=cfg, seed=7)
+
+    assert driven.rates_hz[al_mask].mean() > blank.rates_hz[al_mask].mean() + 20.0
+    assert driven.rates_hz[~al_mask].mean() >= blank.rates_hz[~al_mask].mean()
+    mb_mask = conn.regions == "MB"
+    assert rhythm.rates_hz[mb_mask].mean() > driven.rates_hz[mb_mask].mean() + 5.0
+    assert rhythm.counts.shape == (6, n)
+
+
+def test_inh_gain_suppresses_postsynaptic_target() -> None:
+    # Neuron 0 (inhibitory) -> Neuron 1 (excitatory target)
+    W = scipy.sparse.csr_matrix(np.array([[0.0, 0.0], [-25.0, 0.0]], dtype=np.float32))
+    conn = Connectome(
+        W=W,
+        neuron_ids=np.array([1, 2], dtype=np.int64),
+        signs=np.array([-1, 1], dtype=np.int8),
+        regions=np.array(["AL", "MB"], dtype=str),
+        cell_types=np.array(["LN", "PN"], dtype=str),
+    )
+
+    def drive(t_ms: float, c: Connectome) -> np.ndarray:
+        return np.array([25.0, 14.0], dtype=np.float64)
+
+    r_no_inh = simulate(conn, drive_fn=drive, cfg=SimConfig(duration_ms=400.0, onset_ms=0.0, inh_gain=0.0, noise_std=0.0, bg_rate_hz=0.0), seed=0)
+    r_mid_inh = simulate(conn, drive_fn=drive, cfg=SimConfig(duration_ms=400.0, onset_ms=0.0, inh_gain=1.0, noise_std=0.0, bg_rate_hz=0.0), seed=0)
+    r_high_inh = simulate(conn, drive_fn=drive, cfg=SimConfig(duration_ms=400.0, onset_ms=0.0, inh_gain=4.0, noise_std=0.0, bg_rate_hz=0.0), seed=0)
+
+    assert r_no_inh.rates_hz[1] > r_mid_inh.rates_hz[1] > r_high_inh.rates_hz[1]
+
+
+def test_refractory_cap_and_adaptation() -> None:
+    W = scipy.sparse.csr_matrix((1, 1), dtype=np.float32)
+    conn = Connectome(
+        W=W,
+        neuron_ids=np.array([1], dtype=np.int64),
+        signs=np.array([1], dtype=np.int8),
+        regions=np.array(["AL"], dtype=str),
+        cell_types=np.array(["PN"], dtype=str),
+    )
+    strong_drive = lambda t, c: np.array([60.0], dtype=np.float64)
+
+    cfg_ref = SimConfig(duration_ms=500.0, onset_ms=0.0, t_ref_ms=10.0, noise_std=0.0, bg_rate_hz=0.0)
+    res_ref = simulate(conn, drive_fn=strong_drive, cfg=cfg_ref, seed=0)
+    assert res_ref.rates_hz[0] <= 1000.0 / cfg_ref.t_ref_ms
+
+    cfg_no_adapt = SimConfig(duration_ms=500.0, onset_ms=0.0, adapt_inc=0.0, noise_std=0.0, bg_rate_hz=0.0)
+    cfg_adapt = SimConfig(duration_ms=500.0, onset_ms=0.0, adapt_inc=12.0, tau_adapt_ms=100.0, noise_std=0.0, bg_rate_hz=0.0)
+    r_no = simulate(conn, drive_fn=lambda t, c: np.array([18.0]), cfg=cfg_no_adapt, seed=0)
+    r_ad = simulate(conn, drive_fn=lambda t, c: np.array([18.0]), cfg=cfg_adapt, seed=0)
+    assert r_ad.rates_hz[0] < r_no.rates_hz[0]
+
+
+def test_counts_window_alignment_and_dtypes() -> None:
+    conn = _make_sim_connectome(5, seed=3)
+    cfg = SimConfig(dt_ms=0.5, bin_ms=50.0, duration_ms=1000.0, onset_ms=250.0)
+    res = simulate(conn, cfg=cfg, seed=5)
+
+    assert res.counts.shape == (20, len(conn.neuron_ids))
+    assert res.counts.dtype == np.int32
+    assert res.rates_hz.dtype == np.float32
+    stim_from_counts = np.asarray(res.counts[5:, :].sum(axis=0)).ravel() / 0.75
+    assert np.allclose(res.rates_hz, stim_from_counts, atol=1e-5)
+    assert res.meta["stim_spikes"] == int(res.counts[5:, :].sum())
+    assert res.meta["total_spikes"] == int(res.counts.sum())
+    assert res.meta["config"]["dt_ms"] == cfg.dt_ms
+
+
+def test_empty_connectome_and_validation_errors() -> None:
+    empty_conn = Connectome(
+        W=scipy.sparse.csr_matrix((0, 0), dtype=np.float32),
+        neuron_ids=np.zeros(0, dtype=np.int64),
+        signs=np.zeros(0, dtype=np.int8),
+        regions=np.zeros(0, dtype=str),
+        cell_types=np.zeros(0, dtype=str),
+    )
+    res = simulate(empty_conn, cfg=SimConfig(duration_ms=100.0, onset_ms=0.0, bin_ms=25.0))
+    assert res.counts.shape == (4, 0)
+    assert res.counts.dtype == np.int32
+    assert res.rates_hz.shape == (0,)
+    assert res.rates_hz.dtype == np.float32
+
+    for bad_kwargs in (
+        {"dt_ms": 0.0},
+        {"bin_ms": -1.0},
+        {"duration_ms": 0.0},
+        {"tau_mem_ms": 0.0},
+        {"tau_syn_ms": -5.0},
+        {"tau_adapt_ms": 0.0},
+        {"t_ref_ms": -0.5},
+        {"onset_ms": -1.0},
+        {"onset_ms": 1000.0, "duration_ms": 1000.0},
+        {"v_rest": -45.0, "v_thresh": -45.0},
+        {"noise_std": float("nan")},
+    ):
+        with pytest.raises(ValueError):
+            SimConfig(**bad_kwargs)
+
+    conn = _make_sim_connectome(3, seed=0)
+    cfg = SimConfig(duration_ms=20.0, onset_ms=0.0, bin_ms=10.0)
+    with pytest.raises(ValueError, match="drive_fn"):
+        simulate(conn, drive_fn=lambda t, c: np.zeros(2), cfg=cfg)
+    with pytest.raises(ValueError, match="rhythm_drive"):
+        simulate(conn, rhythm_drive=lambda t, c: np.full(len(c.neuron_ids), np.nan), cfg=cfg)
+
+
+def test_rush_hour_check_global_and_per_region() -> None:
+    conn = _make_sim_connectome(6, seed=4)
+    n = len(conn.neuron_ids)
+    empty_counts = scipy.sparse.csr_matrix((4, n), dtype=np.int32)
+    make_res = lambda r: SimResult(counts=empty_counts, rates_hz=np.asarray(r, dtype=np.float32), dt_ms=0.5, bin_ms=50.0, duration_ms=200.0, onset_ms=0.0)
+
+    base = make_res(np.full(n, 10.0))
+    normal = make_res(np.full(n, 12.0))
+    silent = make_res(np.zeros(n))
+    blowup = make_res(np.full(n, 250.0))
+    nonfinite = make_res(np.array([np.nan] + [10.0] * (n - 1)))
+
+    ok = rush_hour_check(normal, base, conn=conn)
+    assert ok["passed"] is True
+    assert ok["reason"] == "ok"
+    assert pytest.approx(ok["rate_ratio"], rel=1e-5) == 1.2
+    assert ok["region_ratios"] == {"AL": pytest.approx(1.2), "LH": pytest.approx(1.2), "MB": pytest.approx(1.2)}
+
+    assert rush_hour_check(silent, base)["passed"] is False
+    assert "silent" in rush_hour_check(silent, base)["reason"]
+    assert rush_hour_check(blowup, base)["passed"] is False
+    assert "seizure" in rush_hour_check(blowup, base)["reason"]
+    assert rush_hour_check(nonfinite, base)["passed"] is False
+    assert rush_hour_check(nonfinite, base)["reason"] == "non_finite_rates"
+
+    # Single-region collapse while global mean remains within [0.25, 2.5]
+    reg_collapse = np.full(n, 10.0)
+    reg_collapse[conn.regions == "AL"] = 0.5
+    chk_collapse = rush_hour_check(make_res(reg_collapse), base, conn=conn)
+    assert chk_collapse["passed"] is False
+    assert "region_collapse:AL" in chk_collapse["reason"]
+
+    # Single-region blowup while global mean remains within [0.25, 2.5]
+    reg_blowup = np.full(n, 10.0)
+    reg_blowup[conn.regions == "MB"] = 40.0
+    chk_blowup = rush_hour_check(make_res(reg_blowup), base, conn=conn)
+    assert chk_blowup["passed"] is False
+    assert "region_blowup:MB" in chk_blowup["reason"]
+
+
+def test_logging_outputs(caplog: pytest.LogCaptureFixture) -> None:
+    conn = _make_sim_connectome(5, seed=6)
+    cfg = SimConfig(duration_ms=150.0, onset_ms=50.0, bin_ms=50.0)
+    with caplog.at_level(logging.DEBUG, logger="connectome.sim"):
+        base = simulate(conn, cfg=cfg, seed=0)
+        sim_r = simulate(conn, cfg=cfg, seed=1)
+        rush_hour_check(sim_r, base, conn=conn)
+    msgs = "\n".join(rec.getMessage() for rec in caplog.records)
+    assert "simulate: N=" in msgs
+    assert "sim bin=0" in msgs
+    assert "rush_hour_check: passed=" in msgs
+    assert "rush_hour_check regions:" in msgs
