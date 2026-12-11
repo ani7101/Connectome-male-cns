@@ -281,3 +281,122 @@ tests/test_wiring.py (16 tests) PASSED                                   [ 65%..
 ============================== 43 passed in 1.05s ==============================
 ```
 
+---
+
+## Wave 2 (Layer 2: CPU Sparse LIF Engine & 3 Paired Experiments)
+
+**Date:** 2026-12-11
+**Master commit range:** `1d7fa7b`..`a0dbfe3` (2 commits on `master`, cherry-picked after verifier review)
+**Scope:**
+- Layer 2A: `src/connectome/sim.py` (`211 LOC`), `tests/test_sim.py` (`270 LOC`)
+- Layer 2B: `src/connectome/experiments.py` (`175 LOC`), `tests/test_experiments.py` (`187 LOC`)
+- Total Wave 2 delta: `843 LOC`
+
+### Chronological Commit Log (on `master`)
+1. **`1d7fa7b`** — `feat(sim): minimal CPU sparse LIF engine and rush-hour guard` (cherry-picked from `c6b559f`)
+   - Implemented `src/connectome/sim.py` (`SimConfig`, `simulate`, `rush_hour_check`) and `tests/test_sim.py` (9 unit tests).
+2. **`a0dbfe3`** — `feat(experiments): paired looming, vinegar (gamma KC), female fly` (cherry-picked from `92edfea`)
+   - Implemented `src/connectome/experiments.py` (`ExperimentSpec`, `EXPERIMENTS`, `register_experiment`, `run_experiment`, `check_calibration_gate`) and `tests/test_experiments.py` (6 unit tests).
+
+### Implemented APIs & Edge Cases Handled
+- **`src/connectome/sim.py` (Layer 2A — imports only `Connectome`, `SimResult` from `connectome.types`)**:
+  - `SimConfig`: frozen dataclass specifying time-step (`dt_ms=0.5`, `bin_ms=50.0`, `duration_ms=1000.0`, `onset_ms=250.0`), LIF membrane/synapse/adaptation constants (`tau_mem_ms=20.0`, `tau_syn_ms=5.0`, `v_rest=-52.0`, `v_reset=-52.0`, `v_thresh=-45.0`, `t_ref_ms=2.0`, `adapt_inc=0.0`, `tau_adapt_ms=100.0`), and drive/background parameters (`w_scale=0.25`, `inh_gain=1.0`, `bg_rate_hz=10.0`, `bg_amp=2.0`, `noise_std=0.5`). `__post_init__` validates finiteness of all parameters, strict positivity (`> 0`) of time constants and step/bin/duration sizes, non-negativity (`>= 0`) of `t_ref_ms`, `inh_gain`, `bg_rate_hz`, `noise_std`, `0.0 <= onset_ms < duration_ms`, and `v_thresh > v_rest`.
+  - `simulate(conn, drive_fn=None, cfg=None, seed=0, rhythm_drive=None)`: deterministic CPU vectorized sparse LIF integrator driven by `np.random.default_rng(seed)` with exactly one sparse SpMV per time step (`conn.W @ (spk if inh_mult is None else spk * inh_mult)`). Validates `conn.W.shape == (N, N)` and `len(conn.signs) == N`; validates `drive_fn` and `rhythm_drive` outputs as finite `(N,)` arrays via `_eval_drive`; scales negative-sign presynaptic outputs by `inh_gain`; clamps refractory periods (`ref_steps`); tracks spike-frequency adaptation; handles `N == 0` empty connectomes cleanly; bins all steps into an `int32` CSR `counts` matrix of shape `(n_bins, N)`; and reports post-onset firing rates (`rates_hz` in `float32`, `stim_spikes / stim_dur_s`).
+  - `rush_hour_check(sim_res, baseline_res, min_ratio=0.25, max_ratio=2.5, conn=None, min_active_frac=0.01, max_mean_rate_hz=200.0)`: Step 3 firing guard catching silent/collapsed or runaway/seizure networks. Validates matching shapes and non-empty finite rates, checks global `mean_rate_hz <= max_mean_rate_hz`, `active_frac >= min_active_frac`, and `min_ratio <= rate_ratio <= max_ratio`, and—when `conn` is supplied—computes per-region `region_ratios` and `region_rates_hz` and flags `region_blowup` or `region_collapse`.
+- **`src/connectome/experiments.py` (Layer 2B — imports only `connectome.types`, `connectome.data`, `connectome.sim`)**:
+  - `ExperimentSpec`, `EXPERIMENTS` registry, and `register_experiment(spec)`: validates non-empty `name`/`input_pattern`/`readout_pattern`, finite `drive_amp`/`mod_amp`/`ramp_start`, and `ramp_start in [0, 1]`. Pre-registers:
+    - `looming_threat`: ramping visual threat drive (`drive_amp=8.5`, `ramp=True`, `ramp_start=0.3`) onto `^LPLC2$`, readout `^DN_escape$|^DNp01$`.
+    - `vinegar`: bilateral olfactory drive (`drive_amp=5.0`) onto `^ORN_vinegar$|^ORN_(?:DM1|VA2)$`, readout `^KCg(?:-|$)|^MBON` (targeting γ Kenyon cells and MBONs).
+    - `female_fly`: courtship target drive (`drive_amp=6.5`) onto `^LC10a$` plus optional arousal drive (`mod_amp=3.0`) onto `^pC1_`, readout `^DN_approach$|^DNa02$|^pIP10$`.
+  - `run_experiment(conn, name, seed=0, sim_cfg=None, rhythm_drive=None, **kwargs)`: validates registered `name` and supported kwargs (`require_inputs`, `drive_amp`, `mod_amp`), defaults to `DEFAULT_SIM_CFG = SimConfig(bg_rate_hz=25.0, bg_amp=4.5, noise_std=1.0, w_scale=0.15, inh_gain=1.1)`, selects input/mod/readout populations via `select_population`, warns if `n_input == 0` (raising `ValueError` when `require_inputs=True`), runs paired `stimulus` and `blank` (`drive_fn=None`) simulations with identical `seed`, `cfg`, and `rhythm_drive`, and returns `PairedSimResult` with `delta_rates_hz = (stimulus.rates_hz - blank.rates_hz).astype(np.float32)`.
+  - `check_calibration_gate(paired_results, min_delta_hz=1.0, conn=None, readout_pattern=None)`: accepts a `PairedSimResult`, `Sequence`, or `Mapping`; computes per-experiment mean evoked `delta_rates_hz` on `select_population(conn, pat)` when `conn` is supplied (or over positive responsive neurons / max delta when `conn is None`); handles empty or non-finite inputs cleanly; and returns `{"passed", "min_delta_hz", "min_observed_delta_hz", "per_experiment"}`.
+
+### Runtime Logging Instruments
+- Both modules emit structured logs via `logger = logging.getLogger(__name__)`:
+  - `sim.py`: `INFO` logs in `simulate` (`N`, `steps`, `bins`, `total_spikes`, `mean_rate_hz`, `max_rate_hz`, `elapsed_ms`) and `rush_hour_check` (`passed`, `reason`, `mean`, `base`, `ratio`, `active`); `DEBUG` logs in `_flush_bin` (`bin`, `spikes`, `active`) and per-region `rush_hour_check` summaries (`ratios`, `rates`).
+  - `experiments.py`: `INFO` logs in `run_experiment` (`experiment`, `seed`, `n_input`, `n_readout`, `stim_mean_hz`, `blank_mean_hz`, `delta_mean_hz`, `readout_delta_hz`) and `check_calibration_gate` (`passed`, `min_delta_hz`, `min_observed_delta_hz`, `per_experiment`); `WARNING` on zero matched input/readout neurons or empty `paired_results`; `DEBUG` on `register_experiment`.
+
+### Boundary Checks & Smoke Metrics (Reported by `@wave2-verifier`)
+- **Layer boundaries**: `src/connectome/sim.py` imports only `connectome.types`; `src/connectome/experiments.py` imports only `connectome.types`, `connectome.data`, `connectome.sim`; zero `reference/` imports or edits.
+- **3-experiment smoke metrics on `make_synthetic_connectome(150, seed=0)` (`seed=0`)**:
+  - `looming_threat`: `n_in=9`, `n_out=8`, `stim_mean=14.756Hz`, `blank_mean=12.596Hz`, `input_delta=24.889Hz`, `readout_delta=1.833Hz`, `rush_hour_passed=True`, `ratio=1.171`, `active_frac=1.000`
+  - `vinegar`: `n_in=9`, `n_out=33`, `stim_mean=14.756Hz`, `blank_mean=12.596Hz`, `input_delta=21.333Hz`, `readout_delta=1.859Hz`, `vinegar_kcg_delta=1.653Hz` (`n_kcg=25`), `rush_hour_passed=True`, `ratio=1.171`, `active_frac=1.000`
+  - `female_fly`: `n_in=9`, `n_out=8`, `stim_mean=15.547Hz`, `blank_mean=12.596Hz`, `input_delta=24.593Hz`, `readout_delta=3.500Hz`, `rush_hour_passed=True`, `ratio=1.234`, `active_frac=1.000`
+  - `check_calibration_gate(min_delta_hz=1.0, conn=conn)`: `passed=True`, `min_observed_delta_hz=1.8333335518836975`, `per_experiment={'looming_threat': 1.8333335518836975, 'vinegar': 1.8585859356504497, 'female_fly': 3.5}`
+
+### Verification (`python3 -m pytest -v`)
+Command run on `master` (`a0dbfe3`; verifier also observed `58 passed in 2.43s`):
+```text
+$ python3 -m pytest -v
+============================= test session starts ==============================
+platform darwin -- Python 3.12.7, pytest-8.3.5, pluggy-1.6.0 -- /Users/anirudhraghav/.pyenv/versions/3.12.7/bin/python3
+cachedir: .pytest_cache
+rootdir: /Users/anirudhraghav/Desktop/Personal-projects/connectome
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.12.1, hydra-core-1.3.8, langsmith-0.14.12
+collecting ... 
+collected 58 items                                                             
+
+tests/test_data.py::test_load_connectome_formats_and_filtering[.csv] PASSED [  1%]
+tests/test_data.py::test_load_connectome_formats_and_filtering[.parquet] PASSED [  3%]
+tests/test_data.py::test_load_connectome_formats_and_filtering[.feather] PASSED [  5%]
+tests/test_data.py::test_load_connectome_col_map_and_optional_omitted PASSED [  6%]
+tests/test_data.py::test_load_connectome_errors PASSED                   [  8%]
+tests/test_data.py::test_load_binary_connectome PASSED                   [ 10%]
+tests/test_data.py::test_save_and_load_npz_roundtrip PASSED              [ 12%]
+tests/test_data.py::test_select_population_and_load_mask PASSED          [ 13%]
+tests/test_data.py::test_make_synthetic_connectome_structure_and_determinism PASSED [ 15%]
+tests/test_data.py::test_load_mask_thr_typed_matches_whole_cell_type PASSED [ 17%]
+tests/test_data.py::test_save_and_load_npz_preserves_metadata_types PASSED [ 18%]
+tests/test_data.py::test_npz_meta_format_versioning PASSED               [ 20%]
+tests/test_experiments.py::test_layer2b_boundary_and_no_reference_imports PASSED [ 22%]
+tests/test_experiments.py::test_registry_register_and_unknown_errors PASSED [ 24%]
+tests/test_experiments.py::test_determinism_paired_structure_and_rhythm_drive PASSED [ 25%]
+tests/test_experiments.py::test_all_three_experiments_evoke_targets_readouts_and_pass_gates PASSED [ 27%]
+tests/test_experiments.py::test_calibration_gate_failure_modes PASSED    [ 29%]
+tests/test_experiments.py::test_zero_input_warning_require_inputs_and_logging PASSED [ 31%]
+tests/test_sim.py::test_layer2a_boundary_and_no_reference_imports PASSED [ 32%]
+tests/test_sim.py::test_determinism_seed_variation_and_immutability PASSED [ 34%]
+tests/test_sim.py::test_excitatory_drive_and_rhythm_drive_increase_rates PASSED [ 36%]
+tests/test_sim.py::test_inh_gain_suppresses_postsynaptic_target PASSED   [ 37%]
+tests/test_sim.py::test_refractory_cap_and_adaptation PASSED             [ 39%]
+tests/test_sim.py::test_counts_window_alignment_and_dtypes PASSED        [ 41%]
+tests/test_sim.py::test_empty_connectome_and_validation_errors PASSED    [ 43%]
+tests/test_sim.py::test_rush_hour_check_global_and_per_region PASSED     [ 44%]
+tests/test_sim.py::test_logging_outputs PASSED                           [ 46%]
+tests/test_types.py::test_connectome_defaults_and_immutability PASSED    [ 48%]
+tests/test_types.py::test_connectome_meta_default_is_independent PASSED  [ 50%]
+tests/test_types.py::test_sim_result_defaults_and_immutability PASSED    [ 51%]
+tests/test_types.py::test_paired_sim_result_instantiation_and_immutability PASSED [ 53%]
+tests/test_types.py::test_constructor_alias_mutations_do_not_leak PASSED [ 55%]
+tests/test_types.py::test_direct_payload_writes_and_setflags_raise PASSED [ 56%]
+tests/test_types.py::test_frozen_csr_blocks_structural_edits_and_allows_reads PASSED [ 58%]
+tests/test_types.py::test_noncanonical_csr_is_canonicalized_before_freezing PASSED [ 60%]
+tests/test_types.py::test_frozen_csr_eliminates_explicit_zeros_and_cancelling_duplicates PASSED [ 62%]
+tests/test_types.py::test_object_dtype_and_metadata_freezing PASSED      [ 63%]
+tests/test_types.py::test_pickle_roundtrip_preserves_frozen_csr_and_readonly_arrays PASSED [ 65%]
+tests/test_types.py::test_array_headers_are_isolated[False] PASSED       [ 67%]
+tests/test_types.py::test_array_headers_are_isolated[True] PASSED        [ 68%]
+tests/test_types.py::test_metadata_rejects_numpy_record_views[i4] PASSED [ 70%]
+tests/test_types.py::test_metadata_rejects_numpy_record_views[object] PASSED [ 72%]
+tests/test_wiring.py::test_layer1_boundary_and_no_reference_imports PASSED [ 74%]
+tests/test_wiring.py::test_standard_mode_and_immutability PASSED         [ 75%]
+tests/test_wiring.py::test_unknown_mode_raises PASSED                    [ 77%]
+tests/test_wiring.py::test_rung1_full_shuffle_occupies_empty_slots_and_keeps_self_loops PASSED [ 79%]
+tests/test_wiring.py::test_rung2_sign_shuffle_preserves_per_sign_multisets_and_slots PASSED [ 81%]
+tests/test_wiring.py::test_rung3_degree_strength_swap_preserves_unequal_weight_margins PASSED [ 82%]
+tests/test_wiring.py::test_rung4_region_swap_preserves_region_pairs_and_rung3 PASSED [ 84%]
+tests/test_wiring.py::test_rung5_spatial_swap_requires_coords_and_enforces_radius PASSED [ 86%]
+tests/test_wiring.py::test_exchangeable_draws_determinism_and_non_degeneracy PASSED [ 87%]
+tests/test_wiring.py::test_apply_lesion_modes_and_whole_wiring_first_order PASSED [ 89%]
+tests/test_wiring.py::test_make_matched_random_mask_stratification_and_fallback PASSED [ 91%]
+tests/test_wiring.py::test_logging_and_diagnostics_keys PASSED           [ 93%]
+tests/test_wiring.py::test_rung5_spatial_swap_partial_and_all_nonfinite_coords PASSED [ 94%]
+tests/test_wiring.py::test_matched_random_mask_nearest_bin_strict_and_info PASSED [ 96%]
+tests/test_wiring.py::test_explicit_zero_degree_handling_and_chunked_swaps PASSED [ 98%]
+tests/test_wiring.py::test_empty_wiring_diagnostics_zero_turnover PASSED [100%]
+
+============================== 58 passed in 2.18s ==============================
+```
+
