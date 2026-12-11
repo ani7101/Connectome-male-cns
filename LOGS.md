@@ -400,3 +400,119 @@ tests/test_wiring.py::test_empty_wiring_diagnostics_zero_turnover PASSED [100%]
 ============================== 58 passed in 2.18s ==============================
 ```
 
+---
+
+## Wave 2 Review Hardening
+
+**Date:** 2026-12-11
+**Master commit range:** `4d65dd6`..`81ef220` (4 hardening commits on `master`, base `f090398`)
+**Updated file sizes:** `src/connectome/sim.py` (`219 LOC`), `tests/test_sim.py` (`289 LOC`), `src/connectome/experiments.py` (`250 LOC`), `tests/test_experiments.py` (`256 LOC`), `src/connectome/data.py` (`392 LOC`), `tests/test_data.py` (`494 LOC`), `src/connectome/wiring.py` (`400 LOC`), `tests/test_wiring.py` (`597 LOC`)
+
+### Chronological Commit Log (on `master`)
+1. **`4d65dd6`** — `fix(sim): reject time grids without sampled stimulus steps` (cherry-picked from `250e408`)
+   - **Fix 1 (Time-grid onset validation in `SimConfig`)**: Enforced `onset_step < n_steps` inside `SimConfig.__post_init__` (`src/connectome/sim.py`) instead of silently clamping `onset_step` to `n_steps - 1` in `simulate()`, so grids with no sampled stimulus step raise `ValueError`.
+   - Added `test_time_grid_onset_step_validation` in `tests/test_sim.py` (`10` tests total).
+2. **`0d39ed0`** — `fix(experiments): enforce readout calibration and run rush-hour guard` (cherry-picked from `449dbf6`)
+   - **Fix 2 (Readout-specific calibration scoring)**: Recorded `readout_pattern`, `n_readout`, and `readout_delta_hz` (`0.0` when `n_readout == 0`, with warning log) in `stimulus.meta` inside `run_experiment`, and removed `_score_paired_result`'s fallback to `delta[delta > 0.0].mean()` when `conn` is `None` or `readout_pattern` matches zero neurons—requiring either `conn` (with registered/explicit `readout_pattern`) or recorded `readout_delta_hz` (raising `ValueError` if `readout_pattern` is given without `conn`).
+   - **Fix 3 (Automatic Step 3 `rush_hour_check` in `run_experiment`)**: Added `_run_rush_hour_guard`, `baseline: SimResult | PairedSimResult | None = None`, and `enforce_rush_hour: bool = False` to `run_experiment`, recording `stimulus.meta["rush_hour"]` (`baseline_source` in `{"paired_baseline", "sim_baseline", "self_blank"}`, logging when a non-`standard` graph uses `self_blank`) and raising `RuntimeError` when `enforce_rush_hour=True` and the guard fails.
+   - Updated `test_layer2b_boundary_and_no_reference_imports` and `test_calibration_gate_failure_modes`, and added `test_disconnected_circuit_fails_calibration_gate_with_and_without_conn` and `test_run_experiment_rush_hour_guard_and_enforcement` in `tests/test_experiments.py` (`8` tests total).
+3. **`a40778d`** — `fix(data): detect intermediate unversioned typed-metadata npz caches` (cherry-picked from `4445b24`)
+   - **Fix 4 (Intermediate `44ae27d` unversioned NPZ detection)**: Added `_is_intermediate_typed_meta(raw, archive_files)` in `src/connectome/data.py` so `load_npz` on unversioned (`version == 1`) archives detects `44ae27d`-era typed-metadata payloads (via reserved `__meta_arr_` / `__meta_csr_` keys or `_META_TAG` descriptors matching archive files/structural tags) and decodes them with `_decode_meta`, while continuing to load pre-`44ae27d` plain-JSON dicts (including literal `"__meta_type__": "experiment"`) as plain JSON.
+   - Added `test_npz_intermediate_44ae27d_unversioned_typed_meta` in `tests/test_data.py` (`13` tests total).
+4. **`81ef220`** — `fix(wiring): preserve hub tail bin and disjoint control guard in matched masks` (cherry-picked from `b9b6bd5`)
+   - **Fix 5 (High-degree tail bin preservation)**: Extracted `_degree_bins(deg)` in `src/connectome/wiring.py` to fall back to unique degree values when `len(q) <= 2` and split distinct top values when `len(q) < 5`, keeping high-degree hubs separate from lower-degree leaves in `make_matched_random_mask`.
+   - **Fix 6 (Disjoint matched-control guard & overlap reporting)**: Added `allow_overlap: bool = False` to `make_matched_random_mask`, raising `ValueError` by default when `k_target > int((~target).sum())`, gating target-pool fallback on `allow_overlap=True`, reporting `target_overlap` in `info`, and failing `strict=True` / warning whenever `target_overlap > 0`.
+   - Updated `test_make_matched_random_mask_stratification_and_fallback` and `test_matched_random_mask_nearest_bin_strict_and_info`, and added `test_matched_random_mask_high_degree_tail_bin_preservation` in `tests/test_wiring.py` (`17` tests total).
+
+### Boundary Checks
+- Verified AST imports across all modules in `src/connectome/`:
+  - `types.py`: `[]`
+  - `data.py`: `['from connectome.types import Connectome']`
+  - `wiring.py`: `['from connectome.types import Connectome']`
+  - `sim.py`: `['from connectome.types import Connectome, SimResult']`
+  - `experiments.py`: `['from connectome.data import select_population', 'from connectome.sim import SimConfig, rush_hour_check, simulate', 'from connectome.types import Connectome, PairedSimResult, SimResult']`
+- Zero `reference/` edits or imports.
+
+### Verification (`python3 -m pytest -v`)
+Command run on `master` (`81ef220`):
+```text
+$ python3 -m pytest -v
+============================= test session starts ==============================
+platform darwin -- Python 3.12.7, pytest-8.3.5, pluggy-1.6.0 -- /Users/anirudhraghav/.pyenv/versions/3.12.7/bin/python3
+cachedir: .pytest_cache
+rootdir: /Users/anirudhraghav/Desktop/Personal-projects/connectome
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.12.1, hydra-core-1.3.8, langsmith-0.14.12
+collecting ... 
+collecting 13 items                                                            
+collected 63 items                                                             
+
+tests/test_data.py::test_load_connectome_formats_and_filtering[.csv] PASSED [  1%]
+tests/test_data.py::test_load_connectome_formats_and_filtering[.parquet] PASSED [  3%]
+tests/test_data.py::test_load_connectome_formats_and_filtering[.feather] PASSED [  4%]
+tests/test_data.py::test_load_connectome_col_map_and_optional_omitted PASSED [  6%]
+tests/test_data.py::test_load_connectome_errors PASSED                   [  7%]
+tests/test_data.py::test_load_binary_connectome PASSED                   [  9%]
+tests/test_data.py::test_save_and_load_npz_roundtrip PASSED              [ 11%]
+tests/test_data.py::test_select_population_and_load_mask PASSED          [ 12%]
+tests/test_data.py::test_make_synthetic_connectome_structure_and_determinism PASSED [ 14%]
+tests/test_data.py::test_load_mask_thr_typed_matches_whole_cell_type PASSED [ 15%]
+tests/test_data.py::test_save_and_load_npz_preserves_metadata_types PASSED [ 17%]
+tests/test_data.py::test_npz_meta_format_versioning PASSED               [ 19%]
+tests/test_data.py::test_npz_intermediate_44ae27d_unversioned_typed_meta PASSED [ 20%]
+tests/test_experiments.py::test_layer2b_boundary_and_no_reference_imports PASSED [ 22%]
+tests/test_experiments.py::test_registry_register_and_unknown_errors PASSED [ 23%]
+tests/test_experiments.py::test_determinism_paired_structure_and_rhythm_drive PASSED [ 25%]
+tests/test_experiments.py::test_all_three_experiments_evoke_targets_readouts_and_pass_gates PASSED [ 26%]
+tests/test_experiments.py::test_calibration_gate_failure_modes PASSED    [ 28%]
+tests/test_experiments.py::test_disconnected_circuit_fails_calibration_gate_with_and_without_conn PASSED [ 30%]
+tests/test_experiments.py::test_run_experiment_rush_hour_guard_and_enforcement PASSED [ 31%]
+tests/test_experiments.py::test_zero_input_warning_require_inputs_and_logging PASSED [ 33%]
+tests/test_sim.py::test_layer2a_boundary_and_no_reference_imports PASSED [ 34%]
+tests/test_sim.py::test_determinism_seed_variation_and_immutability PASSED [ 36%]
+tests/test_sim.py::test_excitatory_drive_and_rhythm_drive_increase_rates PASSED [ 38%]
+tests/test_sim.py::test_inh_gain_suppresses_postsynaptic_target PASSED   [ 39%]
+tests/test_sim.py::test_refractory_cap_and_adaptation PASSED             [ 41%]
+tests/test_sim.py::test_counts_window_alignment_and_dtypes PASSED        [ 42%]
+tests/test_sim.py::test_empty_connectome_and_validation_errors PASSED    [ 44%]
+tests/test_sim.py::test_time_grid_onset_step_validation PASSED           [ 46%]
+tests/test_sim.py::test_rush_hour_check_global_and_per_region PASSED     [ 47%]
+tests/test_sim.py::test_logging_outputs PASSED                           [ 49%]
+tests/test_types.py::test_connectome_defaults_and_immutability PASSED    [ 50%]
+tests/test_types.py::test_connectome_meta_default_is_independent PASSED  [ 52%]
+tests/test_types.py::test_sim_result_defaults_and_immutability PASSED    [ 53%]
+tests/test_types.py::test_paired_sim_result_instantiation_and_immutability PASSED [ 55%]
+tests/test_types.py::test_constructor_alias_mutations_do_not_leak PASSED [ 57%]
+tests/test_types.py::test_direct_payload_writes_and_setflags_raise PASSED [ 58%]
+tests/test_types.py::test_frozen_csr_blocks_structural_edits_and_allows_reads PASSED [ 60%]
+tests/test_types.py::test_noncanonical_csr_is_canonicalized_before_freezing PASSED [ 61%]
+tests/test_types.py::test_frozen_csr_eliminates_explicit_zeros_and_cancelling_duplicates PASSED [ 63%]
+tests/test_types.py::test_object_dtype_and_metadata_freezing PASSED      [ 65%]
+tests/test_types.py::test_pickle_roundtrip_preserves_frozen_csr_and_readonly_arrays PASSED [ 66%]
+tests/test_types.py::test_array_headers_are_isolated[False] PASSED       [ 68%]
+tests/test_types.py::test_array_headers_are_isolated[True] PASSED        [ 69%]
+tests/test_types.py::test_metadata_rejects_numpy_record_views[i4] PASSED [ 71%]
+tests/test_types.py::test_metadata_rejects_numpy_record_views[object] PASSED [ 73%]
+tests/test_wiring.py::test_layer1_boundary_and_no_reference_imports PASSED [ 74%]
+tests/test_wiring.py::test_standard_mode_and_immutability PASSED         [ 76%]
+tests/test_wiring.py::test_unknown_mode_raises PASSED                    [ 77%]
+tests/test_wiring.py::test_rung1_full_shuffle_occupies_empty_slots_and_keeps_self_loops PASSED [ 79%]
+tests/test_wiring.py::test_rung2_sign_shuffle_preserves_per_sign_multisets_and_slots PASSED [ 80%]
+tests/test_wiring.py::test_rung3_degree_strength_swap_preserves_unequal_weight_margins PASSED [ 82%]
+tests/test_wiring.py::test_rung4_region_swap_preserves_region_pairs_and_rung3 PASSED [ 84%]
+tests/test_wiring.py::test_rung5_spatial_swap_requires_coords_and_enforces_radius PASSED [ 85%]
+tests/test_wiring.py::test_exchangeable_draws_determinism_and_non_degeneracy PASSED [ 87%]
+tests/test_wiring.py::test_apply_lesion_modes_and_whole_wiring_first_order PASSED [ 88%]
+tests/test_wiring.py::test_make_matched_random_mask_stratification_and_fallback PASSED [ 90%]
+tests/test_wiring.py::test_logging_and_diagnostics_keys PASSED           [ 92%]
+tests/test_wiring.py::test_rung5_spatial_swap_partial_and_all_nonfinite_coords PASSED [ 93%]
+tests/test_wiring.py::test_matched_random_mask_nearest_bin_strict_and_info PASSED [ 95%]
+tests/test_wiring.py::test_matched_random_mask_high_degree_tail_bin_preservation PASSED [ 96%]
+tests/test_wiring.py::test_explicit_zero_degree_handling_and_chunked_swaps PASSED [ 98%]
+tests/test_wiring.py::test_empty_wiring_diagnostics_zero_turnover PASSED [100%]
+
+============================== 63 passed in 2.95s ==============================
+```
+
+
