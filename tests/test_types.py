@@ -317,6 +317,83 @@ def test_noncanonical_csr_is_canonicalized_before_freezing() -> None:
     assert conn.W.count_nonzero() == 2
 
 
+def test_frozen_csr_eliminates_explicit_zeros_and_cancelling_duplicates() -> None:
+    # All entries cancel or are explicit zeros -> nnz == 0 and indptr is all zeros
+    w_zero_raw = scipy.sparse.csr_matrix(
+        (
+            np.array([0.0, 2.0, -2.0], dtype=np.float32),
+            np.array([0, 1, 1], dtype=np.int32),
+            np.array([0, 3, 3], dtype=np.int32),
+        ),
+        shape=(2, 2),
+    )
+    assert w_zero_raw.nnz == 3
+
+    conn_zero = Connectome(
+        W=w_zero_raw,
+        neuron_ids=np.array([1, 2], dtype=np.int64),
+        signs=np.array([1, -1], dtype=np.int8),
+        regions=np.array(["OL", "MB"]),
+        cell_types=np.array(["LPLC2", "KCg-d"]),
+    )
+    assert w_zero_raw.nnz == 3
+    assert conn_zero.W.nnz == 0
+    assert len(conn_zero.W.data) == 0
+    assert len(conn_zero.W.indices) == 0
+    assert np.array_equal(conn_zero.W.indptr, np.array([0, 0, 0], dtype=np.int32))
+    assert conn_zero.W.has_canonical_format
+    assert conn_zero.W.has_sorted_indices
+
+    # Mixed explicit zeros, cancelling duplicates, and nonzero entry on SimResult.counts
+    counts_raw = scipy.sparse.csr_matrix(
+        (
+            np.array([0, 2, -2, 3], dtype=np.int32),
+            np.array([0, 1, 1, 0], dtype=np.int32),
+            np.array([0, 3, 4], dtype=np.int32),
+        ),
+        shape=(2, 2),
+    )
+    assert counts_raw.nnz == 4
+
+    sim = SimResult(
+        counts=counts_raw,
+        rates_hz=np.array([0.0, 5.0], dtype=np.float32),
+        dt_ms=0.5,
+        bin_ms=50.0,
+        duration_ms=1000.0,
+        onset_ms=250.0,
+    )
+    assert counts_raw.nnz == 4
+    assert sim.counts.nnz == 1
+    assert np.array_equal(sim.counts.data, np.array([3], dtype=np.int32))
+    assert np.array_equal(sim.counts.indices, np.array([0], dtype=np.int32))
+    assert np.array_equal(sim.counts.indptr, np.array([0, 0, 1], dtype=np.int32))
+    assert sim.counts.has_canonical_format
+    assert sim.counts.has_sorted_indices
+
+    # Explicit zeros and cancelling duplicates on SimResult.counts reducing to nnz == 0
+    counts_all_zero = scipy.sparse.csr_matrix(
+        (
+            np.array([0, 1, -1], dtype=np.int32),
+            np.array([0, 1, 1], dtype=np.int32),
+            np.array([0, 1, 3], dtype=np.int32),
+        ),
+        shape=(2, 2),
+    )
+    sim_zero = SimResult(
+        counts=counts_all_zero,
+        rates_hz=np.array([0.0, 0.0], dtype=np.float32),
+        dt_ms=0.5,
+        bin_ms=50.0,
+        duration_ms=1000.0,
+        onset_ms=250.0,
+    )
+    assert sim_zero.counts.nnz == 0
+    assert len(sim_zero.counts.data) == 0
+    assert len(sim_zero.counts.indices) == 0
+    assert np.array_equal(sim_zero.counts.indptr, np.array([0, 0, 0], dtype=np.int32))
+
+
 def test_object_dtype_and_metadata_freezing() -> None:
     conn = Connectome(
         W=scipy.sparse.csr_matrix((2, 2), dtype=np.float32),

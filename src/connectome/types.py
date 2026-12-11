@@ -59,6 +59,7 @@ class FrozenCSRMatrix(scipy.sparse.csr_matrix):
         if maxprint is not None:
             self.maxprint = maxprint
         super().sum_duplicates()
+        super().eliminate_zeros()
         super().sort_indices()
         self.data = _freeze_array(self.data)
         self.indices = _freeze_array(self.indices)
