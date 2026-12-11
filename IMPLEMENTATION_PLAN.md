@@ -163,9 +163,9 @@ class PairedSimResult:
 1. `standard(conn)`: unmodified biological connectome.
 2. `rung1_full_shuffle(conn, rng)`: scramble all weights across all connections.
 3. `rung2_sign_shuffle(conn, rng)`: preserve E/I signs (ACh `+1`; GABA/Glu `-1`).
-4. `rung3_degree_strength_swap(conn, rng, n_swaps=None)`: edge swap (`A->B, C->D` → `A->D, C->B`, no self-loops/multi-edges) preserving every neuron's in/out degrees and totals.
-5. `rung4_region_swap(conn, rng, n_swaps=None)`: swaps restricted to identical `(src_region, dst_region)` pairs.
-6. `rung5_spatial_swap(conn, rng, radius=None, n_swaps=None)`: swaps restricted to physically proximate neuron pairs (`dist <= radius`).
+4. `rung3_degree_strength_swap(conn, rng, n_swaps=None)`: equal-weight edge swap (`A->B, C->D` → `A->D, C->B` with `w(A->B) == w(C->D)`, or an explicit margin-preserving move fixing both row and column sums; no self-loops/multi-edges) preserving every neuron's in/out degrees and signed row/column strengths (verified by unit tests on unequal-weight graphs).
+5. `rung4_region_swap(conn, rng, n_swaps=None)`: equal-weight / margin-preserving swaps inheriting Rung 3 invariants and restricted to identical `(src_region, dst_region)` pairs.
+6. `rung5_spatial_swap(conn, rng, radius=None, n_swaps=None)`: equal-weight / margin-preserving swaps inheriting Rung 4 invariants (identical `(src_region, dst_region)` pairs + Rung 3 degree/strength invariants) in addition to physically proximate neuron pairs (`dist <= radius`), keeping the ladder strictly nested so Rung 4 vs Rung 5 isolates spatial proximity.
 7. `make_exchangeable_draws(conn, mode, n_draws, seed=0, **kwargs)`: Besag–Clifford hub sampling for exact Monte Carlo exchangeability.
 8. `apply_lesion(conn, mask, mode="outgoing") -> Connectome` + `make_matched_random_mask(conn, target_mask, seed=0)`: applied **on top of the whole wiring** (`rewire -> apply_lesion -> expt`).
 9. `wiring_diagnostics(orig, rewired)` & `wiring_fingerprint(conn)`.
@@ -219,9 +219,9 @@ Pluggable `EXPERIMENTS` registry with **paired stimulus-vs-blank execution** (`r
 ### Layer 5 — Null Hypotheses & Efficient-Wiring RL
 
 #### [NEW] `src/connectome/hypothesis.py` & `tests/test_hypothesis.py`
-- `test_wiring_null(real_score, rung_scores, rush_hour_flags=None)`: empirical p-values across Rungs 1–5 with Holm correction, rank percentile, z-score, and rush-hour filtering.
-- `calibrate_shuffle(conn, rung, metric_fn, n_draws=20, seed=0)`: known-null calibration test (Step 4 of `response.txt`).
-- `isi_shuffle`, `identity_shuffle`, `margin_swap`: Ikegaya raster shuffles (Modes E, F, G from `response.txt`).
+- `test_wiring_null(real_score, rung_scores, rush_hour_flags=None)`: empirical p-values across Rungs 1–5 with Holm correction (use `B >= 99`, e.g. `100` draws per rung, for inferential 5-rung Holm tests at `α = 0.05` so `p_min = 1/101 < 0.01`; reserve `B = 4–20` for smoke runs), rank percentile, z-score, and rush-hour filtering.
+- `calibrate_shuffle(conn, rung, metric_fn, n_draws=20, seed=0)`: single-graph smoke check (`p > 0.05`) plus multi-graph Step 4 calibration across `M` independent structureless synthetic graphs (checking uniform ranks / nominal `α` rejection rate and failing degenerate no-op shuffles).
+- `isi_shuffle`, `identity_shuffle`, `margin_swap`: Ikegaya raster shuffles (Modes E, F, G from `response.txt`; `margin_swap` uses a bounded proposal budget `max_attempts` proportional to `n_events` so unswappable rasters terminate, and returns/reports `accepted_swaps`).
 - `test_sim_vs_real_null(sim_vals, real_vals, n_perm=1000, seed=0)`: Appendix null hypothesis (two-sample KS, Mann–Whitney U, 1D Wasserstein, permutation p-value).
 
 #### [NEW] `src/connectome/rl.py` & `tests/test_rl.py`
@@ -252,13 +252,13 @@ After each wave and after Wave 6:
 pytest -v
 ```
 And a full synthetic smoke run (`python scripts/run_pipeline.py --synthetic --n-draws 4 --n-seeds 2`) verifying:
-1. All 5 wiring rungs satisfy their exact mathematical invariants and Besag–Clifford exchangeability.
+1. All 5 wiring rungs satisfy their exact strictly nested mathematical invariants (including row/column strength preservation on unequal-weight graphs in Rungs 3–5 and Rung 4 region-pair preservation inside Rung 5) and Besag–Clifford exchangeability.
 2. Lesions compose cleanly on top of any wiring rung.
 3. All 3 paired CPU experiments run deterministically and pass `rush_hour_check`.
 4. `runner.py` Slurm shards partition 100% of jobs with zero overlap.
 5. `spectral.py` computes ER baseline, spectral radius, participation ratio, and Marchenko–Pastur bulk edge.
 6. `results.py` reduces `N -> 1` for γ Kenyon cells and whole brain.
-7. `hypothesis.py` passes known-null calibration (`p > 0.05` on null) and computes valid KS / Mann–Whitney / Wasserstein / permutation p-values for Appendix real-vs-simulated γ KC.
+7. `hypothesis.py` passes both single-graph smoke checks (`p > 0.05`) and multi-graph empirical rank / nominal-`α` null calibration (failing degenerate no-op shuffles), uses bounded `margin_swap` proposals returning `accepted_swaps`, and computes valid KS / Mann–Whitney / Wasserstein / permutation p-values for Appendix real-vs-simulated γ KC.
 8. `rl.py` improves task efficiency over randomized initial weights.
 
 ### Manual Verification

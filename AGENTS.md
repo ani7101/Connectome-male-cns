@@ -31,10 +31,10 @@ Always-on engineering and scientific rules for `/Users/anirudhraghav/Desktop/Per
 - **Explicitly out of scope**: no browser UI, Vite, Three.js, WebAssembly, MuJoCo, Node.js, JAX/OGBench, pose replays, or monolithic batch scripts.
 
 ## 4. Scientific & Statistical Invariants
-- **5-rung wiring ladder**: `standard`, Rung 1 (full shuffle), Rung 2 (sign-preserving shuffle), Rung 3 (degree/strength-preserving edge swap), Rung 4 (region-pair-preserving swap), Rung 5 (spatially proximate swap), using Besag–Clifford exchangeable hub sampling for Monte Carlo p-values.
+- **5-rung wiring ladder**: `standard`, Rung 1 (full shuffle), Rung 2 (sign-preserving shuffle), Rung 3 (equal-weight `w(A->B) == w(C->D)` or explicit margin-preserving edge swap fixing every neuron's in/out degrees and signed row/column strengths), Rung 4 (region-pair-preserving swap inheriting Rung 3), Rung 5 (spatially proximate swap inheriting Rung 4 `(src_region, dst_region)` pairs and Rung 3 invariants plus `dist <= radius`), using Besag–Clifford exchangeable hub sampling for Monte Carlo p-values.
 - **Whole-wiring-first lesions**: always apply lesions after rewiring (`rewire -> apply_lesion -> run_experiment`) and compare against degree/size-matched random masks.
 - **Step 3 rush-hour guard**: run `rush_hour_check` on every shuffled simulation to catch silent or runaway networks before interpreting behavioral/task failure.
-- **Step 4 known-null calibration**: validate shuffles with `calibrate_shuffle` on structureless synthetic networks (`p > 0.05`) and run `50–100` draws per rung with Holm correction.
+- **Step 4 known-null calibration & Holm draw budget**: use a single-graph `calibrate_shuffle` (`p > 0.05`) only as a smoke check; true calibration evaluates empirical rank distribution / rejection rate across `M` independent structureless synthetic networks (verifying uniform ranks / nominal `α` rejection and non-degeneracy against a no-op shuffle). Distinguish smoke runs (`B = 4–20` for CI/tests) from inferential 5-rung Holm sweeps at `α = 0.05`, which require `B >= 99` (`100` draws per rung recommended, since `1/101 < 0.05/5 = 0.01`).
 - **Paired CPU experiments**: every experiment returns a deterministic `PairedSimResult` (`stimulus` minus `blank` baseline).
 
 ## 5. Testing & Atomic Git Commits
