@@ -1,0 +1,78 @@
+# Connectome Modular Framework — Wave Progress & Handoff Tracker
+
+Track implementation progress across dependency waves, verify environment setup, and launch new threads cleanly using `/swarm` and the workspace skills.
+
+See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for full module contracts, data flow, and scientific specifications.
+
+---
+
+## Current Wave Status
+
+| Wave | Layer / Scope | Status | Target Modules & Tests | Commits & Gate Results |
+|---|---|---|---|---|
+| **Wave 0** | Layer 0: Contracts, Scaffolding & Workspace Skills | **DONE** | `.gitignore`, `pyproject.toml`, `src/connectome/__init__.py`, `src/connectome/types.py`, `tests/test_types.py`, `AGENTS.md`, `.agents/skills/connectome-module/SKILL.md`, `.agents/skills/wiring-nulls/SKILL.md`, `.agents/skills/swarm-layer/SKILL.md`, `.agents/skills/hpc-sweep/SKILL.md` | `190f89f` (`chore: scaffold connectome package and frozen types`)<br>`b994469` (`chore(skills): add AGENTS.md and 4 workspace skills`)<br>`python3 -m pytest -v`: **4/4 passing** (`tests/test_types.py`) |
+| **Wave 1** | Layer 1: Connectome Data & 5-Rung Wiring / Lesions | **PENDING** | `src/connectome/data.py`, `tests/test_data.py`<br>`src/connectome/wiring.py`, `tests/test_wiring.py` | Planned commits:<br>3. `feat(data): local connectome loader, mask loader, synthetic fixture`<br>4. `feat(wiring): implement rungs 1-5, Besag-Clifford draws, and lesions`<br>5. `test(wiring): verify 5-rung invariants and whole-wiring lesions` |
+| **Wave 2** | Layer 2: CPU Sparse LIF Engine & 3 Paired Experiments | **PENDING** | `src/connectome/sim.py`, `tests/test_sim.py`<br>`src/connectome/experiments.py`, `tests/test_experiments.py` | Planned commits:<br>6. `feat(sim): minimal CPU sparse LIF engine and rush-hour guard`<br>7. `feat(experiments): paired looming, vinegar (gamma KC), female fly` |
+| **Wave 3** | Layer 3: `10^x` Sweep Runner & ER / Spectral Theory | **PENDING** | `src/connectome/runner.py`, `tests/test_runner.py`<br>`src/connectome/spectral.py`, `tests/test_spectral.py` | Planned commits:<br>8. `feat(runner): 10^x CPU and NYU HPC Slurm-shardable sweep runner`<br>9. `feat(spectral): ER baseline, eigenspectrum, PR, and MP edge` |
+| **Wave 4** | Layer 4: Averaging/Variation, Appendix γ KC & `100 -> 1` Results | **PENDING** | `src/connectome/aggregate.py`, `tests/test_aggregate.py`<br>`src/connectome/appendix.py`, `tests/test_appendix.py`<br>`src/connectome/results.py`, `tests/test_results.py` | Planned commits:<br>10. `feat(aggregate): trial averaging and draw/seed/exp variance split`<br>11. `feat(appendix): gamma KC sim-vs-real comparator`<br>12. `feat(results): N-to-1 gamma KC, whole-brain, and lesion tables` |
+| **Wave 5** | Layer 5: Null Hypotheses & Efficient-Wiring RL | **PENDING** | `src/connectome/hypothesis.py`, `tests/test_hypothesis.py`<br>`src/connectome/rl.py`, `tests/test_rl.py` | Planned commits:<br>13. `feat(hypothesis): 5-rung nulls, calibration, raster shuffles, sim-vs-real tests`<br>14. `feat(rl): minimal sign-preserving efficient-wiring RL module` |
+| **Wave 6** | CLI Entrypoint & End-to-End Synthetic Smoke Verification | **PENDING** | `scripts/run_pipeline.py` | Planned commit:<br>15. `feat(cli): minimal end-to-end plug-and-play pipeline entrypoint` |
+
+> [!NOTE]
+> `Project-proposal.pdf` and `response.txt` are intentionally left untracked in the repository root. Never modify or commit files inside `reference/`.
+
+---
+
+## Quick Environment Note
+
+- **Running tests**: `python3 -m pytest -v` works directly in the repository without an editable install because `[tool.pytest.ini_options]` in [pyproject.toml](pyproject.toml) sets `pythonpath = ["src"]` and `testpaths = ["tests"]`.
+- **Running standalone scripts / one-liners**: prefix with `PYTHONPATH=src python3 ...`, or optionally run `pip install -e . --no-build-isolation --no-deps` outside the sandbox if you want `import connectome` available globally in your Python environment.
+
+---
+
+## How to Progress in a New Thread & Use Skills Effectively
+
+### 1. Always-On Rules (`AGENTS.md`)
+[AGENTS.md](AGENTS.md) is automatically loaded in every new thread in this workspace. It enforces:
+- **1-module-per-proposal-line separation**: keep core modules under `src/connectome/` minimal (~60–150 LOC).
+- **Frozen contracts & layer boundaries**: import `Connectome`, `SimResult`, `PairedSimResult` solely from `src/connectome/types.py`, never mutate dataclasses in place, and never import upward across layers (Layer 0 -> Layer 5).
+- **Read-only `reference/` & scope exclusions**: never modify or import code from `reference/`; no browser UI, Vite, Three.js, WebAssembly, MuJoCo, Node.js, JAX/OGBench, or monolithic batch scripts.
+- **Scientific & testing invariants**: 5-rung wiring ladder with Besag–Clifford draws, whole-wiring-first lesions (`rewire -> apply_lesion -> run_experiment`), Step 3 `rush_hour_check`, Step 4 `calibrate_shuffle`, paired `PairedSimResult` experiments, matching `tests/test_<module>.py`, and one atomic git commit per module/rung after `python3 -m pytest -v` passes.
+
+### 2. When and How Each Workspace Skill Applies
+
+| Skill | Path | When to Use | What It Enforces & Key Commands |
+|---|---|---|---|
+| `connectome-module` | [.agents/skills/connectome-module/SKILL.md](.agents/skills/connectome-module/SKILL.md) | Creating, editing, or reviewing any module in `src/connectome/` and its `tests/test_<module>.py`. | Enforces layer boundaries, frozen `types.py` contracts, ~60–150 LOC, `np.random.default_rng(seed)`, registry/dispatch patterns, fast synthetic tests (`make_synthetic_connectome`), and atomic `feat(<module>): ...` commits.<br>Checks: `python3 -m pytest -v tests/test_<module>.py`, `python3 -m pytest -v`, `wc -l src/connectome/<module>.py`, `grep -rn "reference" src/ tests/ \|\| true` |
+| `wiring-nulls` | [.agents/skills/wiring-nulls/SKILL.md](.agents/skills/wiring-nulls/SKILL.md) | Working on `wiring.py`, `sim.py` (`rush_hour_check`), `hypothesis.py`, lesions, or null calibration. | Codifies `rewire(conn, mode, seed=0, **kwargs)` for `standard` and Rungs 1–5 (`rung1_full_shuffle`, `rung2_sign_shuffle`, `rung3_degree_strength_swap`, `rung4_region_swap`, `rung5_spatial_swap`), `make_exchangeable_draws` (Besag–Clifford), `apply_lesion` + `make_matched_random_mask`, `rush_hour_check`, `calibrate_shuffle`, and Ikegaya raster shuffles (`isi_shuffle`, `identity_shuffle`, `margin_swap`).<br>Checks: `python3 -m pytest -v tests/test_wiring.py`, `python3 -m pytest -v tests/test_hypothesis.py`, and `wiring_diagnostics` check. |
+| `swarm-layer` | [.agents/skills/swarm-layer/SKILL.md](.agents/skills/swarm-layer/SKILL.md) | Coordinating `/swarm` workers for any dependency wave (Waves 1–6). | Advances strictly one wave at a time with disjoint file ownership, `workspace="share"` for parallel authors (land/merge changes before `swarm(action="kill")`), `workspace="inherit"` for read-only verifiers, peer-to-peer handoffs (`@verifier [ready] ...`), and wave gates (`python3 -m pytest -v`, `git status -s`, `git log --oneline -n 5`, clean `reference/`). |
+| `hpc-sweep` | [.agents/skills/hpc-sweep/SKILL.md](.agents/skills/hpc-sweep/SKILL.md) | Loading MaleCNS / `aragon.csv` data, running `10^x` CPU/Slurm sweeps, reducing `100 -> 1` results, or scoring Appendix γ KC alignment. | Specifies local MaleCNS paths (`reference/connectome-exploration/site/public/data/` for `graph_w3.bin`, `neurons.bin`, `ntsign.bin`, `meta.json`), `.npz` caching, `SweepConfig` + `iter_jobs(cfg, shard_id, num_shards)` Slurm sharding, SHA-256 `wiring_fingerprint`, `.tmp.npz` -> `.npz` atomic writes under `outputs/`, `aggregate.py`/`results.py` reductions, and `appendix.py`/`hypothesis.py` checks.<br>Smoke command: `python3 scripts/run_pipeline.py --synthetic --n-draws 4 --n-seeds 2` |
+
+### 3. Copy-Pasteable Starter Prompts for `/swarm`
+
+#### Start Wave 1 (`data.py` + `wiring.py`)
+```text
+/swarm Execute Wave 1 of IMPLEMENTATION_PLAN.md and PROGRESS.md.
+
+First read:
+- IMPLEMENTATION_PLAN.md
+- PROGRESS.md
+- response.txt
+- .agents/skills/swarm-layer/SKILL.md
+- .agents/skills/connectome-module/SKILL.md
+- .agents/skills/wiring-nulls/SKILL.md
+
+Spawn 3 workers with strict disjoint file ownership (use workspace="share" for parallel authors and workspace="inherit" for verifier, landing author shares before killing):
+1. `worker-data`: owns `src/connectome/data.py` and `tests/test_data.py`. Implement `load_connectome`, `load_binary_connectome` (matching read-only `reference/connectome-exploration/site/public/data/`), `save_npz`, `load_npz`, `select_population`, `load_mask`, and `make_synthetic_connectome`.
+2. `worker-wiring`: owns `src/connectome/wiring.py` and `tests/test_wiring.py`. Implement `rewire` (`standard` + Rungs 1–5), `make_exchangeable_draws` (Besag–Clifford), `apply_lesion`, `make_matched_random_mask`, `wiring_diagnostics`, and `wiring_fingerprint`.
+3. `verifier`: verifies layer boundaries (Layer 1 imports only `connectome.types`), LOC (~60–150 per core module where practical, zero `reference/` edits or imports), runs `python3 -m pytest -v`, creates the 3 atomic commits in order (`feat(data): ...`, `feat(wiring): ...`, `test(wiring): ...`), and updates `PROGRESS.md` to mark Wave 1 DONE with commit hashes and test counts (in a `docs: update PROGRESS.md for Wave 1` commit or included per swarm gate).
+```
+
+#### Template for Waves 2–6
+```text
+/swarm Execute Wave <N> of IMPLEMENTATION_PLAN.md and PROGRESS.md.
+
+First read IMPLEMENTATION_PLAN.md, PROGRESS.md, .agents/skills/swarm-layer/SKILL.md, .agents/skills/connectome-module/SKILL.md, and any wave-relevant skill (wiring-nulls for Wave 2/5, hpc-sweep for Wave 3/4/6).
+
+Enforce strict disjoint file ownership matching the Wave <N> row in PROGRESS.md, respect dependency order inside the wave (e.g., sim -> experiments in Wave 2; aggregate & appendix -> results in Wave 4), use workspace="share" for parallel writers and land all work before killing workers, pass `python3 -m pytest -v` and layer/LOC/reference checks, create the planned atomic git commits in order, and update PROGRESS.md with the completed Wave <N> commit hashes and pytest results before finishing.
+```
