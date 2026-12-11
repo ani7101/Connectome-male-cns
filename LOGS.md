@@ -150,3 +150,94 @@ tests/test_wiring.py::test_logging_and_diagnostics_keys PASSED           [100%]
 ============================== 35 passed in 0.69s ==============================
 ```
 
+---
+
+## Wave 1 Review Hardening
+
+**Date:** 2026-12-11
+**Master commit range:** `fbca797`..`076e744` (3 hardening commits on `master`, base `f281013`)
+**Updated Wave 1 file sizes:** `src/connectome/types.py` (`236 LOC`), `tests/test_types.py` (`525 LOC`), `src/connectome/data.py` (`350 LOC`), `tests/test_data.py` (`364 LOC`), `src/connectome/wiring.py` (`370 LOC`), `tests/test_wiring.py` (`533 LOC`)
+
+### Chronological Commit Log (on `master`)
+1. **`fbca797`** — `fix(types): eliminate stored zeros and declare pyarrow dependency` (cherry-picked from `2782618`)
+   - **Fix 1 (Stored zeros in `FrozenCSRMatrix`)**: Added `super().eliminate_zeros()` after `super().sum_duplicates()` in `FrozenCSRMatrix.__init__` (`src/connectome/types.py`) so explicit zero entries and cancelling duplicate entries cannot linger in `W.data`/`W.nnz`.
+   - **Fix 2 (`pyarrow` dependency)**: Declared `"pyarrow"` in `pyproject.toml` `dependencies` for Parquet/Feather table loading in `load_connectome`.
+   - Added `test_frozen_csr_eliminates_explicit_zeros_and_cancelling_duplicates` in `tests/test_types.py` (15 tests total).
+2. **`44ae27d`** — `fix(data): match thrTyped full strings and preserve meta types in npz` (cherry-picked from `4595243`)
+   - **Fix 3 (`thrTyped` whole-string matching)**: Added `_match_thr_typed` in `src/connectome/data.py` for `"thrTyped"` selectors in `load_mask` (exact string match or anchored `^(?:...)$` fullmatch so `"T4.*"` matches `"T4a"` and excludes `"LT41"`/`"aDT4"`, while keeping `select_population` on `re.search`).
+   - **Fix 4 (Type-preserving NPZ metadata round-trip)**: Replaced `_json_safe` with `_encode_meta` / `_decode_meta` in `save_npz` / `load_npz` (`allow_pickle=False`) using tagged JSON descriptors (`_META_TAG = "__meta_type__"`), base64 for `bytes`, and reserved `__meta_arr_*` / `__meta_csr_*` entries to round-trip `dict`/`FrozenDict` (including non-str keys), `tuple`, `frozenset`, `np.ndarray` (preserving exact dtype & shape), `csr_matrix`/`FrozenCSRMatrix`, `bytes`, `np.generic`, and JSON scalars, raising `TypeError` on unsupported values (such as `np.void` or non-string object arrays).
+   - Added `test_load_mask_thr_typed_matches_whole_cell_type` and `test_save_and_load_npz_preserves_metadata_types` in `tests/test_data.py` (11 tests total).
+3. **`076e744`** — `fix(wiring): handle NaN coords, exchangeable Rung 5 radius, chunked swaps, and control diagnostics` (cherry-picked from `8991136`)
+   - **Fix 5 (Missing/NaN soma coordinates in Rung 5)**: Updated `_resolve_spatial` and `_bucket_swap_step` in `src/connectome/wiring.py` to compute `valid_dist = np.isfinite(dists)`, derive `radius=None` solely over `dists[valid_dist]` (logging a `WARNING`, setting `radius=0.0`, and keeping all edges fixed if no edge has finite endpoints), keep non-finite edges fixed (`native_ok = valid_dist & (dists <= r_lim)`), and reject non-finite coordinates/distances in `in_r`.
+   - **Fix 6 (Graph-independent radius for exchangeable Rung 5 draws)**: Updated `make_exchangeable_draws` to raise `ValueError` when `mode == "rung5_spatial_swap"` and `radius` is omitted/`None`, avoiding data-dependent radius derivation that breaks exchangeability (while retaining `rewire(..., radius=None)` for single exploratory runs).
+   - **Fix 7 (Nonzero degrees, ordered fallback & mismatch surfacing in `make_matched_random_mask`)**: Computed neuron degrees from nonzero entries (`coo.data != 0`), implemented ordered fallback—(a) nearest `degree_bin` in same region, (b) exact/nearest `degree_bin` across other regions, (c) global remaining—added `strict: bool = False` and `return_info: bool = False` (`exact_matches`, `region_mismatches`, `degree_bin_mismatches`, `max_bin_distance`), and emitted `WARNING` logs on any fallback mismatch.
+   - **Fix 8 (Bounded swap proposal memory & nonzero degrees in `wiring_diagnostics`)**: Generated bucket choices in `_bucket_swap_step` in bounded `_SWAP_CHUNK_SIZE = 65536` chunks rather than allocating an `n_attempts`-length array at once, and computed `max_in_degree_diff` / `max_out_degree_diff` in `wiring_diagnostics` from nonzero entries (`nzo`/`nzr`).
+   - **Fix 9 (Empty-graph turnover)**: Returned `edge_turnover_fraction = 0.0` in `wiring_diagnostics` when both `eo` and `er` are empty.
+   - Updated `test_exchangeable_draws_determinism_and_non_degeneracy` and added `test_rung5_spatial_swap_partial_and_all_nonfinite_coords`, `test_matched_random_mask_nearest_bin_strict_and_info`, `test_explicit_zero_degree_handling_and_chunked_swaps`, and `test_empty_wiring_diagnostics_zero_turnover` in `tests/test_wiring.py` (16 tests total).
+
+### MaleCNS Live Verification (Reported by `@wave1-fix-verifier` on `076e744`)
+- **Dataset (`reference/connectome-exploration/site/public/data`, `min_synapses=5`)**: `N=165122`, `nnz=6206071`, `coords_shape=(165122, 3)`, `nan_coords=25098`.
+- **`oa_targets.json` mask**: `selected=15059`, `LT41_or_aDT4_selected=False`, `T4a_selected=True`.
+- **Rung 5 spatial swap (`rewire(conn, "rung5_spatial_swap", seed=1, n_swaps=1000)`)**: succeeded cleanly despite `25098` NaN coords with `radius=34358.386953`, `swaps_attempted=1000`, `swaps_accepted=528`; `wiring_diagnostics(conn, r5)` verified `max_in_degree_diff=0`, `max_out_degree_diff=0`, `max_in_strength_diff=0.0`, `max_out_strength_diff=0.0`, `region_pair_counts_preserved=True`, `self_loops_preserved=True`, `sign_multiset_preserved=True`, `edge_turnover_fraction=0.0001701559650220119`.
+- **`/tmp` NPZ metadata round-trip (`save_npz` / `load_npz` on MaleCNS `N=165122, nnz=6206071`)**: preserved `np.ndarray` (`float32`), `bytes`, `frozenset`, and `FrozenCSRMatrix` (`float32`) metadata.
+
+### Verification (`python3 -m pytest -v`)
+Command run on `master` (`076e744`):
+```text
+$ python3 -m pytest -v
+============================= test session starts ==============================
+platform darwin -- Python 3.12.7, pytest-8.3.5, pluggy-1.6.0 -- /Users/anirudhraghav/.pyenv/versions/3.12.7/bin/python3
+cachedir: .pytest_cache
+rootdir: /Users/anirudhraghav/Desktop/Personal-projects/connectome
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.12.1, hydra-core-1.3.8, langsmith-0.14.12
+collecting ... 
+collected 42 items
+
+tests/test_data.py::test_load_connectome_formats_and_filtering[.csv] PASSED [  2%]
+tests/test_data.py::test_load_connectome_formats_and_filtering[.parquet] PASSED [  4%]
+tests/test_data.py::test_load_connectome_formats_and_filtering[.feather] PASSED [  7%]
+tests/test_data.py::test_load_connectome_col_map_and_optional_omitted PASSED [  9%]
+tests/test_data.py::test_load_connectome_errors PASSED                   [ 11%]
+tests/test_data.py::test_load_binary_connectome PASSED                   [ 14%]
+tests/test_data.py::test_save_and_load_npz_roundtrip PASSED              [ 16%]
+tests/test_data.py::test_select_population_and_load_mask PASSED          [ 19%]
+tests/test_data.py::test_make_synthetic_connectome_structure_and_determinism PASSED [ 21%]
+tests/test_data.py::test_load_mask_thr_typed_matches_whole_cell_type PASSED [ 23%]
+tests/test_data.py::test_save_and_load_npz_preserves_metadata_types PASSED [ 26%]
+tests/test_types.py::test_connectome_defaults_and_immutability PASSED    [ 28%]
+tests/test_types.py::test_connectome_meta_default_is_independent PASSED  [ 30%]
+tests/test_types.py::test_sim_result_defaults_and_immutability PASSED    [ 33%]
+tests/test_types.py::test_paired_sim_result_instantiation_and_immutability PASSED [ 35%]
+tests/test_types.py::test_constructor_alias_mutations_do_not_leak PASSED [ 38%]
+tests/test_types.py::test_direct_payload_writes_and_setflags_raise PASSED [ 40%]
+tests/test_types.py::test_frozen_csr_blocks_structural_edits_and_allows_reads PASSED [ 42%]
+tests/test_types.py::test_noncanonical_csr_is_canonicalized_before_freezing PASSED [ 45%]
+tests/test_types.py::test_frozen_csr_eliminates_explicit_zeros_and_cancelling_duplicates PASSED [ 47%]
+tests/test_types.py::test_object_dtype_and_metadata_freezing PASSED      [ 50%]
+tests/test_types.py::test_pickle_roundtrip_preserves_frozen_csr_and_readonly_arrays PASSED [ 52%]
+tests/test_types.py::test_array_headers_are_isolated[False] PASSED       [ 54%]
+tests/test_types.py::test_array_headers_are_isolated[True] PASSED        [ 57%]
+tests/test_types.py::test_metadata_rejects_numpy_record_views[i4] PASSED [ 59%]
+tests/test_types.py::test_metadata_rejects_numpy_record_views[object] PASSED [ 61%]
+tests/test_wiring.py::test_layer1_boundary_and_no_reference_imports PASSED [ 64%]
+tests/test_wiring.py::test_standard_mode_and_immutability PASSED         [ 66%]
+tests/test_wiring.py::test_unknown_mode_raises PASSED                    [ 69%]
+tests/test_wiring.py::test_rung1_full_shuffle_occupies_empty_slots_and_keeps_self_loops PASSED [ 71%]
+tests/test_wiring.py::test_rung2_sign_shuffle_preserves_per_sign_multisets_and_slots PASSED [ 73%]
+tests/test_wiring.py::test_rung3_degree_strength_swap_preserves_unequal_weight_margins PASSED [ 76%]
+tests/test_wiring.py::test_rung4_region_swap_preserves_region_pairs_and_rung3 PASSED [ 78%]
+tests/test_wiring.py::test_rung5_spatial_swap_requires_coords_and_enforces_radius PASSED [ 80%]
+tests/test_wiring.py::test_exchangeable_draws_determinism_and_non_degeneracy PASSED [ 83%]
+tests/test_wiring.py::test_apply_lesion_modes_and_whole_wiring_first_order PASSED [ 85%]
+tests/test_wiring.py::test_make_matched_random_mask_stratification_and_fallback PASSED [ 88%]
+tests/test_wiring.py::test_logging_and_diagnostics_keys PASSED           [ 90%]
+tests/test_wiring.py::test_rung5_spatial_swap_partial_and_all_nonfinite_coords PASSED [ 92%]
+tests/test_wiring.py::test_matched_random_mask_nearest_bin_strict_and_info PASSED [ 95%]
+tests/test_wiring.py::test_explicit_zero_degree_handling_and_chunked_swaps PASSED [ 97%]
+tests/test_wiring.py::test_empty_wiring_diagnostics_zero_turnover PASSED [100%]
+
+============================== 42 passed in 0.82s ==============================
+```
+
