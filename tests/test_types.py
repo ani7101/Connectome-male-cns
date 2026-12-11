@@ -7,8 +7,9 @@ from dataclasses import FrozenInstanceError
 import numpy as np
 import pytest
 import scipy.sparse
+from scipy.sparse.linalg import svds
 
-from connectome.types import Connectome, PairedSimResult, SimResult
+from connectome.types import Connectome, FrozenCSRMatrix, FrozenDict, PairedSimResult, SimResult
 
 
 def _make_sim_result(rate: float, meta: dict[str, object] | None = None) -> SimResult:
@@ -39,6 +40,15 @@ def _make_connectome() -> Connectome:
     )
 
 
+def _assert_irreversibly_readonly(arr: np.ndarray) -> None:
+    assert not arr.flags.writeable
+    with pytest.raises(ValueError):
+        arr.setflags(write=True)
+    if isinstance(arr.base, np.ndarray):
+        with pytest.raises(ValueError):
+            arr.base.setflags(write=True)
+
+
 def test_connectome_defaults_and_immutability() -> None:
     w = scipy.sparse.csr_matrix(np.array([[0.0, 1.0], [-1.0, 0.0]], dtype=np.float32))
     conn = Connectome(
@@ -52,7 +62,8 @@ def test_connectome_defaults_and_immutability() -> None:
     assert conn.sides is None
     assert conn.coords is None
     assert conn.meta == {}
-    assert isinstance(conn.meta, dict)
+    assert isinstance(conn.meta, FrozenDict)
+    assert isinstance(conn.W, FrozenCSRMatrix)
     assert conn.W.shape == (2, 2)
 
     with pytest.raises(FrozenInstanceError):
@@ -82,7 +93,8 @@ def test_connectome_meta_default_is_independent() -> None:
 def test_sim_result_defaults_and_immutability() -> None:
     res = _make_sim_result(5.0)
     assert res.meta == {}
-    assert isinstance(res.meta, dict)
+    assert isinstance(res.meta, FrozenDict)
+    assert isinstance(res.counts, FrozenCSRMatrix)
     assert res.dt_ms == 0.5
     assert res.bin_ms == 50.0
     assert res.duration_ms == 1000.0
@@ -95,11 +107,10 @@ def test_sim_result_defaults_and_immutability() -> None:
 def test_paired_sim_result_instantiation_and_immutability() -> None:
     stim = _make_sim_result(10.0)
     blank = _make_sim_result(2.0)
-    delta = stim.rates_hz - blank.rates_hz
     paired = PairedSimResult(
         stimulus=stim,
         blank=blank,
-        delta_rates_hz=delta,
+        delta_rates_hz=stim.rates_hz - blank.rates_hz,
         experiment="vinegar",
         seed=42,
     )
@@ -120,7 +131,9 @@ def test_constructor_alias_mutations_do_not_leak() -> None:
     cell_types = np.array(["LPLC2", "KCg-d"])
     sides = np.array(["L", "R"])
     coords = np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]], dtype=np.float32)
-    meta = {"source": "alias-test", "nested": {"count": 2}}
+    tags = ["control"]
+    nested_xs = [1, 2]
+    meta = {"tags": tags, "nested": {"xs": nested_xs}}
 
     conn = Connectome(
         W=w,
@@ -140,8 +153,9 @@ def test_constructor_alias_mutations_do_not_leak() -> None:
     cell_types[0] = "NONE"
     sides[0] = "M"
     coords[0, 0] = -99.0
-    meta["source"] = "mutated"
-    meta["nested"]["count"] = 999
+    tags.append("leaked")
+    nested_xs.append(999)
+    meta["nested"]["xs"] = [0]
 
     assert conn.W.data[0] == pytest.approx(1.0)
     assert conn.neuron_ids[0] == 101
@@ -150,84 +164,47 @@ def test_constructor_alias_mutations_do_not_leak() -> None:
     assert conn.cell_types[0] == "LPLC2"
     assert conn.sides is not None and conn.sides[0] == "L"
     assert conn.coords is not None and conn.coords[0, 0] == pytest.approx(1.0)
-    assert conn.meta["source"] == "alias-test"
-    assert conn.meta["nested"]["count"] == 2
-
-    counts = scipy.sparse.csr_matrix(np.array([[1, 0], [0, 2]], dtype=np.uint8))
-    stim_rates = np.array([10.0, 11.0], dtype=np.float32)
-    sim_meta = {"tag": "orig"}
-    stim = SimResult(
-        counts=counts,
-        rates_hz=stim_rates,
-        dt_ms=0.5,
-        bin_ms=50.0,
-        duration_ms=1000.0,
-        onset_ms=250.0,
-        meta=sim_meta,
-    )
-    blank = _make_sim_result(2.0)
-    delta = np.array([8.0, 8.0], dtype=np.float32)
-    paired = PairedSimResult(
-        stimulus=stim,
-        blank=blank,
-        delta_rates_hz=delta,
-        experiment="vinegar",
-        seed=42,
-    )
-
-    counts.data[0] = 77
-    stim_rates[0] = 999.0
-    sim_meta["tag"] = "mutated"
-    delta[0] = -999.0
-
-    assert paired.stimulus.counts.data[0] == 1
-    assert paired.stimulus.rates_hz[0] == pytest.approx(10.0)
-    assert paired.stimulus.meta["tag"] == "orig"
-    assert paired.delta_rates_hz[0] == pytest.approx(8.0)
+    assert conn.meta["tags"] == ("control",)
+    assert conn.meta["nested"]["xs"] == (1, 2)
 
 
-def test_direct_payload_writes_raise() -> None:
+def test_direct_payload_writes_and_setflags_raise() -> None:
     conn = _make_connectome()
+
+    for arr in (
+        conn.W.data,
+        conn.W.indices,
+        conn.W.indptr,
+        conn.neuron_ids,
+        conn.signs,
+        conn.regions,
+        conn.cell_types,
+    ):
+        _assert_irreversibly_readonly(arr)
+    assert conn.sides is not None and conn.coords is not None
+    _assert_irreversibly_readonly(conn.sides)
+    _assert_irreversibly_readonly(conn.coords)
 
     with pytest.raises(ValueError):
         conn.W.data[0] = 5.0
     with pytest.raises(ValueError):
-        conn.W.indices[0] = 0
-    with pytest.raises(ValueError):
-        conn.W.indptr[0] = 1
-    with pytest.raises(ValueError):
-        conn.neuron_ids[0] = 999
-    with pytest.raises(ValueError):
         conn.signs[0] = 0
-    with pytest.raises(ValueError):
-        conn.regions[0] = "ZZ"
-    with pytest.raises(ValueError):
-        conn.cell_types[0] = "ZZ"
-    assert conn.sides is not None
-    with pytest.raises(ValueError):
-        conn.sides[0] = "M"
-    assert conn.coords is not None
     with pytest.raises(ValueError):
         conn.coords[0, 0] = 99.0
 
-    with pytest.raises(TypeError):
-        conn.meta["k"] = "v"
-    with pytest.raises(TypeError):
-        del conn.meta["source"]
-    with pytest.raises(TypeError):
-        conn.meta.clear()
-    with pytest.raises(TypeError):
-        conn.meta.pop("source")
-    with pytest.raises(TypeError):
-        conn.meta.popitem()
-    with pytest.raises(TypeError):
-        conn.meta.setdefault("k", "v")
-    with pytest.raises(TypeError):
-        conn.meta.update({"k": "v"})
-    with pytest.raises(TypeError):
-        conn.meta |= {"k": "v"}
-    with pytest.raises(TypeError):
-        conn.meta["nested"]["count"] = 5
+    for op in (
+        lambda: conn.meta.__setitem__("k", "v"),
+        lambda: conn.meta.__delitem__("source"),
+        lambda: conn.meta.clear(),
+        lambda: conn.meta.pop("source"),
+        lambda: conn.meta.popitem(),
+        lambda: conn.meta.setdefault("k", "v"),
+        lambda: conn.meta.update({"k": "v"}),
+        lambda: conn.meta.__ior__({"k": "v"}),
+        lambda: conn.meta["nested"].__setitem__("count", 5),
+    ):
+        with pytest.raises(TypeError):
+            op()
 
     stim = _make_sim_result(10.0, meta={"k": 1})
     blank = _make_sim_result(2.0)
@@ -239,28 +216,168 @@ def test_direct_payload_writes_raise() -> None:
         seed=42,
     )
 
-    with pytest.raises(ValueError):
-        paired.stimulus.counts.data[0] = 9
-    with pytest.raises(ValueError):
-        paired.stimulus.rates_hz[0] = 99.0
+    _assert_irreversibly_readonly(stim.rates_hz)
+    _assert_irreversibly_readonly(stim.counts.data)
+    _assert_irreversibly_readonly(paired.delta_rates_hz)
     with pytest.raises(TypeError):
         paired.stimulus.meta["k"] = 2
-    with pytest.raises(ValueError):
-        paired.delta_rates_hz[0] = 99.0
 
 
-def test_pickle_json_matmul_and_csr_copy_work() -> None:
+def test_frozen_csr_blocks_structural_edits_and_allows_reads() -> None:
     conn = _make_connectome()
-    assert json.loads(json.dumps(conn.meta)) == {"source": "synthetic", "nested": {"count": 2}}
+    sim = _make_sim_result(4.0)
+    w = conn.W
+
+    with pytest.raises(TypeError):
+        conn.W.resize((1, 1))
+    with pytest.raises(TypeError):
+        sim.counts.resize((1, 1))
+    with pytest.raises(TypeError):
+        conn.W[0, 0] = 3.0
+    with pytest.raises(TypeError):
+        conn.W.eliminate_zeros()
+    with pytest.raises(TypeError):
+        conn.W.prune()
+    with pytest.raises(TypeError):
+        conn.W.setdiag(1.0)
+    with pytest.raises(TypeError):
+        conn.W.data = np.array([9.0, 9.0], dtype=np.float32)
+    with pytest.raises(TypeError):
+        conn.W.extra = 123
+    with pytest.raises(TypeError):
+        del conn.W.data
+    with pytest.raises(TypeError):
+        w += w
+    with pytest.raises(TypeError):
+        w -= w
+    with pytest.raises(TypeError):
+        w *= 2.0
+    with pytest.raises(TypeError):
+        w /= 2.0
+
+    w.sum_duplicates()
+    w.sort_indices()
+    object.__setattr__(w, "_has_canonical_format", False)
+    with pytest.raises(TypeError):
+        w.sum_duplicates()
+    object.__setattr__(w, "_has_canonical_format", True)
+    object.__setattr__(w, "_has_sorted_indices", False)
+    with pytest.raises(TypeError):
+        w.sort_indices()
+    object.__setattr__(w, "_has_sorted_indices", True)
+
+    w_copy = conn.W.copy()
+    assert type(w_copy) is scipy.sparse.csr_matrix
+    assert w_copy.has_canonical_format
+    assert w_copy.has_sorted_indices
+    w_copy.data[0] = 42.0
+    w_copy.resize((1, 1))
+    assert conn.W.shape == (2, 2)
+    assert conn.W.data[0] == pytest.approx(1.0)
+
+    w_f64 = conn.W.astype(np.float64)
+    assert type(w_f64) is scipy.sparse.csr_matrix
+    assert w_f64.dtype == np.float64
 
     x = np.array([2.0, 3.0], dtype=np.float32)
     assert np.allclose(conn.W @ x, np.array([3.0, -2.0], dtype=np.float32))
+    assert np.allclose(conn.W.T @ x, np.array([-3.0, 2.0], dtype=np.float32))
+    assert conn.W.tocoo().nnz == 2
+    assert (conn.W + conn.W).nnz == 2
 
-    w_copy = conn.W.copy()
-    w_copy.data[0] = 42.0
-    assert conn.W.data[0] == pytest.approx(1.0)
+    w3 = FrozenCSRMatrix(
+        np.array([[0.0, 2.0, 0.0], [-1.0, 0.0, 0.5], [0.2, -0.3, 1.0]], dtype=np.float32)
+    )
+    _, s, _ = svds(w3.astype(np.float64), k=1)
+    assert s.shape == (1,) and s[0] > 0.0
 
-    stim = _make_sim_result(10.0, meta={"a": 1})
+
+def test_noncanonical_csr_is_canonicalized_before_freezing() -> None:
+    data = np.array([1.0, 2.0, -1.0], dtype=np.float32)
+    indices = np.array([1, 1, 0], dtype=np.int32)
+    indptr = np.array([0, 2, 3], dtype=np.int32)
+    w_dup = scipy.sparse.csr_matrix((data, indices, indptr), shape=(2, 2))
+    assert not w_dup.has_canonical_format
+
+    conn = Connectome(
+        W=w_dup,
+        neuron_ids=np.array([1, 2], dtype=np.int64),
+        signs=np.array([1, -1], dtype=np.int8),
+        regions=np.array(["OL", "MB"]),
+        cell_types=np.array(["LPLC2", "KCg-d"]),
+    )
+
+    assert not w_dup.has_canonical_format
+    assert w_dup.nnz == 3
+    assert conn.W.has_canonical_format
+    assert conn.W.has_sorted_indices
+    assert conn.W.nnz == 2
+    assert conn.W[0, 1] == pytest.approx(3.0)
+    assert conn.W.count_nonzero() == 2
+
+
+def test_object_dtype_and_metadata_freezing() -> None:
+    conn = Connectome(
+        W=scipy.sparse.csr_matrix((2, 2), dtype=np.float32),
+        neuron_ids=np.array([1, 2], dtype=np.int64),
+        signs=np.array([1, -1], dtype=np.int8),
+        regions=np.array(["OL", "MB"], dtype=object),
+        cell_types=np.array(["LPLC2", "KCg-d"], dtype=object),
+        meta={
+            "tags": ["control"],
+            "nested": {"xs": [1, 2]},
+            "labels": {"a", "b"},
+            "vec": np.array([1.0, 2.0], dtype=np.float32),
+            "sub_w": scipy.sparse.csr_matrix([[1.0]], dtype=np.float32),
+        },
+    )
+
+    assert conn.regions.dtype.kind == "U"
+    _assert_irreversibly_readonly(conn.regions)
+    assert conn.meta["tags"] == ("control",)
+    assert conn.meta["nested"]["xs"] == (1, 2)
+    assert conn.meta["labels"] == frozenset({"a", "b"})
+    _assert_irreversibly_readonly(conn.meta["vec"])
+    assert isinstance(conn.meta["sub_w"], FrozenCSRMatrix)
+
+    with pytest.raises(AttributeError):
+        conn.meta["tags"].append("mut")
+    with pytest.raises(TypeError):
+        conn.meta["nested"]["xs"] = (3,)
+    with pytest.raises(AttributeError):
+        conn.meta["labels"].add("c")
+    with pytest.raises(TypeError):
+        conn.meta["sub_w"].resize((1, 1))
+
+    json_conn = Connectome(
+        W=scipy.sparse.csr_matrix((1, 1), dtype=np.float32),
+        neuron_ids=np.array([1], dtype=np.int64),
+        signs=np.array([1], dtype=np.int8),
+        regions=np.array(["MB"]),
+        cell_types=np.array(["KCg-d"]),
+        meta={"tags": ["control"], "nested": {"xs": [1, 2]}},
+    )
+    assert json.loads(json.dumps(json_conn.meta)) == {
+        "tags": ["control"],
+        "nested": {"xs": [1, 2]},
+    }
+
+    with pytest.raises(TypeError):
+        Connectome(
+            W=scipy.sparse.csr_matrix((1, 1), dtype=np.float32),
+            neuron_ids=np.array([1], dtype=np.int64),
+            signs=np.array([1], dtype=np.int8),
+            regions=np.array(["mixed", 1], dtype=object),
+            cell_types=np.array(["KCg-d"]),
+        )
+    for bad_meta in ({"buf": bytearray(b"x")}, {"obj": object()}):
+        with pytest.raises(TypeError):
+            _make_sim_result(1.0, meta=bad_meta)
+
+
+def test_pickle_roundtrip_preserves_frozen_csr_and_readonly_arrays() -> None:
+    conn = _make_connectome()
+    stim = _make_sim_result(10.0, meta={"arr": np.array([1.0, 2.0], dtype=np.float32)})
     blank = _make_sim_result(2.0)
     paired = PairedSimResult(
         stimulus=stim,
@@ -270,19 +387,33 @@ def test_pickle_json_matmul_and_csr_copy_work() -> None:
         seed=7,
     )
 
+    fw_rt = pickle.loads(pickle.dumps(conn.W))
+    assert type(fw_rt) is FrozenCSRMatrix
+    _assert_irreversibly_readonly(fw_rt.data)
+    with pytest.raises(TypeError):
+        fw_rt.resize((1, 1))
+
     conn_rt = pickle.loads(pickle.dumps(conn))
     paired_rt = pickle.loads(pickle.dumps(paired))
 
+    assert type(conn_rt.W) is FrozenCSRMatrix
+    assert type(paired_rt.stimulus.counts) is FrozenCSRMatrix
     assert np.array_equal(conn_rt.W.toarray(), conn.W.toarray())
-    assert np.array_equal(conn_rt.neuron_ids, conn.neuron_ids)
     assert conn_rt.meta == conn.meta
-    assert isinstance(conn_rt.meta, dict)
     assert np.allclose(paired_rt.delta_rates_hz, paired.delta_rates_hz)
-    assert paired_rt.stimulus.meta == paired.stimulus.meta
 
-    with pytest.raises(ValueError):
-        conn_rt.W.data[0] = 0.0
+    _assert_irreversibly_readonly(conn_rt.W.data)
+    _assert_irreversibly_readonly(conn_rt.signs)
+    assert conn_rt.coords is not None
+    _assert_irreversibly_readonly(conn_rt.coords)
+    _assert_irreversibly_readonly(paired_rt.stimulus.rates_hz)
+    _assert_irreversibly_readonly(paired_rt.stimulus.counts.data)
+    _assert_irreversibly_readonly(paired_rt.stimulus.meta["arr"])
+    _assert_irreversibly_readonly(paired_rt.delta_rates_hz)
+
+    with pytest.raises(TypeError):
+        conn_rt.W.resize((1, 1))
+    with pytest.raises(TypeError):
+        paired_rt.stimulus.counts.resize((1, 1))
     with pytest.raises(TypeError):
         conn_rt.meta["k"] = "v"
-    with pytest.raises(ValueError):
-        paired_rt.delta_rates_hz[0] = 0.0
