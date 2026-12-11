@@ -50,15 +50,22 @@ class SimConfig:
                 raise ValueError(f"SimConfig.{name} must be >= 0, got {getattr(self, name)}")
         if not (0.0 <= self.onset_ms < self.duration_ms):
             raise ValueError(f"Require 0 <= onset_ms < duration_ms, got {self.onset_ms}, {self.duration_ms}")
-        n_steps = int(np.ceil(self.duration_ms / self.dt_ms - 1e-12))
-        onset_step = int(np.ceil(self.onset_ms / self.dt_ms - 1e-12))
-        if onset_step >= n_steps:
+        n_steps, _t_grid, stim_steps = _step_grid(self.dt_ms, self.duration_ms, self.onset_ms)
+        if stim_steps == 0:
             raise ValueError(
-                f"Time grid has no sampled stimulus step: onset_step={onset_step} >= n_steps={n_steps} "
+                f"Time grid has no sampled stimulus step: stim_steps={stim_steps}, n_steps={n_steps} "
                 f"(dt_ms={self.dt_ms}, onset_ms={self.onset_ms}, duration_ms={self.duration_ms})"
             )
         if self.v_thresh <= self.v_rest:
             raise ValueError(f"Require v_thresh > v_rest, got {self.v_thresh} <= {self.v_rest}")
+
+
+def _step_grid(dt_ms: float, duration_ms: float, onset_ms: float) -> tuple[int, np.ndarray, int]:
+    """Return `(n_steps, t_grid, stim_steps)` using the `t_ms >= onset_ms` boundary predicate."""
+    n_steps = int(np.ceil(duration_ms / dt_ms - 1e-12))
+    t_grid = np.arange(n_steps, dtype=np.float64) * dt_ms
+    stim_steps = int(np.count_nonzero(t_grid >= onset_ms))
+    return n_steps, t_grid, stim_steps
 
 
 def _eval_drive(fn: DriveFn, t_ms: float, conn: Connectome, n: int, name: str) -> np.ndarray:
@@ -90,11 +97,10 @@ def simulate(
     n = int(len(conn.neuron_ids))
     if conn.W.shape != (n, n) or len(conn.signs) != n:
         raise ValueError(f"Inconsistent connectome shapes: W={conn.W.shape}, N={n}, signs={len(conn.signs)}")
-    n_steps = int(np.ceil(cfg.duration_ms / cfg.dt_ms - 1e-12))
+    n_steps, t_grid, stim_steps = _step_grid(cfg.dt_ms, cfg.duration_ms, cfg.onset_ms)
     n_bins = max(1, int(np.ceil(cfg.duration_ms / cfg.bin_ms - 1e-12)))
-    onset_step = int(np.ceil(cfg.onset_ms / cfg.dt_ms - 1e-12))
-    assert 0 <= onset_step < n_steps
-    stim_dur_s = (n_steps - onset_step) * cfg.dt_ms / 1000.0
+    assert stim_steps > 0
+    stim_dur_s = stim_steps * cfg.dt_ms / 1000.0
     base_meta: dict[str, Any] = {"seed": int(seed), "n_neurons": n, "n_steps": n_steps, "n_bins": n_bins, "config": asdict(cfg)}
     if n == 0:
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
@@ -117,7 +123,7 @@ def simulate(
     cur_bin, total_spikes = 0, 0
 
     for k in range(n_steps):
-        t_ms = k * cfg.dt_ms
+        t_ms = float(t_grid[k])
         if (b := min(n_bins - 1, int((t_ms + 1e-9) // cfg.bin_ms))) != cur_bin:
             _flush_bin(cur_bin, bin_accum, rows, cols, vals)
             bin_accum.fill(0)
@@ -141,7 +147,7 @@ def simulate(
                 ref = np.where(fired, ref_steps, ref)
             total_spikes += int(fired.sum())
             bin_accum += fired
-            if k >= onset_step:
+            if t_ms >= cfg.onset_ms:
                 stim_spikes += fired
         if cfg.adapt_inc != 0.0:
             adapt = a_adapt * adapt + cfg.adapt_inc * spk

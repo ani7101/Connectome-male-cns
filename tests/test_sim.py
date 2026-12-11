@@ -235,6 +235,43 @@ def test_time_grid_onset_step_validation() -> None:
     assert np.array_equal(res.rates_hz, np.array([0.0], dtype=np.float32))
 
 
+def test_onset_boundary_consistency_with_float_dt() -> None:
+    with pytest.raises(ValueError, match="no sampled stimulus step"):
+        SimConfig(dt_ms=0.3, duration_ms=1.0, onset_ms=0.9)
+
+    conn = Connectome(
+        W=scipy.sparse.csr_matrix((1, 1), dtype=np.float32),
+        neuron_ids=np.array([1], dtype=np.int64),
+        signs=np.array([1], dtype=np.int8),
+        regions=np.array(["AL"], dtype=str),
+        cell_types=np.array(["PN"], dtype=str),
+    )
+    cfg = SimConfig(dt_ms=0.3, duration_ms=1.3, onset_ms=0.9, bin_ms=0.3, noise_std=0.0, bg_rate_hz=0.0)
+
+    # k=3 has t_ms=0.8999999999999999 < 0.9: pre-onset drive must not count into stim_spikes
+    pre_drive = lambda t_ms, _c: np.array([600.0 if t_ms < cfg.onset_ms else 0.0], dtype=np.float64)
+    res_pre = simulate(conn, drive_fn=pre_drive, cfg=cfg, seed=0)
+    assert res_pre.meta["n_steps"] == 5
+    assert res_pre.meta["total_spikes"] > 0
+    assert res_pre.meta["stim_spikes"] == 0
+    assert np.array_equal(res_pre.rates_hz, np.array([0.0], dtype=np.float32))
+
+    # Only k=4 (t_ms=1.2 >= 0.9) activates under t_ms >= onset_ms, with stim_dur_s = 1 * dt_ms / 1000
+    seen_t: list[float] = []
+
+    def post_drive(t_ms: float, _c: Connectome) -> np.ndarray:
+        seen_t.append(t_ms)
+        return np.array([0.0 if t_ms < cfg.onset_ms else 600.0], dtype=np.float64)
+
+    res_post = simulate(conn, drive_fn=post_drive, cfg=cfg, seed=0)
+    post_times = [t for t in seen_t if t >= cfg.onset_ms]
+    assert len(post_times) == 1
+    assert post_times[0] == pytest.approx(1.2)
+    assert res_post.meta["total_spikes"] == 1
+    assert res_post.meta["stim_spikes"] == 1
+    assert res_post.rates_hz[0] == pytest.approx(1000.0 / cfg.dt_ms)
+
+
 def test_rush_hour_check_global_and_per_region() -> None:
     conn = _make_sim_connectome(6, seed=4)
     n = len(conn.neuron_ids)
