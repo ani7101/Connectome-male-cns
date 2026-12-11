@@ -151,6 +151,8 @@ def graph_spectrum(W: Connectome | scipy.sparse.spmatrix | np.ndarray, k: int = 
                                "converged": True}
         return {**out, "er_spectral_radius": 0.0} if conn_obj is not None else out
     k_eff = min(k, n)
+    if scipy.sparse.issparse(mat) and n > MAX_DENSE_N and k_eff >= n - 1:
+        raise ValueError(f"Sparse eigensolver requires k <= {n - 2} for n={n}, got {k}")
     if not scipy.sparse.issparse(mat) or (n <= MAX_DENSE_N and n <= max(64, k + 2)):
         arr = mat.toarray().astype(np.float64) if scipy.sparse.issparse(mat) else np.asarray(mat, dtype=np.float64)
         eigs = np.linalg.eigvals(arr)

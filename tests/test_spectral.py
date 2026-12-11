@@ -308,3 +308,10 @@ def test_logging_outputs(caplog: pytest.LogCaptureFixture) -> None:
     assert "erdos_renyi_baseline" in messages
     assert "graph_spectrum" in messages
     assert "activation_spectrum" in messages
+
+
+@pytest.mark.parametrize("offset", [-1, 0, 1])
+def test_large_sparse_spectrum_rejects_unsupported_k(offset):
+    n = spectral_mod.MAX_DENSE_N + 1
+    with pytest.raises(ValueError, match="Sparse eigensolver requires"):
+        graph_spectrum(scipy.sparse.eye(n), k=n + offset)
