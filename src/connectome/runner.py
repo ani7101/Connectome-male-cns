@@ -25,7 +25,7 @@ from connectome.wiring import REWIRING_MODES, apply_lesion, rewire, wiring_finge
 logger = logging.getLogger(__name__)
 DEFAULT_RUNGS: tuple[str, ...] = (
     "standard", "rung1_full_shuffle", "rung2_sign_shuffle",
-    "rung3_degree_strength_swap", "rung4_region_swap", "rung5_spatial_swap",
+    "rung3_degree_strength_swap", "rung4_region_swap",  # Spatial draws require a prespecified radius.
 )
 DEFAULT_EXPERIMENTS: tuple[str, ...] = ("looming_threat", "vinegar", "female_fly")
 _LESION_MODES = frozenset({"outgoing", "incoming", "both"})
@@ -155,7 +155,7 @@ def _canonical_json(obj: Any) -> str:
     return json.dumps(obj, sort_keys=True, default=lambda o: o.item() if isinstance(o, np.generic) else repr(o))
 
 
-def _connectome_meta_digest(conn: Connectome) -> str:
+def connectome_meta_digest(conn: Connectome) -> str:
     h = hashlib.sha256()
     for name, arr in (("regions", conn.regions), ("cell_types", conn.cell_types), ("sides", conn.sides), ("coords", conn.coords)):
         h.update(name.encode("ascii"))
@@ -166,6 +166,24 @@ def _connectome_meta_digest(conn: Connectome) -> str:
             h.update(f"|{a.shape}|{a.dtype}|".encode("ascii"))
             h.update(a.tobytes())
     return h.hexdigest()
+
+
+def _sweep_provenance(cfg: SweepConfig, base_fp: str, meta_digest: str,
+                      specs: Mapping[str, ExperimentSpec]) -> dict[str, str]:
+    """Identify the full design across shards, independent of execution settings."""
+    design = {
+        "base": base_fp, "metadata": meta_digest, "base_seed": cfg.base_seed,
+        "rungs": cfg.rungs, "n_draws": cfg.n_draws, "n_seeds": cfg.n_seeds,
+        "experiments": [asdict(specs[name]) for name in cfg.experiments],
+        "sim": asdict(cfg.sim_cfg or DEFAULT_SIM_CFG),
+        "rewire": dict(cfg.rewire_kwargs or {}), "lesion_mode": cfg.lesion_mode,
+        "lesions": cfg.lesions,
+        "masks": {name: hashlib.sha256(cfg.lesion_masks[name].tobytes()).hexdigest()
+                  for name in cfg.lesions if name != "intact"},
+    }
+    digest = hashlib.sha256(_canonical_json(design).encode()).hexdigest()
+    logger.info("Sweep digest=%s neuron metadata=%s", digest[:12], meta_digest[:12])
+    return {"sweep_digest": digest, "connectome_meta_digest": meta_digest}
 
 
 def _job_input_digest(
@@ -211,7 +229,8 @@ def _job_spec_dict(job: SweepJob, lesion_mode: str) -> dict[str, Any]:
     return {"rung": job.rung, "draw_id": job.draw_id, "experiment": job.experiment, "lesion": job.lesion, "seed_idx": job.seed_idx, "seed": job.seed, "lesion_mode": lesion_mode}
 
 
-def _load_cached_job(job: SweepJob, base_fp: str, lesion_mode: str, job_input_digest: str) -> dict[str, Any] | None:
+def _load_cached_job(job: SweepJob, base_fp: str, lesion_mode: str, job_input_digest: str,
+                     provenance: dict[str, str]) -> dict[str, Any] | None:
     if not job.out_path.is_file():
         return None
     with np.load(job.out_path, allow_pickle=False) as data:
@@ -226,6 +245,9 @@ def _load_cached_job(job: SweepJob, base_fp: str, lesion_mode: str, job_input_di
                 f"Stale cache job input mismatch at {job.out_path}: "
                 f"cached={str(cached_digest)[:12]} != current={job_input_digest[:12]}"
             )
+        if any(key not in data.files or data[key].item() != value for key, value in provenance.items()):
+            raise ValueError(f"Stale cache job input mismatch (sweep provenance) at {job.out_path}. "
+                             "Rerun the full sweep in a fresh directory.")
         logger.debug("resume skip job_index=%d path=%s", job.job_index, job.out_path)
         return _build_record(
             job, True, cached_fp, str(data["wired_fingerprint"].item()), str(data["lesioned_fingerprint"].item()),
@@ -247,9 +269,9 @@ def _write_npz_atomic(out_path: Path, payload: dict[str, Any]) -> None:
         raise
 
 
-def _execute_job(task: tuple[Connectome, str, SweepJob, ExperimentSpec, SimConfig | None, np.ndarray | None, str, PairedSimResult | None, str, PairedSimResult | None, str]) -> dict[str, Any]:
+def _execute_job(task: tuple[Connectome, str, SweepJob, ExperimentSpec, SimConfig | None, np.ndarray | None, str, PairedSimResult | None, str, PairedSimResult | None, str, dict[str, str]]) -> dict[str, Any]:
     """Top-level picklable worker executing `rewire -> apply_lesion -> run_experiment` and atomic write."""
-    wired_conn, wired_fp, job, spec, sim_cfg, lesion_mask, lesion_mode, baseline, base_fp, precomputed, job_input_digest = task
+    wired_conn, wired_fp, job, spec, sim_cfg, lesion_mask, lesion_mode, baseline, base_fp, precomputed, job_input_digest, provenance = task
     if precomputed is not None:
         res, lesioned_fp = precomputed, wired_fp
     else:
@@ -261,6 +283,7 @@ def _execute_job(task: tuple[Connectome, str, SweepJob, ExperimentSpec, SimConfi
     rh = res.stimulus.meta.get("rush_hour", {})
     rh_passed, rh_evaluated = bool(rh.get("passed", False)), bool(rh.get("evaluated", False))
     meta = {
+        **provenance,
         "job_index": job.job_index, **_job_spec_dict(job, lesion_mode),
         "base_fingerprint": base_fp, "wired_fingerprint": wired_fp, "lesioned_fingerprint": lesioned_fp,
         "job_input_digest": job_input_digest,
@@ -268,6 +291,7 @@ def _execute_job(task: tuple[Connectome, str, SweepJob, ExperimentSpec, SimConfi
         "readout_delta_hz": float(res.stimulus.meta.get("readout_delta_hz", 0.0)),
     }
     _write_npz_atomic(job.out_path, {
+        **provenance,
         "delta_rates_hz": np.asarray(res.delta_rates_hz, dtype=np.float32),
         "stim_rates_hz": np.asarray(res.stimulus.rates_hz, dtype=np.float32),
         "blank_rates_hz": np.asarray(res.blank.rates_hz, dtype=np.float32),
@@ -296,8 +320,9 @@ def run_sweep(conn: Connectome, cfg: SweepConfig, shard_id: int = 0, num_shards:
             raise ValueError(f"lesion_masks[{lesion!r}] length {len(cfg.lesion_masks[lesion])} != N={n_neurons}")
 
     base_fp = wiring_fingerprint(conn)
-    meta_digest = _connectome_meta_digest(conn)
+    meta_digest = connectome_meta_digest(conn)
     specs = {exp: EXPERIMENTS[exp] for exp in cfg.experiments}
+    provenance = _sweep_provenance(cfg, base_fp, meta_digest, specs)
     records: list[dict[str, Any] | None] = [None] * len(jobs)
     pending: list[tuple[int, SweepJob, str]] = []
     for pos, job in enumerate(jobs):
@@ -306,7 +331,7 @@ def run_sweep(conn: Connectome, cfg: SweepConfig, shard_id: int = 0, num_shards:
             base_fp, meta_digest, cfg.sim_cfg, specs[job.experiment], cfg.lesion_mode,
             mask, job.rung, job.draw_id, job.seed, cfg.base_seed, rewire_kw,
         )
-        if not cfg.overwrite and (cached := _load_cached_job(job, base_fp, cfg.lesion_mode, digest)) is not None:
+        if not cfg.overwrite and (cached := _load_cached_job(job, base_fp, cfg.lesion_mode, digest, provenance)) is not None:
             records[pos] = cached
         else:
             pending.append((pos, job, digest))
@@ -338,7 +363,7 @@ def run_sweep(conn: Connectome, cfg: SweepConfig, shard_id: int = 0, num_shards:
                     is_std_intact = job.rung == "standard" and job.lesion == "intact"
                     base = None if is_std_intact else baselines[(job.experiment, job.seed_idx)]
                     pre = baselines[(job.experiment, job.seed_idx)] if is_std_intact else None
-                    tasks.append((wired_conn, wired_fp, job, specs[job.experiment], cfg.sim_cfg, mask, cfg.lesion_mode, base, base_fp, pre, digest))
+                    tasks.append((wired_conn, wired_fp, job, specs[job.experiment], cfg.sim_cfg, mask, cfg.lesion_mode, base, base_fp, pre, digest, provenance))
                 results = list(pool.map(_execute_job, tasks)) if pool is not None else [_execute_job(t) for t in tasks]
                 for (pos, _, _), rec in zip(batch, results):
                     records[pos] = rec

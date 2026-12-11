@@ -462,3 +462,12 @@ def test_custom_and_modified_experiment_spec_in_process_pool(tmp_path: Path, mon
     par_v = next(r for r in par_recs if r["rung"] == "rung1_full_shuffle" and r["experiment"] == "vinegar" and r["lesion"] == "intact")
     with np.load(par_v["out_path"], allow_pickle=False) as zv:
         assert not np.allclose(zv["delta_rates_hz"], orig_delta)
+
+
+def test_default_rungs_run_without_radius(tmp_path):
+    cfg = SweepConfig(out_dir=tmp_path, sim_cfg=_FAST_SIM, n_draws=1, experiments=("vinegar",))
+    assert cfg.rungs == tuple(runner_mod.REWIRING_MODES)[:-1]
+    records = run_sweep(make_synthetic_connectome(18), cfg)
+    assert len(records) == 5
+    with pytest.raises(ValueError, match="sweep provenance"):
+        run_sweep(make_synthetic_connectome(18), SweepConfig(**{**vars(cfg), "n_seeds": 2}))
