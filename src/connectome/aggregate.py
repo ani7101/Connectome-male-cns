@@ -52,16 +52,23 @@ def aggregate_trials(values: ArrayLike, n_boot: int = 2000, seed: int = 0) -> di
 def variation_across_experiments(df: pd.DataFrame, value_col: str) -> dict[str, float]:
     """Partition empirical population variance using one row per seed trial.
 
+    Only valid trials enter the partition when a guard flag is present.
     Draws are nested within experiments. Each row has equal weight, including
     in unbalanced sweeps. Components describe observed variation in residuals,
     draw means and experiment means. Draw means include finite-seed noise.
     """
+    if "valid" in df:
+        if not pd.api.types.is_bool_dtype(df["valid"]):
+            raise ValueError("Expected boolean valid flags")
+        df = df.loc[df["valid"].fillna(False)]
+        if df.empty:
+            raise ValueError("No valid trials for variance decomposition")
     draw = "draw_id" if "draw_id" in df else "draw"
     keys = ["experiment", draw]
     missing = {*keys, value_col}.difference(df.columns)
     if missing:
         raise ValueError(f"Missing columns: {sorted(missing)}")
-    for col in ("rung", "lesion", "roi"):
+    for col in ("rung", "lesion", "lesion_mode", "roi"):
         if col in df and df[col].nunique(dropna=False) > 1:
             raise ValueError(f"Select one {col} before decomposing variance")
     seed_col = "seed_idx" if "seed_idx" in df else "seed"

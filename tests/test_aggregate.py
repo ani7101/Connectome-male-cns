@@ -60,3 +60,15 @@ def test_variance_rejects_aliased_or_missing_trials():
                     df.drop(columns="experiment"), df.assign(x=np.inf)):
         with pytest.raises(ValueError):
             variation_across_experiments(invalid, "x")
+
+
+def test_variance_guard_and_lesion_direction():
+    frame = pd.DataFrame({"experiment": ["vinegar"] * 3, "draw_id": [0] * 3,
+                          "seed_idx": [0, 1, 2], "value": [1, 3, 999],
+                          "valid": [True, True, False], "lesion_mode": ["outgoing"] * 3})
+    assert variation_across_experiments(frame, "value")["total_variance"] == 1
+    with pytest.raises(ValueError, match="No valid"):
+        variation_across_experiments(frame.assign(valid=False), "value")
+    frame.loc[1, "lesion_mode"] = "incoming"
+    with pytest.raises(ValueError, match="lesion_mode"):
+        variation_across_experiments(frame, "value")
