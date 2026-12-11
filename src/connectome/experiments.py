@@ -10,8 +10,8 @@ from typing import Any
 import numpy as np
 
 from connectome.data import select_population
-from connectome.sim import SimConfig, simulate
-from connectome.types import Connectome, PairedSimResult
+from connectome.sim import SimConfig, rush_hour_check, simulate
+from connectome.types import Connectome, PairedSimResult, SimResult
 
 logger = logging.getLogger(__name__)
 DEFAULT_SIM_CFG = SimConfig(bg_rate_hz=25.0, bg_amp=4.5, noise_std=1.0, w_scale=0.15, inh_gain=1.1)
@@ -85,13 +85,58 @@ def _build_drive_fn(
     return _drive_fn
 
 
+def _run_rush_hour_guard(
+    conn: Connectome,
+    name: str,
+    stimulus: SimResult,
+    blank: SimResult,
+    baseline: SimResult | PairedSimResult | None,
+) -> dict[str, Any]:
+    """Evaluate rush_hour_check against an explicit baseline or paired blank."""
+    if isinstance(baseline, PairedSimResult):
+        stim_rh = rush_hour_check(stimulus, baseline.stimulus, conn=conn)
+        blank_rh = rush_hour_check(blank, baseline.blank, conn=conn)
+        reasons = [
+            f"{lbl}: {chk['reason']}"
+            for lbl, chk in (("stimulus", stim_rh), ("blank", blank_rh))
+            if not chk["passed"]
+        ]
+        return {
+            **stim_rh,
+            "passed": bool(stim_rh["passed"] and blank_rh["passed"]),
+            "reason": "ok" if not reasons else "; ".join(reasons),
+            "stimulus": stim_rh,
+            "blank": blank_rh,
+            "baseline_source": "paired_baseline",
+        }
+    if isinstance(baseline, SimResult):
+        return {**rush_hour_check(stimulus, baseline, conn=conn), "baseline_source": "sim_baseline"}
+
+    rh = {**rush_hour_check(stimulus, blank, conn=conn), "baseline_source": "self_blank"}
+    if (mode := conn.meta.get("mode")) not in (None, "standard"):
+        logger.info(
+            "run_experiment(%s): wiring mode=%r without explicit baseline; "
+            "rush_hour_check compared stimulus vs blank on the shuffled graph (passed=%s)",
+            name, mode, rh["passed"],
+        )
+    return rh
+
+
 def run_experiment(
-    conn: Connectome, name: str, seed: int = 0, sim_cfg: SimConfig | None = None,
-    rhythm_drive: Callable[[float, Connectome], np.ndarray] | None = None, **kwargs: Any,
+    conn: Connectome,
+    name: str,
+    seed: int = 0,
+    sim_cfg: SimConfig | None = None,
+    rhythm_drive: Callable[[float, Connectome], np.ndarray] | None = None,
+    baseline: SimResult | PairedSimResult | None = None,
+    enforce_rush_hour: bool = False,
+    **kwargs: Any,
 ) -> PairedSimResult:
     """Run paired stimulus-vs-blank simulation for a registered experiment."""
     if name not in EXPERIMENTS:
         raise ValueError(f"Unknown experiment {name!r}; registered={sorted(EXPERIMENTS)}")
+    if baseline is not None and not isinstance(baseline, (SimResult, PairedSimResult)):
+        raise TypeError(f"baseline must be SimResult, PairedSimResult, or None, got {type(baseline).__name__}")
     spec = EXPERIMENTS[name]
     require_inputs = bool(kwargs.pop("require_inputs", False))
     drive_amp = float(kwargs.pop("drive_amp", spec.drive_amp))
@@ -110,6 +155,8 @@ def run_experiment(
     mod_mask = select_population(conn, spec.mod_pattern) if spec.mod_pattern else np.zeros(n_neurons, dtype=bool)
     readout_mask = select_population(conn, spec.readout_pattern)
     n_readout = int(readout_mask.sum())
+    if n_readout == 0:
+        logger.warning("run_experiment(%s): matched 0 readout neurons for %r", name, spec.readout_pattern)
     drive_fn = _build_drive_fn(spec, input_mask, mod_mask, cfg, drive_amp, mod_amp)
     stimulus = simulate(conn, drive_fn=drive_fn, cfg=cfg, seed=seed, rhythm_drive=rhythm_drive)
     blank = simulate(conn, drive_fn=None, cfg=cfg, seed=seed, rhythm_drive=rhythm_drive)
@@ -118,32 +165,60 @@ def run_experiment(
     stim_mean = float(np.mean(stimulus.rates_hz)) if n_neurons else 0.0
     blank_mean = float(np.mean(blank.rates_hz)) if n_neurons else 0.0
     delta_mean = float(np.mean(delta)) if n_neurons else 0.0
-    readout_delta = float(np.mean(delta[readout_mask])) if n_readout else float("nan")
+    readout_delta = float(np.mean(delta[readout_mask])) if n_readout else 0.0
+    rh_outcome = _run_rush_hour_guard(conn, name, stimulus, blank, baseline)
+    stimulus = SimResult(
+        counts=stimulus.counts,
+        rates_hz=stimulus.rates_hz,
+        dt_ms=stimulus.dt_ms,
+        bin_ms=stimulus.bin_ms,
+        duration_ms=stimulus.duration_ms,
+        onset_ms=stimulus.onset_ms,
+        meta={
+            **dict(stimulus.meta),
+            "readout_pattern": spec.readout_pattern,
+            "n_readout": n_readout,
+            "readout_delta_hz": readout_delta,
+            "rush_hour": rh_outcome,
+        },
+    )
+    if enforce_rush_hour and not rh_outcome["passed"]:
+        raise RuntimeError(f"rush_hour_check failed: {rh_outcome['reason']}")
     logger.info(
         "run_experiment: experiment=%s seed=%d n_input=%d n_readout=%d "
-        "stim_mean_hz=%.3f blank_mean_hz=%.3f delta_mean_hz=%.3f readout_delta_hz=%.3f",
-        name, int(seed), n_input, n_readout, stim_mean, blank_mean, delta_mean, readout_delta,
+        "stim_mean_hz=%.3f blank_mean_hz=%.3f delta_mean_hz=%.3f readout_delta_hz=%.3f rush_hour=%s",
+        name, int(seed), n_input, n_readout, stim_mean, blank_mean, delta_mean, readout_delta, rh_outcome["passed"],
     )
     return PairedSimResult(stimulus=stimulus, blank=blank, delta_rates_hz=delta, experiment=name, seed=int(seed))
 
 
 def _score_paired_result(res: PairedSimResult, conn: Connectome | None, readout_pattern: str | None) -> float:
-    """Compute evoked mean delta firing rate (Hz) on readout or responsive neurons."""
+    """Compute evoked mean delta firing rate (Hz) on the registered or explicit readout population."""
     delta = np.asarray(res.delta_rates_hz, dtype=np.float64)
-    if delta.size == 0 or not np.all(np.isfinite(delta)):
-        return 0.0 if delta.size == 0 else float("nan")
     if conn is not None:
         if len(conn.cell_types) != delta.size:
             raise ValueError(f"Connectome length {len(conn.cell_types)} != delta_rates_hz length {delta.size}")
         pat = readout_pattern if readout_pattern is not None else (EXPERIMENTS[res.experiment].readout_pattern if res.experiment in EXPERIMENTS else None)
-        if pat is not None:
-            mask = select_population(conn, pat)
-            if mask.any():
-                return float(np.mean(delta[mask]))
-            logger.warning("check_calibration_gate(%s): 0 neurons matched readout pattern %r", res.experiment, pat)
-            return 0.0
-    pos = delta[delta > 0.0]
-    return float(np.mean(pos)) if pos.size else float(np.max(delta))
+        if pat is None:
+            raise ValueError(f"No readout_pattern provided and experiment {res.experiment!r} is not registered")
+        if delta.size == 0 or not np.all(np.isfinite(delta)):
+            return 0.0 if delta.size == 0 else float("nan")
+        mask = select_population(conn, pat)
+        if mask.any():
+            return float(np.mean(delta[mask]))
+        logger.warning("check_calibration_gate(%s): 0 neurons matched readout pattern %r", res.experiment, pat)
+        return 0.0
+
+    if readout_pattern is not None:
+        raise ValueError("readout_pattern requires conn")
+    meta = res.stimulus.meta
+    if "readout_delta_hz" not in meta:
+        raise ValueError("Cannot evaluate calibration gate without conn or recorded readout_delta_hz")
+    if delta.size == 0 or not np.all(np.isfinite(delta)):
+        return 0.0 if delta.size == 0 else float("nan")
+    if meta.get("n_readout") == 0:
+        return 0.0
+    return float(meta["readout_delta_hz"])
 
 
 def check_calibration_gate(

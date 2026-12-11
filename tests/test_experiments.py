@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import scipy.sparse
 
 from connectome.data import make_synthetic_connectome, select_population
 from connectome.experiments import (
@@ -19,7 +20,8 @@ from connectome.experiments import (
     run_experiment,
 )
 from connectome.sim import SimConfig, rush_hour_check, simulate
-from connectome.types import PairedSimResult
+from connectome.types import Connectome, PairedSimResult
+from connectome.wiring import rewire
 
 
 def test_layer2b_boundary_and_no_reference_imports() -> None:
@@ -36,9 +38,9 @@ def test_layer2b_boundary_and_no_reference_imports() -> None:
 
     connectome_imports = sorted(m for m in imported_modules if m.startswith("connectome"))
     assert connectome_imports == ["connectome.data", "connectome.sim", "connectome.types"]
-    assert imported_names["connectome.types"] == {"Connectome", "PairedSimResult"}
+    assert imported_names["connectome.types"] == {"Connectome", "PairedSimResult", "SimResult"}
     assert imported_names["connectome.data"] == {"select_population"}
-    assert imported_names["connectome.sim"] == {"SimConfig", "simulate"}
+    assert imported_names["connectome.sim"] == {"SimConfig", "rush_hour_check", "simulate"}
     assert not any("reference" in m for m in imported_modules)
 
 
@@ -156,7 +158,74 @@ def test_calibration_gate_failure_modes() -> None:
     zero_gate = check_calibration_gate(zero_res, min_delta_hz=1.0, conn=conn)
     assert zero_gate["passed"] is False
     assert zero_gate["min_observed_delta_hz"] == pytest.approx(0.0)
-    assert check_calibration_gate(zero_res, min_delta_hz=1.0)["passed"] is False
+    with pytest.raises(ValueError, match="readout_delta_hz"):
+        check_calibration_gate(zero_res, min_delta_hz=1.0)
+    with pytest.raises(ValueError, match="requires conn"):
+        check_calibration_gate(res, min_delta_hz=1.0, readout_pattern=r"^KCg(?:-|$)")
+
+
+def test_disconnected_circuit_fails_calibration_gate_with_and_without_conn() -> None:
+    base_18 = make_synthetic_connectome(18, seed=0)
+    disconnected = Connectome(
+        W=scipy.sparse.csr_matrix((18, 18), dtype=np.float32),
+        neuron_ids=base_18.neuron_ids,
+        signs=base_18.signs,
+        regions=base_18.regions,
+        cell_types=base_18.cell_types,
+        sides=base_18.sides,
+        coords=base_18.coords,
+        meta=dict(base_18.meta),
+    )
+    res = run_experiment(disconnected, "vinegar", seed=0)
+    assert res.stimulus.meta["readout_pattern"] == EXPERIMENTS["vinegar"].readout_pattern
+    assert res.stimulus.meta["n_readout"] > 0
+    assert res.stimulus.meta["readout_delta_hz"] == pytest.approx(0.0)
+    # Direct stimulation still excites ORN_vinegar, so global positive delta > 0 would fool an unguarded score
+    assert float(res.delta_rates_hz[res.delta_rates_hz > 0.0].mean()) > 1.0
+
+    for gate in (
+        check_calibration_gate(res, min_delta_hz=1.0, conn=disconnected),
+        check_calibration_gate(res, min_delta_hz=1.0),
+    ):
+        assert gate["passed"] is False
+        assert gate["min_observed_delta_hz"] == pytest.approx(0.0)
+
+
+def test_run_experiment_rush_hour_guard_and_enforcement(caplog: pytest.LogCaptureFixture) -> None:
+    conn = make_synthetic_connectome(150, seed=0)
+    intact_res = run_experiment(conn, "vinegar", seed=0)
+    assert intact_res.stimulus.meta["rush_hour"]["passed"] is True
+    assert intact_res.stimulus.meta["rush_hour"]["baseline_source"] == "self_blank"
+
+    shuf = rewire(conn, "rung1_full_shuffle", seed=0)
+    with caplog.at_level(logging.INFO, logger="connectome.experiments"):
+        shuf_res = run_experiment(shuf, "vinegar", seed=0)
+    rh = shuf_res.stimulus.meta["rush_hour"]
+    assert isinstance(rh["passed"], bool)
+    assert np.isfinite(rh["rate_ratio"])
+    assert isinstance(dict(rh["region_ratios"]), dict)
+    assert rh["baseline_source"] == "self_blank"
+    assert "compared stimulus vs blank on the shuffled graph" in "\n".join(r.getMessage() for r in caplog.records)
+
+    shuf_vs_paired = run_experiment(shuf, "vinegar", seed=0, baseline=intact_res)
+    rh_paired = shuf_vs_paired.stimulus.meta["rush_hour"]
+    expected_stim_rh = rush_hour_check(shuf_vs_paired.stimulus, intact_res.stimulus, conn=shuf)
+    assert rh_paired["baseline_source"] == "paired_baseline"
+    assert rh_paired["rate_ratio"] == pytest.approx(expected_stim_rh["rate_ratio"])
+    assert dict(rh_paired["region_ratios"]) == pytest.approx(expected_stim_rh["region_ratios"])
+    assert "stimulus" in rh_paired and "blank" in rh_paired
+
+    shuf_vs_sim = run_experiment(shuf, "vinegar", seed=0, baseline=intact_res.stimulus)
+    assert shuf_vs_sim.stimulus.meta["rush_hour"]["baseline_source"] == "sim_baseline"
+    assert shuf_vs_sim.stimulus.meta["rush_hour"]["rate_ratio"] == pytest.approx(expected_stim_rh["rate_ratio"])
+
+    silent_cfg = SimConfig(duration_ms=100.0, onset_ms=20.0, bg_rate_hz=0.0, noise_std=0.0, v_thresh=100.0)
+    with pytest.raises(RuntimeError, match="rush_hour_check failed"):
+        run_experiment(shuf, "vinegar", seed=0, sim_cfg=silent_cfg, enforce_rush_hour=True)
+
+    runaway_cfg = SimConfig(duration_ms=100.0, onset_ms=20.0, bg_rate_hz=500.0, bg_amp=25.0, w_scale=5.0, inh_gain=0.0)
+    with pytest.raises(RuntimeError, match="rush_hour_check failed"):
+        run_experiment(shuf, "vinegar", seed=0, sim_cfg=runaway_cfg, baseline=intact_res, enforce_rush_hour=True)
 
 
 def test_zero_input_warning_require_inputs_and_logging(caplog: pytest.LogCaptureFixture) -> None:
