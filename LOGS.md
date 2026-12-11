@@ -900,3 +900,15 @@ Branch `feat/wave4-analysis` starts at Wave 3 revision `37345d4`. Baseline `pyth
 - `python3 -m pytest -v` — 102 passed in 6.72s.
 - Layer imports and git status checked. New module lengths were 85, 116 and 120 lines respectively. No reference edits.
 - Temporary-directory smoke through run_sweep and summarize_results used make_synthetic_connectome(150), vinegar, seed 0, one standard job and 100 Rung 1 draws, one seed each. SimConfig overrides were duration_ms=150, onset_ms=50, bg_rate_hz=25, bg_amp=4.5, noise_std=1, w_scale=0.15, inh_gain=1.1. All 101 jobs passed the guard. Mean evoked γ KC / whole-brain Hz were 0.236000 / 1.340667 for Rung 1 and 0.800000 / 2.066667 for standard. This exercised the reduction only.
+
+## Layer 3 and Layer 4 integration review
+
+On `feat/wave4-analysis` following `4d3dd89`, all seven findings received regression coverage.
+
+- `8a9a592` hashes the full sweep design separately from the per-job identity and saves the neuron metadata digest. Shard index, worker count and output location are execution details. Default runs include standard and Rungs 1–4. Explicit Rung 5 still requires a prespecified radius.
+- `e072545` rejects k above N−2 for sparse graphs exceeding the dense limit. Tests cover N−1, N and N+1.
+- `981456a` filters failed or missing validity flags before partitioning variance and requires a single lesion direction. An all-failed selection raises.
+- `093513d` filters deviations around each cell’s prestimulus mean for fluorescence scoring. Constant 5 and 7 Hz cells produce zero evoked delta.
+- `7fe167c` validates sweep and neuron metadata digests in reductions. Two shards with identical designs combine successfully. A smaller overwrite leaving an obsolete seed, shifted cell types and legacy jobs missing provenance each raise. Regenerate older sweeps in a fresh directory.
+
+`python3 -m pytest -v` reported `110 passed in 6.33s` (eight added cases). `git diff --check` produced no output. Local mainline is `master`. Layer 3 tip `37345d4` is an ancestor of Layer 4, allowing sequential fast-forward merges.
