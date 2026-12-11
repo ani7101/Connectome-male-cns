@@ -293,6 +293,16 @@ def test_load_mask_thr_typed_matches_whole_cell_type(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="Invalid regex"):
         load_mask(p_bad, conn)
 
+    p_ci = tmp_path / "thr_ci.json"
+    p_ci.write_text(json.dumps({"thrTyped": ["(?i)dnp01"]}))
+    assert cell_types[load_mask(p_ci, conn)].tolist() == ["DNp01"]
+
+    for bad_val in (False, 0, {}, None):
+        p_malformed = tmp_path / f"thr_malformed_{type(bad_val).__name__}.json"
+        p_malformed.write_text(json.dumps({"thrTyped": bad_val}))
+        with pytest.raises(ValueError, match="Expected list or string"):
+            load_mask(p_malformed, conn)
+
 
 def test_save_and_load_npz_preserves_metadata_types(tmp_path: Path) -> None:
     base = make_synthetic_connectome(n_neurons=12, seed=3)
@@ -326,6 +336,7 @@ def test_save_and_load_npz_preserves_metadata_types(tmp_path: Path) -> None:
             "np_f32": np.float32(1.25),
             "np_i64": np.int64(-9),
             "np_bool": np.bool_(True),
+            "np_bytes": np.bytes_(b"abc"),
             "scalars": {"s": "ok", "i": 5, "f": 2.5, "b": False, "n": None},
         },
     )
@@ -339,8 +350,8 @@ def test_save_and_load_npz_preserves_metadata_types(tmp_path: Path) -> None:
     np.testing.assert_array_equal(m["num_arr"], num_arr)
     assert isinstance(m["str_arr"], np.ndarray) and m["str_arr"].dtype == np.dtype("<U5") and m["str_arr"].shape == (2,)
     np.testing.assert_array_equal(m["str_arr"], str_arr)
-    assert isinstance(m["raw_bytes"], bytes) and m["raw_bytes"] == b"\x00\x01hello\xff"
-    assert isinstance(m["empty_bytes"], bytes) and m["empty_bytes"] == b""
+    assert isinstance(m["raw_bytes"], bytes) and type(m["raw_bytes"]) is bytes and m["raw_bytes"] == b"\x00\x01hello\xff"
+    assert isinstance(m["empty_bytes"], bytes) and type(m["empty_bytes"]) is bytes and m["empty_bytes"] == b""
     assert isinstance(m["fset"], frozenset) and m["fset"] == frozenset({"alpha", 7, ("nested", b"ok")})
     assert isinstance(m["tup"], tuple) and m["tup"][:2] == (1, "two")
     assert isinstance(m["tup"][2], np.ndarray) and m["tup"][2].dtype == np.uint8
@@ -356,9 +367,61 @@ def test_save_and_load_npz_preserves_metadata_types(tmp_path: Path) -> None:
     assert isinstance(m["np_f32"], np.float32) and m["np_f32"] == np.float32(1.25)
     assert isinstance(m["np_i64"], np.int64) and m["np_i64"] == np.int64(-9)
     assert isinstance(m["np_bool"], np.bool_) and m["np_bool"] == np.bool_(True)
+    assert type(m["np_bytes"]) is np.bytes_ and m["np_bytes"] == np.bytes_(b"abc")
     assert dict(m["scalars"]) == {"s": "ok", "i": 5, "f": 2.5, "b": False, "n": None}
 
     with pytest.raises(TypeError, match="Unsupported"):
         _encode_meta({"bad": object()}, {})
     with pytest.raises(TypeError, match="Unsupported"):
         _encode_meta({"bad": np.void(b"x")}, {})
+
+
+def test_npz_meta_format_versioning(tmp_path: Path) -> None:
+    base = make_synthetic_connectome(n_neurons=8, seed=11)
+    legacy_meta = {"__meta_type__": "experiment", "nested": {"k": [1, 2]}}
+
+    # Unversioned v1 cache (no meta_format_version key) loads meta_json as plain JSON
+    v1_path = tmp_path / "legacy_v1.npz"
+    np.savez_compressed(
+        v1_path,
+        W_data=base.W.data,
+        W_indices=base.W.indices,
+        W_indptr=base.W.indptr,
+        W_shape=np.array(base.W.shape, dtype=np.int64),
+        neuron_ids=base.neuron_ids,
+        signs=base.signs,
+        regions=base.regions,
+        cell_types=base.cell_types,
+        has_sides=np.array(False),
+        has_coords=np.array(False),
+        meta_json=np.array(json.dumps(legacy_meta)),
+    )
+    loaded_v1 = load_npz(v1_path)
+    assert loaded_v1.meta["__meta_type__"] == "experiment"
+    assert loaded_v1.meta["nested"]["k"] == (1, 2)
+
+    # Versioned v2 cache stores meta_format_version=2 and preserves __meta_type__ key
+    v2_conn = Connectome(
+        W=base.W,
+        neuron_ids=base.neuron_ids,
+        signs=base.signs,
+        regions=base.regions,
+        cell_types=base.cell_types,
+        meta=legacy_meta,
+    )
+    v2_path = tmp_path / "versioned_v2.npz"
+    save_npz(v2_conn, v2_path)
+    with np.load(v2_path, allow_pickle=False) as z:
+        assert int(z["meta_format_version"].item()) == 2
+    loaded_v2 = load_npz(v2_path)
+    assert loaded_v2.meta["__meta_type__"] == "experiment"
+    assert loaded_v2.meta["nested"]["k"] == (1, 2)
+
+    # Unsupported version raises ValueError
+    v99_path = tmp_path / "future_v99.npz"
+    with np.load(v2_path, allow_pickle=False) as z:
+        payload = {k: z[k] for k in z.files}
+    payload["meta_format_version"] = np.array(99, dtype=np.int32)
+    np.savez_compressed(v99_path, **payload)
+    with pytest.raises(ValueError, match="Unsupported meta_format_version"):
+        load_npz(v99_path)

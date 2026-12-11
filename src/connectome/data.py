@@ -163,12 +163,12 @@ def _encode_meta(meta: dict[Any, Any], payload: dict[str, Any]) -> Any:
                 _META_TAG: "csr", "data": f"{base}_data", "indices": f"{base}_indices",
                 "indptr": f"{base}_indptr", "shape": [int(val.shape[0]), int(val.shape[1])],
             }
-        if isinstance(val, bytes):
-            return {_META_TAG: "bytes", "data": base64.b64encode(val).decode("ascii")}
         if isinstance(val, np.void):
             raise TypeError("Unsupported metadata value of type np.void")
         if isinstance(val, np.generic):
             return {_META_TAG: "np_scalar", "key": _add_arr(np.asarray(val))}
+        if isinstance(val, bytes):
+            return {_META_TAG: "bytes", "data": base64.b64encode(val).decode("ascii")}
         if isinstance(val, (str, int, float, bool, type(None))):
             return val
         raise TypeError(f"Unsupported metadata value of type {type(val).__name__}")
@@ -213,6 +213,7 @@ def save_npz(conn: Connectome, path: str | Path) -> Path:
         "W_data": conn.W.data, "W_indices": conn.W.indices, "W_indptr": conn.W.indptr, "W_shape": np.array(conn.W.shape, dtype=np.int64),
         "neuron_ids": conn.neuron_ids, "signs": conn.signs, "regions": conn.regions, "cell_types": conn.cell_types,
         "has_sides": np.array(conn.sides is not None), "has_coords": np.array(conn.coords is not None),
+        "meta_format_version": np.array(2, dtype=np.int32),
         **({"sides": conn.sides} if conn.sides is not None else {}), **({"coords": conn.coords} if conn.coords is not None else {}),
     }
     payload["meta_json"] = np.array(json.dumps(_encode_meta(dict(conn.meta), payload)))
@@ -237,7 +238,14 @@ def load_npz(path: str | Path) -> Connectome:
         raise FileNotFoundError(f"Missing cache file: {in_path}")
     with np.load(in_path, allow_pickle=False) as z:
         W = sp.csr_matrix((z["W_data"], z["W_indices"], z["W_indptr"]), shape=tuple(int(x) for x in z["W_shape"]))
-        meta = _decode_meta(json.loads(str(z["meta_json"].item())), z)
+        version = int(z["meta_format_version"].item()) if "meta_format_version" in z.files else 1
+        raw_meta = json.loads(str(z["meta_json"].item()))
+        if version == 1:
+            meta = raw_meta
+        elif version == 2:
+            meta = _decode_meta(raw_meta, z)
+        else:
+            raise ValueError(f"Unsupported meta_format_version: {version}")
         n_meta = sum(1 for k in z.files if k.startswith("__meta_"))
         conn = Connectome(W=W, neuron_ids=z["neuron_ids"], signs=z["signs"], regions=z["regions"], cell_types=z["cell_types"], sides=z["sides"] if bool(z["has_sides"]) else None, coords=z["coords"] if bool(z["has_coords"]) else None, meta=meta)
     logger.info("load_npz(%s): N=%d, nnz=%d, meta_entries=%d", in_path.name, len(conn.neuron_ids), conn.W.nnz, n_meta)
@@ -258,10 +266,10 @@ def select_population(conn: Connectome, pattern: str) -> np.ndarray:
 def _match_thr_typed(conn: Connectome, patterns: Any) -> np.ndarray:
     """Match thrTyped selectors against whole cell-type strings (exact or anchored regex)."""
     n = len(conn.cell_types)
-    if not patterns:
-        return np.zeros(n, dtype=bool)
     if not isinstance(patterns, (list, tuple)):
         raise ValueError(f"Expected list or string for thrTyped, got {type(patterns).__name__}")
+    if not patterns:
+        return np.zeros(n, dtype=bool)
     exact: set[str] = set()
     compiled: list[re.Pattern[str]] = []
     for pat in patterns:
@@ -269,7 +277,7 @@ def _match_thr_typed(conn: Connectome, patterns: Any) -> np.ndarray:
             raise ValueError(f"Expected string selector in thrTyped, got {type(pat).__name__}")
         if _REGEX_META.search(pat):
             try:
-                compiled.append(re.compile(f"^(?:{pat})$"))
+                compiled.append(re.compile(pat))
             except re.error as exc:
                 raise ValueError(f"Invalid regex pattern {pat!r}: {exc}") from exc
         else:
@@ -309,7 +317,7 @@ def load_mask(path: str | Path, conn: Connectome) -> np.ndarray:
         rules = (
             (("bodyIds", "neuron_ids"), lambda v: np.isin(conn.neuron_ids, np.asarray(v, dtype=np.int64))),
             (("cell_types", "types"), lambda v: np.logical_or.reduce([select_population(conn, str(p)) for p in as_list(v)]) if as_list(v) else np.zeros(n, dtype=bool)),
-            (("thrTyped",), lambda v: _match_thr_typed(conn, [] if v is None else as_list(v))),
+            (("thrTyped",), lambda v: _match_thr_typed(conn, as_list(v))),
             (("regions", "superclasses"), lambda v: np.isin(conn.regions, np.asarray(as_list(v), dtype=str))),
         )
         matched = False
