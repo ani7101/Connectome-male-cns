@@ -28,9 +28,12 @@ def _freeze_array(arr: np.ndarray) -> np.ndarray:
             arr = arr.astype(np.str_)
         else:
             raise TypeError("Unsupported object-dtype numpy.ndarray")
-    arr_c = np.ascontiguousarray(arr)
-    ro = np.frombuffer(arr_c.tobytes(), dtype=arr_c.dtype)
-    return ro if ro.shape == arr.shape else ro.reshape(arr.shape)
+    return np.ndarray(arr.shape, dtype=arr.dtype, buffer=arr.tobytes(order="C"))
+
+
+def _array_header(arr: np.ndarray) -> np.ndarray:
+    """Share only the immutable bytes of a normalized snapshot."""
+    return np.ndarray(arr.shape, dtype=arr.dtype, buffer=arr.base)
 
 
 def _block_if_frozen(method_name: str) -> Any:
@@ -52,13 +55,21 @@ class FrozenCSRMatrix(scipy.sparse.csr_matrix):
         self, arg1: Any, shape: tuple[int, int] | None = None,
         dtype: Any = None, copy: bool = False, *, maxprint: int | None = None,
     ) -> None:
-        super().__init__(arg1, shape=shape, dtype=dtype, copy=True, maxprint=maxprint)
+        super().__init__(arg1, shape=shape, dtype=dtype, copy=True)
+        if maxprint is not None:
+            self.maxprint = maxprint
         super().sum_duplicates()
         super().sort_indices()
         self.data = _freeze_array(self.data)
         self.indices = _freeze_array(self.indices)
         self.indptr = _freeze_array(self.indptr)
         object.__setattr__(self, "_frozen", True)
+
+    def __getattribute__(self, name: str) -> Any:
+        value = super().__getattribute__(name)
+        if name in ("data", "indices", "indptr") and getattr(self, "_frozen", False):
+            return _array_header(value)
+        return value
 
     def __setattr__(self, name: str, value: Any) -> None:
         if getattr(self, "_frozen", False):
@@ -87,6 +98,13 @@ class FrozenCSRMatrix(scipy.sparse.csr_matrix):
         elif not self.has_sorted_indices:
             raise TypeError(f"{type(self).__name__} is immutable")
 
+    def check_format(self, full_check: bool = True) -> None:
+        # SciPy may replace index buffers even during validation.
+        if getattr(self, "_frozen", False):
+            self.copy().check_format(full_check=full_check)
+        else:
+            super().check_format(full_check=full_check)
+
     def copy(self) -> scipy.sparse.csr_matrix:
         out = scipy.sparse.csr_matrix(
             (self.data.copy(), self.indices.copy(), self.indptr.copy()),
@@ -106,18 +124,20 @@ class FrozenCSRMatrix(scipy.sparse.csr_matrix):
         return (type(self), ((self.data, self.indices, self.indptr), self.shape))
 
 
-def _freeze_meta_value(val: Any) -> Any:
+def _freeze_meta_value(val: Any, array_fn=_freeze_array) -> Any:
     """Recursively freeze metadata values into immutable equivalents."""
     if isinstance(val, dict):
-        return FrozenDict({_freeze_meta_value(k): _freeze_meta_value(v) for k, v in val.items()})
+        return FrozenDict({_freeze_meta_value(k, array_fn): _freeze_meta_value(v, array_fn) for k, v in val.items()})
     if isinstance(val, (list, tuple)):
-        return tuple(_freeze_meta_value(item) for item in val)
+        return tuple(_freeze_meta_value(item, array_fn) for item in val)
     if isinstance(val, (set, frozenset)):
-        return frozenset(_freeze_meta_value(item) for item in val)
+        return frozenset(_freeze_meta_value(item, array_fn) for item in val)
     if isinstance(val, np.ndarray):
-        return _freeze_array(val)
+        return array_fn(val)
     if isinstance(val, scipy.sparse.csr_matrix):
         return val if isinstance(val, FrozenCSRMatrix) else FrozenCSRMatrix(val)
+    if isinstance(val, np.void):
+        raise TypeError("Unsupported metadata value of type np.void")
     if isinstance(val, (str, int, float, bool, bytes, type(None), np.generic)):
         return val
     raise TypeError(f"Unsupported metadata value of type {type(val).__name__}")
@@ -137,6 +157,14 @@ class _FrozenContract:
     _opt_array_fields: ClassVar[tuple[str, ...]] = ()
     _has_meta: ClassVar[bool] = False
 
+    def __getattribute__(self, name: str) -> Any:
+        value = super().__getattribute__(name)
+        if isinstance(value, np.ndarray):
+            return _array_header(value)
+        if name == "meta":
+            return _freeze_meta_value(value, _array_header)
+        return value
+
     def __post_init__(self) -> None:
         self._freeze_fields()
 
@@ -146,16 +174,16 @@ class _FrozenContract:
 
     def _freeze_fields(self) -> None:
         for attr in self._csr_fields:
-            val = getattr(self, attr)
+            val = vars(self)[attr]
             if not isinstance(val, FrozenCSRMatrix) or not isinstance(val.data.base, bytes):
                 object.__setattr__(self, attr, FrozenCSRMatrix(val))
         for attr in self._array_fields:
-            object.__setattr__(self, attr, _freeze_array(getattr(self, attr)))
+            object.__setattr__(self, attr, _freeze_array(vars(self)[attr]))
         for attr in self._opt_array_fields:
-            if (val := getattr(self, attr)) is not None:
+            if (val := vars(self)[attr]) is not None:
                 object.__setattr__(self, attr, _freeze_array(val))
         if self._has_meta:
-            object.__setattr__(self, "meta", _freeze_meta(self.meta))
+            object.__setattr__(self, "meta", _freeze_meta(vars(self)["meta"]))
 
 
 @dataclass(frozen=True)

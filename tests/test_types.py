@@ -255,6 +255,7 @@ def test_frozen_csr_blocks_structural_edits_and_allows_reads() -> None:
     with pytest.raises(TypeError):
         w /= 2.0
 
+    w.check_format(full_check=True)
     w.sum_duplicates()
     w.sort_indices()
     object.__setattr__(w, "_has_canonical_format", False)
@@ -417,3 +418,31 @@ def test_pickle_roundtrip_preserves_frozen_csr_and_readonly_arrays() -> None:
         paired_rt.stimulus.counts.resize((1, 1))
     with pytest.raises(TypeError):
         conn_rt.meta["k"] = "v"
+
+
+@pytest.mark.parametrize("roundtrip", [False, True])
+def test_array_headers_are_isolated(roundtrip: bool) -> None:
+    res = _make_sim_result(3.0, meta={"nested": [np.arange(2)]})
+    if roundtrip:
+        res = pickle.loads(pickle.dumps(res))
+    for read in (
+        lambda: res.rates_hz,
+        lambda: res.counts.data,
+        lambda: res.counts.indices,
+        lambda: res.counts.indptr,
+        lambda: res.meta["nested"][0],
+    ):
+        expected = read().copy()
+        exposed = read()
+        exposed.shape = (1, -1)
+        exposed.dtype = np.uint8
+        assert isinstance(exposed.base, bytes)
+        assert read().dtype == expected.dtype
+        np.testing.assert_array_equal(read(), expected)
+
+
+@pytest.mark.parametrize("field_dtype", ["i4", object])
+def test_metadata_rejects_numpy_record_views(field_dtype) -> None:
+    records = np.zeros(1, dtype=[("value", field_dtype)])
+    with pytest.raises(TypeError, match="np.void"):
+        _make_sim_result(1.0, meta={"records": [records[0]]})
