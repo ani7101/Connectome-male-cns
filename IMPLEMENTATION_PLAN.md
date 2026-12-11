@@ -161,9 +161,9 @@ class PairedSimResult:
 #### [NEW] `src/connectome/wiring.py` & `tests/test_wiring.py`
 **One single, self-contained module** implementing all wiring transformations via `rewire(conn, mode, seed=0, **kwargs)`:
 1. `standard(conn)`: unmodified biological connectome.
-2. `rung1_full_shuffle(conn, rng)`: scramble all weights across all connections.
-3. `rung2_sign_shuffle(conn, rng)`: preserve E/I signs (ACh `+1`; GABA/Glu `-1`).
-4. `rung3_degree_strength_swap(conn, rng, n_swaps=None)`: equal-weight edge swap (`A->B, C->D` → `A->D, C->B` with `w(A->B) == w(C->D)`, or an explicit margin-preserving move fixing both row and column sums; no self-loops/multi-edges) preserving every neuron's in/out degrees and signed row/column strengths (verified by unit tests on unequal-weight graphs).
+2. `rung1_full_shuffle(conn, rng)`: place signed weights at uniformly sampled distinct off-diagonal positions, holding native self-loops fixed across the ladder.
+3. `rung2_sign_shuffle(conn, rng)`: repeat the position and weight shuffle within each presynaptic sign class (+1, −1, 0), preserving its signed weight multiset.
+4. `rung3_degree_strength_swap(conn, rng, n_swaps=None)`: equal-weight edge swap (`A->B, C->D` → `A->D, C->B` with `w(A->B) == w(C->D)`, into previously empty off-diagonal positions) preserving every neuron's in/out degrees and signed row/column strengths (verified by unit tests on unequal-weight graphs).
 5. `rung4_region_swap(conn, rng, n_swaps=None)`: equal-weight / margin-preserving swaps inheriting Rung 3 invariants and restricted to identical `(src_region, dst_region)` pairs.
 6. `rung5_spatial_swap(conn, rng, radius=None, n_swaps=None)`: equal-weight / margin-preserving swaps inheriting Rung 4 invariants (identical `(src_region, dst_region)` pairs + Rung 3 degree/strength invariants) in addition to physically proximate neuron pairs (`dist <= radius`), keeping the ladder strictly nested so Rung 4 vs Rung 5 isolates spatial proximity.
 7. `make_exchangeable_draws(conn, mode, n_draws, seed=0, **kwargs)`: Besag–Clifford hub sampling for exact Monte Carlo exchangeability.

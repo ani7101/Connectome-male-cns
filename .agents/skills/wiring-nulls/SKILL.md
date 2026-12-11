@@ -9,18 +9,18 @@ Use this skill when working on `src/connectome/wiring.py`, `src/connectome/sim.p
 
 ## 1. The 5-Rung Wiring Ladder (`src/connectome/wiring.py`)
 
-Each rung preserves strictly more biological structure than the previous rung; apply via `rewire(conn, mode, seed=0, **kwargs)`:
+Rungs 1–5 successively restrict the same space of directed graphs. Use distinct off-diagonal neuron pairs as eligible positions and keep any native self-loops fixed across all rungs. For each non-loop edge, the source class is the presynaptic neuron’s sign in `conn.signs` (+1, −1, or 0). Apply via `rewire(conn, mode, seed=0, **kwargs)`:
 
 | Mode | What it does | Invariants preserved |
 |---|---|---|
 | `standard` | Return unmodified biological connectome | Full graph & weights |
-| `rung1_full_shuffle` | Scramble weights across connections | Global weight multiset & edge count |
-| `rung2_sign_shuffle` | Shuffle keeping E/I signs (`+1` ACh, `-1` GABA/Glu, `0` mod/unk) | Global E/I sign balance & per-sign weight multisets |
-| `rung3_degree_strength_swap` | Equal-weight directed edge swaps `A->B, C->D -> A->D, C->B` requiring `w(A->B) == w(C->D)` (or an explicit margin-preserving move fixing both row and column sums; no self-loops or multi-edges) | Every neuron's in/out degrees and in/out signed strengths (row & column sums) |
+| `rung1_full_shuffle` | Sample eligible positions uniformly without replacement and randomly assign the native signed weights to them | Global weight multiset & edge count |
+| `rung2_sign_shuffle` | Apply the full shuffle within each presynaptic sign class, including unknown/modulatory sources | Rung 1 invariants + signed weight multiset for each source class |
+| `rung3_degree_strength_swap` | Equal-weight directed edge swaps `A->B, C->D -> A->D, C->B` requiring `w(A->B) == w(C->D)` into two previously unoccupied eligible positions | Rung 2 invariants + every neuron's in/out degrees and in/out signed strengths (row & column sums) |
 | `rung4_region_swap` | Equal-weight / margin-preserving edge swaps restricted to identical `(src_region, dst_region)` pairs | Rung 3 invariants + macro region-to-region map |
 | `rung5_spatial_swap` | Equal-weight / margin-preserving edge swaps restricted to identical `(src_region, dst_region)` pairs and physically proximate neuron pairs (`dist <= radius`) | Rung 4 invariants (Rung 3 degree/strength + macro region-to-region map) + physical proximity feasibility |
 
-> Unit tests in `tests/test_wiring.py` must verify that Rungs 3–5 preserve both row sums (in-strengths) and column sums (out-strengths) on a weighted graph with unequal weights, and that Rung 5 preserves `(src_region, dst_region)` pairs so Rung 4 vs Rung 5 isolates spatial proximity.
+> On a sparse fixture, test that Rungs 1 and 2 can occupy a previously empty eligible pair and that Rung 2 retains each source class’s signed weight multiset. Unit tests in `tests/test_wiring.py` must verify that Rungs 3–5 preserve both row sums (in-strengths) and column sums (out-strengths) on a weighted graph with unequal weights, and that Rung 5 preserves `(src_region, dst_region)` pairs so Rung 4 vs Rung 5 isolates spatial proximity.
 
 ## 2. Besag–Clifford Exchangeable Hub Sampling
 
