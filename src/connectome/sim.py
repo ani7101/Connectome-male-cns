@@ -50,6 +50,13 @@ class SimConfig:
                 raise ValueError(f"SimConfig.{name} must be >= 0, got {getattr(self, name)}")
         if not (0.0 <= self.onset_ms < self.duration_ms):
             raise ValueError(f"Require 0 <= onset_ms < duration_ms, got {self.onset_ms}, {self.duration_ms}")
+        n_steps = int(np.ceil(self.duration_ms / self.dt_ms - 1e-12))
+        onset_step = int(np.ceil(self.onset_ms / self.dt_ms - 1e-12))
+        if onset_step >= n_steps:
+            raise ValueError(
+                f"Time grid has no sampled stimulus step: onset_step={onset_step} >= n_steps={n_steps} "
+                f"(dt_ms={self.dt_ms}, onset_ms={self.onset_ms}, duration_ms={self.duration_ms})"
+            )
         if self.v_thresh <= self.v_rest:
             raise ValueError(f"Require v_thresh > v_rest, got {self.v_thresh} <= {self.v_rest}")
 
@@ -83,9 +90,10 @@ def simulate(
     n = int(len(conn.neuron_ids))
     if conn.W.shape != (n, n) or len(conn.signs) != n:
         raise ValueError(f"Inconsistent connectome shapes: W={conn.W.shape}, N={n}, signs={len(conn.signs)}")
-    n_steps = max(1, int(np.ceil(cfg.duration_ms / cfg.dt_ms - 1e-12)))
+    n_steps = int(np.ceil(cfg.duration_ms / cfg.dt_ms - 1e-12))
     n_bins = max(1, int(np.ceil(cfg.duration_ms / cfg.bin_ms - 1e-12)))
-    onset_step = min(max(0, int(np.ceil(cfg.onset_ms / cfg.dt_ms - 1e-12))), n_steps - 1)
+    onset_step = int(np.ceil(cfg.onset_ms / cfg.dt_ms - 1e-12))
+    assert 0 <= onset_step < n_steps
     stim_dur_s = (n_steps - onset_step) * cfg.dt_ms / 1000.0
     base_meta: dict[str, Any] = {"seed": int(seed), "n_neurons": n, "n_steps": n_steps, "n_bins": n_bins, "config": asdict(cfg)}
     if n == 0:

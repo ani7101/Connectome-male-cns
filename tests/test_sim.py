@@ -216,6 +216,25 @@ def test_empty_connectome_and_validation_errors() -> None:
         simulate(conn, rhythm_drive=lambda t, c: np.full(len(c.neuron_ids), np.nan), cfg=cfg)
 
 
+def test_time_grid_onset_step_validation() -> None:
+    with pytest.raises(ValueError, match="no sampled stimulus step"):
+        SimConfig(dt_ms=5.0, duration_ms=10.0, onset_ms=9.0)
+
+    conn = Connectome(
+        W=scipy.sparse.csr_matrix((1, 1), dtype=np.float32),
+        neuron_ids=np.array([1], dtype=np.int64),
+        signs=np.array([1], dtype=np.int8),
+        regions=np.array(["AL"], dtype=str),
+        cell_types=np.array(["PN"], dtype=str),
+    )
+    cfg = SimConfig(dt_ms=5.0, duration_ms=15.0, onset_ms=9.0, bin_ms=5.0, noise_std=0.0, bg_rate_hz=0.0)
+    pre_only_drive = lambda t_ms, _c: np.array([100.0 if t_ms < 9.0 else 0.0], dtype=np.float64)
+    res = simulate(conn, drive_fn=pre_only_drive, cfg=cfg, seed=0)
+    assert res.meta["total_spikes"] > 0
+    assert res.meta["stim_spikes"] == 0
+    assert np.array_equal(res.rates_hz, np.array([0.0], dtype=np.float32))
+
+
 def test_rush_hour_check_global_and_per_region() -> None:
     conn = _make_sim_connectome(6, seed=4)
     n = len(conn.neuron_ids)
