@@ -92,7 +92,11 @@ def compare_sim_vs_real(sim_kc, real_kc, *, bin_ms=50.0, onset_ms=250.0) -> dict
         dt = np.diff(ts)
         if not np.allclose(dt, dt[0]):
             raise ValueError("Calcium filtering requires uniformly sampled simulated rates")
-        sim = calcium_filter(sim, bin_ms=1000 * dt[0])
+        if not np.any(ts < 0):
+            raise ValueError("Need overlapping baseline for calcium filtering")
+        # Filtering deviations assumes a steady prehistory at each cell's baseline.
+        baseline = sim[ts < 0].mean(axis=0)
+        sim = baseline + calcium_filter(sim - baseline, bin_ms=1000 * dt[0])
     common = (tr >= ts[0]) & (tr <= ts[-1])
     t, real = tr[common], real[common]
     pre, post = (t >= -1) & (t < 0), (t >= 0) & (t < 1)

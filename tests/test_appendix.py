@@ -61,3 +61,14 @@ def test_invalid_traces(tmp_path):
     with pytest.raises(ValueError, match="overlapping"):
         compare_sim_vs_real([1, 2], [3, 4])
     assert np.isnan(compare_sim_vs_real([1] * 6, [2] * 6)["shape_r"])
+
+
+def test_constant_spontaneous_rates_have_no_calcium_response():
+    empirical = load_empirical_kc()
+    empirical.attrs["signal"] = "dff"
+    sim = np.tile([5., 7.], (len(empirical), 1))
+    result = compare_sim_vs_real(sim, empirical)
+    np.testing.assert_allclose(result["sim_trace"], 6.)
+    assert result["sim_delta"] == pytest.approx(0)
+    sim[5:] += 2
+    assert compare_sim_vs_real(sim, empirical)["sim_delta"] > 0
