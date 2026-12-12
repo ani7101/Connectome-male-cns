@@ -923,3 +923,38 @@ Started from merged `master` at `ca32c3c`. [Methods, results, reproduction and i
 - `python3 -m pytest -v` passed 121 tests in 8.54s at the first module gate. Standalone pytest initially failed to import the scripts directory in the CLI test. Switched to subprocess coverage from an external working directory. `pytest -q tests/test_pipeline.py` reported 4 passed in 3.90s. Final `python3 -m pytest -v` reported 126 passed in 10.75s. `git diff --check ca32c3c HEAD` was clean. New imports respect the layer boundary. Reviewed module lengths of 204 lines for hypothesis (including the three raster controls), 120 for RL, 152 for appendix and 157 for results.
 - `python3 scripts/run_pipeline.py --synthetic --n-draws 4 --n-seeds 2` verified 126 paired jobs and withheld wiring decisions. `python3 scripts/run_pipeline.py --synthetic --n-draws 100 --n-seeds 2 --n-jobs 3 --out-dir outputs/layer5/sweep --optimize` verified 3,006 paired jobs from run_sweep. No activity failures. All 100 wirings per rung were distinct. Known-null raw rejection counts were 5, 4, 3, 4, 8 per 100 independent networks. Native composite 2.228114 Hz. Five-rung Holm p-values 0.049505, 0.049505, 0.712871, 1, 1. The 12 independent five-trial model batches vs three flies gave W₁ 0.575375 and exact p 22/455. With all six tests in one family, smallest adjusted p 0.059406. The optimizer retained 63.2% of edges and lost the vinegar response despite higher held-out reward.
 - `python3 scripts/run_pipeline.py --data-dir reference/connectome-exploration/site/public/data --native-only --n-seeds 1 --out-dir outputs/layer5/native-check` verified three paired jobs on 165,122 neurons with 6,206,071 edges. All activity guards passed. Looming 0 Hz, vinegar 0.105603 Hz and female fly 0 Hz failed the 1 Hz criterion. Biological wiring inference and specific lesion analysis remain pending adequate intact responses.
+
+## NYU Torch CPU feasibility pilot — 2026-12-12
+
+Commit `f117de0` on feat/wave5-hypotheses adds [submission, monitoring, retry and transfer instructions](docs/torch-pilot.md) based on NYU Research Technology Services guidance. The user already has an allocation. Torch requires the exact Account column from my_slurm_accounts. No partition or GPU was requested. Noninteractive SSH authentication failed before any job was submitted. The user confirmed cluster access is user-managed. No Torch IDs, cluster timings or charges were observed. No data were sent to a remote service.
+
+### Input and local method
+
+- Verified the binary loader and NPZ round trip on 165,122 neurons, 6,206,071 edges, cutoff 5. Wiring SHA-256 `3b2110f0a6a52eb7f565211d79f62b8247a96b811596aa1001f18557d82877e8`, metadata digest `9e4bc8b151bcbb8dc048b26ccd37d9ed69e5edf8ba761db013940ca2898843e6`. Input/readout populations were 185/2 for looming, 157/1,654 for vinegar and 275/4 for female fly. The package uses the four original input files.
+- Emulated six Slurm indices locally, two concurrent workers, one CPU thread each. Used Python 3.12.7, NumPy 1.26.4, SciPy 1.17.1 and pandas 2.2.3. Reproduction from the repository root follows. Sequential execution yields the same job identities.
+
+```bash
+export SLURM_SUBMIT_DIR="$PWD" SLURM_ARRAY_TASK_COUNT=6
+export PILOT_DATA=reference/connectome-exploration/site/public/data PILOT_OUTPUT=outputs/torch-local
+export PILOT_PYTHON="$(command -v python3)"
+for i in 0 1 2 3 4 5; do
+  SLURM_JOB_ID="local-$i" SLURM_ARRAY_TASK_ID="$i" bash scripts/torch_pilot.sbatch run || break
+done
+SLURM_JOB_ID=local-summary bash scripts/torch_pilot.sbatch summarize
+```
+
+| Task | Condition | Derived seed | Readout ΔHz | Local elapsed seconds |
+|---|---|---:|---:|---:|
+| 0 | looming | 1244274757 | 0 | 33.081 |
+| 1 | looming | 1704242927 | 0 | 33.067 |
+| 2 | vinegar | 2087689599 | 0.105603 | 33.171 |
+| 3 | vinegar | 1197079879 | 0.048368 | 33.178 |
+| 4 | female fly | 602441134 | 0 | 255.860 |
+| 5 | female fly | 448448193 | 0 | 255.820 |
+
+Final two jobs used about 35 seconds of user CPU each despite longer wall time. Local reduction took 1.302 seconds. All six guards passed. Mean readouts were 0, 0.07698509111514 and 0 Hz respectively. All three missed the 1 Hz intact threshold. Use this as the local comparison for Torch. Hold larger sweeps and specific lesion interpretation until intact calibration improves.
+
+### Checks
+
+- `bash -n` passed separately on setup_torch.sh, submit_torch.sh and torch_pilot.sbatch. `python3 -m pytest -v` reported 126 passed in 11.06s.
+- `python3 scripts/package_torch.py` produced 35,751,892 bytes under outputs, SHA-256 `3d4221d77c39075b6d1bba3b6eef7f25e04527802cac97f94d805e5581f1848c`. Verified checksum and unpacked 22 members into a temporary directory. A local sbatch stub confirmed account forwarding, 0–5 array with concurrency two, and afterok dependency. Missing-archive reduction exited 1. After copying just the six archives, the extracted reducer reproduced report.json byte for byte. Linux package bootstrap, actual scheduling, account authorization, and node performance still require a user-run Torch pilot.
