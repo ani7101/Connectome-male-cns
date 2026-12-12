@@ -10,6 +10,8 @@ const step = conditions.bin_ms/1000;
 const before = conditions.onset_ms/conditions.bin_ms;
 const binTimes = Array.from({length:conditions.tasks.vinegar.blank.length+1},(_,i)=>
   (i-before)*conditions.bin_ms/1000);
+const secondsLabel=t=>(t>0?"+":t<0?"−":"")+Math.abs(t).toFixed(2)+" s";
+const pairedSplit=100*before/(binTimes.length-1)+"%";
 const imagingSource = document.querySelector("footer span").innerHTML;
 const odorDescription = document.querySelector(".scene").getAttribute("aria-label");
 function experiment(name){
@@ -33,9 +35,9 @@ function experiment(name){
   end=times.at(-1);
   $("scrub").min=Math.round(start*1e6);
   $("scrub").max=Math.round(end*1e6);
-  document.querySelector(".track").style.setProperty("--split",paired?"25%":"50%");
-  document.querySelector(".ticks span").textContent=paired?"−0.25 s":"−0.88 s";
-  document.querySelector(".ticks span:last-child").textContent=paired?"+0.75 s":"+0.88 s";
+  document.querySelector(".track").style.setProperty("--split",paired?pairedSplit:"50%");
+  document.querySelector(".ticks span").textContent=paired?secondsLabel(binTimes[0]):"−0.88 s";
+  document.querySelector(".ticks span:last-child").textContent=paired?secondsLabel(binTimes.at(-1)):"+0.88 s";
   document.querySelector(".phases span").textContent=screen?"Baseline":"Control air";
   if(paired){
     $("arms").replaceChildren();
@@ -74,13 +76,13 @@ function drawRates(blank,test){
   const x=i=>34+345*i/blank.length, y=v=>153-(v-10)*14;
   const path=values=>values.map((v,i)=>(i?"V":"M"+x(0)+" ")+y(v)+"H"+x(i+1)).join("");
   $("comparison").innerHTML=`<svg viewBox="0 0 390 180" preserveAspectRatio="none" role="img" aria-label="Mean blank and stimulus rates in Hz">
-    <rect x="${x(before)}" y="12" width="259" height="141" fill="#ffb779" opacity=".05"/>
+    <rect x="${x(before)}" y="12" width="${x(blank.length)-x(before)}" height="141" fill="#ffb779" opacity=".05"/>
     ${[10,12,14,16,18,20].map(v=>`<path d="M34 ${y(v)}h345" stroke="#334353" stroke-dasharray="3 4"/><text x="26" y="${y(v)+4}" text-anchor="end">${v}</text>`).join("")}
     <path d="M${x(before)} 10V155" stroke="#ffb779" stroke-dasharray="4 3"/>
     <path d="${path(test)}" stroke="var(--violet)" fill="none" stroke-width="2.4"/>
     <path d="${path(blank)}" stroke="var(--mint)" fill="none" stroke-width="2.2" stroke-dasharray="5 2"/>
     <path id="position" stroke="white" opacity=".8" d="M0 10V155"/>
-    <text x="34" y="175">−0.25 s</text><text x="${x(before)}" y="175" text-anchor="middle">0 s</text><text x="379" y="175" text-anchor="end">+0.75 s</text>
+    <text x="34" y="175">${secondsLabel(binTimes[0])}</text><text x="${x(before)}" y="175" text-anchor="middle">0 s</text><text x="379" y="175" text-anchor="end">${secondsLabel(binTimes.at(-1))}</text>
   </svg>`;
 }
 function showRates(active){
