@@ -82,3 +82,8 @@ def test_independent_known_null_graphs():
     for row in output.values():
         assert sum(row["rank_counts"]) == 10 and row["varying"] > 0
         assert 0 <= row["uniformity_p"] <= 1
+
+
+def test_joint_family_with_ties():
+    adjusted = h.holm_adjust({"kc": .048, "a": .01, "b": .01, "c": .6, "d": .9, "e": .8})
+    assert adjusted == pytest.approx({"a": .06, "b": .06, "kc": .192, "c": 1, "d": 1, "e": 1})

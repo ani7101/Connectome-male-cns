@@ -20,6 +20,18 @@ def _vector(values, minimum=1):
     return x
 
 
+def holm_adjust(p_values):
+    """Return step-down adjusted p-values keyed by hypothesis."""
+    p = _vector(list(p_values.values()))
+    if np.any((p < 0) | (p > 1)):
+        raise ValueError("Expected probabilities in [0, 1]")
+    adjusted, previous = {}, 0.
+    for i, name in enumerate(sorted(p_values, key=p_values.get)):
+        previous = max(previous, min(1., (len(p) - i) * p_values[name]))
+        adjusted[name] = previous
+    return adjusted
+
+
 def test_wiring_null(real_score, rung_scores, rush_hour_flags=None, *, smoke=False):
     """Upper-tail Monte Carlo tests of one score per entire wiring, Holm FWER .05.
 
@@ -50,10 +62,9 @@ def test_wiring_null(real_score, rung_scores, rush_hour_flags=None, *, smoke=Fal
             "percentile": 100 * (1 - higher / len(valid)) if valid.size else np.nan,
             "p": (1 + higher + failed) / (len(x) + 1),
         }
-    adjusted = 0.
-    for i, mode in enumerate(sorted(results, key=lambda key: results[key]["p"])):
-        row = results[mode]
-        adjusted = max(adjusted, min(1., (len(results) - i) * row["p"]))
+    corrected = holm_adjust({name: row["p"] for name, row in results.items()})
+    for mode, row in results.items():
+        adjusted = corrected[mode]
         eligible = not smoke and row["n"] - row["failed"] >= 99
         row.update(p_holm=adjusted, reject=adjusted <= .05 if eligible else None)
         logger.info("Wiring %s %s", mode, row)
@@ -117,6 +128,10 @@ def test_sim_vs_real_null(sim_vals, real_vals, n_perm=1000, seed=0):
               "partitions_tested": min(partitions, n_perm), "reject": bool(perm.pvalue <= .05)}
     logger.info("KC comparison %s", result)
     return result
+
+
+# These are public statistical APIs, including when imported by a pytest module.
+test_wiring_null.__test__ = test_sim_vs_real_null.__test__ = False
 
 
 def _raster(raster):
