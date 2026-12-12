@@ -91,3 +91,10 @@ def test_separability_marks_unresponsive_graph_invalid():
     sep = task_separability(np.vstack(Z), pd.DataFrame(rows))
     assert sep.loc[("r", 0)].valid and sep.loc[("r", 1)].valid
     assert not sep.loc[("r", 2)].valid and not sep.loc[("r", 2)].responsive
+
+
+def test_invalid_graph_cannot_raise_separability_floor():
+    meta = pd.DataFrame([dict(rung=r, draw_id=0, experiment=e, lesion="intact", valid=r=="standard")
+                         for r in ("standard", "invalid") for e in ("x", "y")])
+    sep = task_separability(np.vstack([np.eye(2), np.eye(2)*1000]), meta)
+    assert sep.loc[("standard", 0)].valid and not sep.loc[("invalid", 0)].valid

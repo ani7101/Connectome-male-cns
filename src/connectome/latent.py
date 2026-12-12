@@ -132,7 +132,9 @@ def task_separability(Z: np.ndarray, meta: pd.DataFrame, min_rel_norm: float = 0
         if len(cents) < 2:
             raise ValueError("Task separability needs at least two tasks")
         graphs.append((rung, draw, grp, cents, np.linalg.norm(cents, axis=1)))
-    floor = min_rel_norm * float(np.median(np.concatenate([g[4] for g in graphs])))
+    # An invalid graph must not move the responsiveness cutoff for the others.
+    eligible = [norms for _, _, grp, _, norms in graphs if grp.valid.all()]
+    floor = min_rel_norm * float(np.median(np.concatenate(eligible))) if eligible else np.inf
     rows = []
     for rung, draw, grp, cents, norms in graphs:
         unit = np.divide(cents, norms[:, None], out=np.zeros_like(cents), where=norms[:, None] > 0)
