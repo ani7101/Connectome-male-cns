@@ -9,7 +9,7 @@ DATA = ROOT / "reference/connectome-exploration/site/public/data"
 
 
 def main():
-    output = ROOT / "outputs/connectome-torch.tar.gz"
+    output = ROOT / "outputs/connectome-torch-100.tar.gz"
     output.parent.mkdir(exist_ok=True)
     files = [ROOT / "scripts" / name for name in
              ("submit_torch.sh", "torch_pilot.sbatch", "run_pipeline.py", "setup_torch.sh")]

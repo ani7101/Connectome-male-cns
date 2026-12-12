@@ -12,7 +12,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from connectome.aggregate import variation_across_experiments
+from connectome.aggregate import integrate_readouts, variation_across_experiments
 from connectome.appendix import compare_sim_vs_real, kc_response_scores, load_empirical_kc
 from connectome.data import load_binary_connectome, make_synthetic_connectome, select_population
 from connectome.experiments import DEFAULT_SIM_CFG, EXPERIMENTS, run_experiment
@@ -59,10 +59,11 @@ def analyze(conn, cfg, args):
         tables[name].to_csv(cfg.out_dir / f"{name}.csv", index=False)
     trials = tables["trials"]
     native = trials[(trials.experiment == trials.roi) & (trials.rung == "standard")]
-    means = native.groupby("experiment").delta_rates_hz.mean()
-    passed = bool(native.valid.all() and means.ge(1.).all() and set(means.index) == set(cfg.experiments))
+    integrated = integrate_readouts(native, cfg.experiments, cfg.n_seeds, cfg.base_seed)
+    means = {task: stats["mean_hz"] for task, stats in integrated["tasks"].items()}
+    passed = all(value is not None and value >= 1. for value in means.values())
     report = {"graph": conn.meta["source"], "n_neurons": len(conn.neuron_ids), "seed": cfg.base_seed,
-              "n_seeds": cfg.n_seeds, "native_readouts_hz": means.to_dict(), "response_gate": passed,
+              "n_seeds": cfg.n_seeds, "native_readouts_hz": means, "integration": integrated, "response_gate": passed,
               "native_guards": bool(native.valid.all()), "failed_jobs": int((~trials.valid).sum() // trials.roi.nunique())}
     if args.native_only or not passed:
         return report

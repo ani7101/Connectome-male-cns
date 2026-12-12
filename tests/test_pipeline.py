@@ -32,6 +32,8 @@ def test_cli_native_only(tmp_path):
     report = json.loads((tmp_path / "report.json").read_text())
     assert report["graph"] == "synthetic" and report["n_neurons"] == 150
     assert set(report["native_readouts_hz"]) == set(DEFAULT_EXPERIMENTS)
+    assert report["integration"]["ci95_hz"] is None
+    assert report["integration"]["mean_hz"] == pytest.approx(np.mean(list(report["native_readouts_hz"].values())))
     assert "wiring" not in report and "appendix" not in report
     assert pd.read_csv(tmp_path / "trials.csv").valid.all()
 
