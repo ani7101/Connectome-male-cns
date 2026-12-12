@@ -42,3 +42,18 @@ def test_cli_native_only(tmp_path):
 def test_invalid_inference_fails_before_sweep(args):
     result = subprocess.run([*CLI, *args], capture_output=True, text=True)
     assert result.returncode == 2 and "error:" in result.stderr
+
+
+def test_dissociation_cli_native_2x2(tmp_path):
+    cli = [sys.executable, str(ROOT / "scripts/run_dissociation.py")]
+    subprocess.run([*cli, "--synthetic", "--rungs", "--n-seeds", "2", "--nmf-components", "2",
+                    "--out-dir", str(tmp_path)], check=True, cwd=tmp_path)
+    report = json.loads((tmp_path / "report.json").read_text())
+    assert report["rungs"] == ["standard"] and set(report["lesions"]) == {"A", "A_ctrl", "B", "B_ctrl"}
+    native = report["readout"]["native"]
+    assert native["valid"] and native["n_seeds"] == 2 and np.isfinite(native["ddi"])
+    assert report["readout"]["wiring_test"] is None
+    assert len(report["readout"]["factorial"]) == 8  # original x 4 lesions x 2 tasks
+    assert report["nmf"]["k"] == 2 and report["nmf"]["excluded_driven_cells"] > 0
+    assert report["readout_cells"]["vinegar"] > 0 and report["readout_cells"]["looming_threat"] > 0
+    assert (tmp_path / "deficits.csv").exists() and (tmp_path / "latent.csv").exists()

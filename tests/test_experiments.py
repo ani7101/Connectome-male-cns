@@ -312,3 +312,57 @@ def test_zero_input_warning_require_inputs_and_logging(caplog: pytest.LogCapture
     assert "run_experiment: experiment=" in msgs
     assert "readout_delta_hz=" in msgs
     assert "check_calibration_gate: passed=" in msgs
+
+
+def test_extended_battery_registry_and_categories() -> None:
+    from connectome.experiments import CORE_EXPERIMENTS, EXTENDED_EXPERIMENTS, TASK_CATEGORIES
+    assert EXTENDED_EXPERIMENTS[:3] == CORE_EXPERIMENTS == ("looming_threat", "vinegar", "female_fly")
+    assert len(EXTENDED_EXPERIMENTS) == len(set(EXTENDED_EXPERIMENTS)) == 9
+    assert set(EXTENDED_EXPERIMENTS) <= set(EXPERIMENTS) and set(TASK_CATEGORIES) == set(EXTENDED_EXPERIMENTS)
+    assert {"reward", "threat", "social", "locomotion"} == set(TASK_CATEGORIES.values())
+    labels = np.array(["LC4", "DNp01", "ORN_V", "V_ilPN", "PAM01", "PPL101", "MBON05", "pIP10", "dPR1", "MDN", "LBL40"])
+    conn = Connectome(W=scipy.sparse.csr_matrix((labels.size, labels.size), dtype=np.float32),
+                      neuron_ids=np.arange(labels.size, dtype=np.int64), signs=np.ones(labels.size, dtype=np.int8),
+                      regions=np.full(labels.size, "x"), cell_types=labels)
+    for name in EXTENDED_EXPERIMENTS[3:]:
+        spec = EXPERIMENTS[name]
+        assert select_population(conn, spec.input_pattern).any(), name
+        assert select_population(conn, spec.readout_pattern).any(), name
+
+
+def test_calibrate_drive_targets_input_rate_not_readout() -> None:
+    from connectome.experiments import calibrate_drive
+    conn = make_synthetic_connectome(150, seed=0)
+    out = calibrate_drive(conn, "looming_threat", gains=(2.0, 0.5, 1.0), target_input_hz=20.0)
+    gains = [row["gain"] for row in out["grid"]]
+    assert gains == sorted(gains)
+    passing = [r for r in out["grid"] if r["input_rate_hz"] >= 20.0 and r["guard_passed"]]
+    assert out["reached"] and out["gain"] == passing[0]["gain"]
+    assert out["drive_amp"] == pytest.approx(EXPERIMENTS["looming_threat"].drive_amp * out["gain"])
+    unreachable = calibrate_drive(conn, "looming_threat", gains=(0.1,), target_input_hz=1e6)
+    assert not unreachable["reached"] and unreachable["gain"] == 0.1
+    with pytest.raises(ValueError):
+        calibrate_drive(conn, "looming_threat", gains=(0.0,))
+
+
+def test_apply_drive_calibration_reregisters_and_validates() -> None:
+    from connectome.experiments import apply_drive_calibration
+    original = EXPERIMENTS["vinegar"]
+    try:
+        new = apply_drive_calibration({"vinegar": 12.5})
+        assert EXPERIMENTS["vinegar"].drive_amp == 12.5 == new["vinegar"].drive_amp
+        assert EXPERIMENTS["vinegar"].readout_pattern == original.readout_pattern
+        with pytest.raises(ValueError):
+            apply_drive_calibration({"vinegar": -1.0})
+        with pytest.raises(ValueError):
+            apply_drive_calibration({"nope": 1.0})
+    finally:
+        register_experiment(original)
+
+
+def test_run_experiment_records_input_rate() -> None:
+    conn = make_synthetic_connectome(150, seed=0)
+    res = run_experiment(conn, "looming_threat", seed=0)
+    mask = select_population(conn, EXPERIMENTS["looming_threat"].input_pattern)
+    assert res.stimulus.meta["n_input"] == int(mask.sum())
+    assert res.stimulus.meta["input_rate_hz"] == pytest.approx(float(res.stimulus.rates_hz[mask].mean()))

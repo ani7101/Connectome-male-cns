@@ -324,3 +324,25 @@ def test_logging_outputs(caplog: pytest.LogCaptureFixture) -> None:
     assert "sim bin=0" in msgs
     assert "rush_hour_check: passed=" in msgs
     assert "rush_hour_check regions:" in msgs
+
+
+def test_rhythm_drive_is_picklable_region_restricted_and_neutral_at_zero_amp() -> None:
+    import pickle
+    from connectome.data import make_synthetic_connectome
+    from connectome.sim import RhythmDrive
+    conn = make_synthetic_connectome(60, seed=1)
+    rhythm = RhythmDrive(freq_hz=10.0, amp=2.0, regions=("MB",))
+    clone = pickle.loads(pickle.dumps(rhythm))
+    assert clone == rhythm
+    value = clone(25.0, conn)  # quarter period at 10 Hz -> sin = 1
+    mb = conn.regions == "MB"
+    np.testing.assert_allclose(value[mb], 2.0)
+    assert np.all(value[~mb] == 0.0)
+    cfg = SimConfig(duration_ms=200.0, onset_ms=50.0)
+    plain = simulate(conn, cfg=cfg, seed=3)
+    silent = simulate(conn, cfg=cfg, seed=3, rhythm_drive=RhythmDrive(amp=0.0))
+    np.testing.assert_array_equal(plain.rates_hz, silent.rates_hz)
+    strong = simulate(conn, cfg=cfg, seed=3, rhythm_drive=RhythmDrive(freq_hz=8.0, amp=6.0))
+    assert not np.array_equal(plain.rates_hz, strong.rates_hz)
+    with pytest.raises(ValueError):
+        RhythmDrive(freq_hz=0.0)

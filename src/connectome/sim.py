@@ -60,6 +60,44 @@ class SimConfig:
             raise ValueError(f"Require v_thresh > v_rest, got {self.v_thresh} <= {self.v_rest}")
 
 
+@dataclass(frozen=True)
+class RhythmDrive:
+    """Picklable sinusoidal field drive `amp * sin(2*pi*freq_hz*t + phase)` (mV-equivalent).
+
+    Models an analog oscillation that routes spikes (abstract hypothesis). `regions` restricts
+    the field to neurons whose region label is listed; empty applies it network-wide.
+    """
+
+    freq_hz: float = 8.0
+    amp: float = 1.0
+    phase: float = 0.0
+    regions: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not (np.isfinite(self.freq_hz) and self.freq_hz > 0 and np.isfinite(self.amp) and np.isfinite(self.phase)):
+            raise ValueError(f"RhythmDrive needs finite freq_hz > 0, amp and phase, got {self}")
+        object.__setattr__(self, "regions", tuple(str(r) for r in self.regions))
+
+    def mask(self, conn: Connectome) -> np.ndarray:
+        n = len(conn.neuron_ids)
+        return np.ones(n, dtype=bool) if not self.regions else np.isin(conn.regions.astype(str), self.regions)
+
+    def bind(self, conn: Connectome) -> DriveFn:
+        """Precompute the region mask once and return a fast drive callback."""
+        mask, n = self.mask(conn), len(conn.neuron_ids)
+        w = 2.0 * np.pi * self.freq_hz / 1000.0
+
+        def _drive(t_ms: float, _conn: Connectome) -> np.ndarray:
+            out = np.zeros(n, dtype=np.float64)
+            out[mask] = self.amp * np.sin(w * t_ms + self.phase)
+            return out
+
+        return _drive
+
+    def __call__(self, t_ms: float, conn: Connectome) -> np.ndarray:
+        return self.bind(conn)(t_ms, conn)
+
+
 def _step_grid(dt_ms: float, duration_ms: float, onset_ms: float) -> tuple[int, np.ndarray, int]:
     """Return `(n_steps, t_grid, stim_steps)` using the `t_ms >= onset_ms` boundary predicate."""
     n_steps = int(np.ceil(duration_ms / dt_ms - 1e-12))
@@ -111,6 +149,8 @@ def simulate(
             meta={**base_meta, "total_spikes": 0, "stim_spikes": 0, "elapsed_ms": elapsed_ms},
         )
 
+    if isinstance(rhythm_drive, RhythmDrive):
+        rhythm_drive = rhythm_drive.bind(conn)
     rng = np.random.default_rng(seed)
     a_mem, a_syn = float(np.exp(-cfg.dt_ms / cfg.tau_mem_ms)), float(np.exp(-cfg.dt_ms / cfg.tau_syn_ms))
     a_adapt, ref_steps = float(np.exp(-cfg.dt_ms / cfg.tau_adapt_ms)), int(round(cfg.t_ref_ms / cfg.dt_ms))

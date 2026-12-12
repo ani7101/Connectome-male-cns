@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import logging
 from typing import Any
 
@@ -62,6 +62,32 @@ for _spec in (
                    mod_amp=3.0, description="Courtship visual target onto LC10a + optional pC1 arousal -> approach DNs."),
 ):
     register_experiment(_spec)
+
+CORE_EXPERIMENTS: tuple[str, ...] = ("looming_threat", "vinegar", "female_fly")
+# Extended battery: selectors verified against MaleCNS cell types (direct or two-hop input -> readout paths).
+for _spec in (
+    ExperimentSpec("lc4_escape", r"^LC4$", r"^DNp0[124]$", drive_amp=6.5,
+                   description="LC4 looming-velocity channel onto giant fiber and escape DNs (Ache et al. 2019)."),
+    ExperimentSpec("co2_avoidance", r"^ORN_V$", r"^V_ilPN$|^V_l2PN$", drive_amp=5.0,
+                   description="CO2-sensing ORN_V onto V-glomerulus projection neurons (Suh et al. 2004)."),
+    ExperimentSpec("reward_dan", r"^PAM\d", r"^MBON", drive_amp=5.0,
+                   description="Appetitive PAM dopaminergic drive onto mushroom body output neurons (Liu et al. 2012)."),
+    ExperimentSpec("punishment_dan", r"^PPL1\d", r"^MBON", drive_amp=5.0,
+                   description="Aversive PPL1 dopaminergic drive onto mushroom body output neurons (Claridge-Chang et al. 2009)."),
+    ExperimentSpec("courtship_song", r"^pIP10$", r"^dPR1$|^TN1a|^vPR9", drive_amp=6.5,
+                   description="Song command pIP10 onto VNC song premotor cells (von Philipsborn et al. 2011)."),
+    ExperimentSpec("backward_walk", r"^MDN$", r"^LBL40$|^DNa13$", drive_amp=6.5,
+                   description="Moonwalker descending drive onto backward-walking partners (Bidaye et al. 2014; Feng et al. 2020)."),
+):
+    register_experiment(_spec)
+EXTENDED_EXPERIMENTS: tuple[str, ...] = CORE_EXPERIMENTS + (
+    "lc4_escape", "co2_avoidance", "reward_dan", "punishment_dan", "courtship_song", "backward_walk")
+# Motivational category per task (proposal: reward seeking, threat avoidance, social, locomotion).
+TASK_CATEGORIES: dict[str, str] = {
+    "vinegar": "reward", "reward_dan": "reward",
+    "looming_threat": "threat", "lc4_escape": "threat", "co2_avoidance": "threat", "punishment_dan": "threat",
+    "female_fly": "social", "courtship_song": "social", "backward_walk": "locomotion",
+}
 
 
 def _build_drive_fn(
@@ -178,6 +204,7 @@ def run_experiment(
     blank_mean = float(np.mean(blank.rates_hz)) if n_neurons else 0.0
     delta_mean = float(np.mean(delta)) if n_neurons else 0.0
     readout_delta = float(np.mean(delta[readout_mask])) if n_readout else 0.0
+    input_rate = float(np.mean(stimulus.rates_hz[input_mask])) if n_input else 0.0
     rh_outcome = _run_rush_hour_guard(conn, name, stimulus, blank, baseline)
     stimulus = SimResult(
         counts=stimulus.counts,
@@ -191,6 +218,8 @@ def run_experiment(
             "readout_pattern": spec.readout_pattern,
             "n_readout": n_readout,
             "readout_delta_hz": readout_delta,
+            "n_input": n_input,
+            "input_rate_hz": input_rate,
             "rush_hour": rh_outcome,
         },
     )
@@ -265,3 +294,52 @@ def check_calibration_gate(
     passed = bool(all_finite and min_observed >= float(min_delta_hz))
     logger.info("check_calibration_gate: passed=%s min_delta_hz=%.3f min_observed_delta_hz=%.3f per_experiment=%s", passed, float(min_delta_hz), min_observed, per_experiment)
     return {"passed": passed, "min_delta_hz": float(min_delta_hz), "min_observed_delta_hz": min_observed, "per_experiment": per_experiment}
+
+
+def calibrate_drive(
+    conn: Connectome,
+    name: str,
+    gains: Sequence[float] = (1.0, 1.5, 2.0, 3.0, 4.0, 6.0),
+    seeds: Sequence[int] = (0,),
+    target_input_hz: float = 40.0,
+    sim_cfg: SimConfig | None = None,
+) -> dict[str, Any]:
+    """Pick the smallest drive gain whose stimulated input population reaches `target_input_hz`.
+
+    The rule depends on sensory firing only, never on the downstream readout, so the chosen
+    intensity does not favour the intact wiring over its surrogates. Readout responses and
+    activity guards are reported for every gain as diagnostics.
+    """
+    if name not in EXPERIMENTS:
+        raise ValueError(f"Unknown experiment {name!r}")
+    if not gains or any(not np.isfinite(g) or g <= 0 for g in gains) or not seeds:
+        raise ValueError("Require positive finite gains and at least one seed")
+    spec, rows = EXPERIMENTS[name], []
+    for gain in sorted(float(g) for g in gains):
+        runs = [run_experiment(conn, name, seed=int(s), sim_cfg=sim_cfg, drive_amp=spec.drive_amp * gain,
+                               mod_amp=spec.mod_amp) for s in seeds]
+        rows.append({
+            "gain": gain, "drive_amp": spec.drive_amp * gain,
+            "input_rate_hz": float(np.mean([r.stimulus.meta["input_rate_hz"] for r in runs])),
+            "readout_delta_hz": float(np.mean([r.stimulus.meta["readout_delta_hz"] for r in runs])),
+            "guard_passed": bool(all(r.stimulus.meta["rush_hour"]["passed"] for r in runs)),
+        })
+    ok = [r for r in rows if r["input_rate_hz"] >= target_input_hz and r["guard_passed"]]
+    chosen = ok[0] if ok else max(rows, key=lambda r: (r["guard_passed"], r["input_rate_hz"]))
+    logger.info("calibrate_drive(%s): chosen gain=%.2f input=%.2f Hz readout=%.3f Hz reached=%s",
+                name, chosen["gain"], chosen["input_rate_hz"], chosen["readout_delta_hz"], bool(ok))
+    return {"experiment": name, "target_input_hz": float(target_input_hz), "reached": bool(ok),
+            "drive_amp": chosen["drive_amp"], "gain": chosen["gain"], "grid": rows}
+
+
+def apply_drive_calibration(drive_amps: Mapping[str, float]) -> dict[str, ExperimentSpec]:
+    """Re-register experiments with calibrated drive amplitudes; returns the new specs."""
+    out = {}
+    for name, amp in drive_amps.items():
+        if name not in EXPERIMENTS:
+            raise ValueError(f"Unknown experiment {name!r} in drive calibration")
+        if not np.isfinite(amp) or amp <= 0:
+            raise ValueError(f"Calibrated drive_amp for {name!r} must be positive, got {amp}")
+        out[name] = replace(EXPERIMENTS[name], drive_amp=float(amp))
+        register_experiment(out[name])
+    return out

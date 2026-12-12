@@ -17,6 +17,10 @@ See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for full module contracts, 
 | **Wave 4** | Layer 4: Averaging/Variation, Appendix γ KC & `100 -> 1` Results | **DONE** | `src/connectome/aggregate.py`, `tests/test_aggregate.py`<br>`src/connectome/appendix.py`, `tests/test_appendix.py`<br>`src/connectome/results.py`, `tests/test_results.py` | Branch `feat/wave4-analysis` from `37345d4` · `48f066a` aggregate · `245967e` appendix · `2b2f184` results · **102/102 passing** (18 new tests) · 100-draw synthetic smoke passed |
 | **Wave 5** | Layer 5: Null Hypotheses & Efficient-Wiring RL | **DONE** | `src/connectome/hypothesis.py`, `tests/test_hypothesis.py`<br>`src/connectome/rl.py`, `tests/test_rl.py` | Branch `feat/wave5-hypotheses` · `b683d94` recorded units · `6ff26b4` balanced draws · `a696031` null tests · `41fe00d` optimization · `c8b3cc4` joint sensitivity · [Methods and results](docs/hypotheses.md) |
 | **Wave 6** | CLI and end-to-end verification | **DONE** | `scripts/run_pipeline.py`, `tests/test_pipeline.py` | `aa92682` pipeline · `074cdbd` report · 126 tests passed · 3,006 synthetic jobs · MaleCNS native response gate failed |
+| **Wave 7** | Proposal alignment I: drive calibration, extended tasks, rhythm, runner options | **DONE** | `experiments.py`, `sim.py`, `runner.py`, `results.py`, `scripts/calibrate_drive.py` + tests | Branch `feat/lesion-nmf-dissociation` · `9d23457` experiments · `d6a82dc` rhythm · `95feac8` runner · `53b9460` results · `d079aff` presentation nit |
+| **Wave 8** | Proposal alignment II: lesion double dissociation (2×2, 2×2×2) and NMF latent tests | **DONE** | `dissociation.py` (Layer 4D), `latent.py` (Layer 4E), `scripts/run_dissociation.py`, `run_pipeline.py --nmf` + tests | `0eee207` dissociation · `02acc57` latent · `074ddcd` CLI · review fixes `0102129` (disjoint readouts, classical crossover), `cfc1a24` (separability floor) · synthetic 2×2×2 smoke: 630 jobs, native DDI 0.00 Hz, no crossover, NMF k = 4 (91.1%) |
+| **Wave 9** | NYU Torch multi-CPU sweeps and documentation | **DONE** | `scripts/torch_sweep.sbatch`, `scripts/submit_sweep.sh`, `setup_torch.sh`, `package_torch.py`, `docs/dissociation.md`, README, plan, logs | `b679a01` hpc · `87bd149` parallel baselines · **155/155 passing** (29 new tests) |
+| **Wave 10** | MaleCNS runs: calibrated native gate → native 2×2 → Torch 2×2×2 → rhythm comparison | **IN PROGRESS** (calibration done: looming 15.7 Hz, vinegar 2.35 Hz, courtship 0.17 Hz, so the gate fails on courtship · native 2×2 with 8 seeds: single dissociation (B abolishes looming, A raises MBON vinegar response), no crossover · next: Torch 2×2×2) | `outputs/malecns/`, `outputs/torch/` | See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md#phase-2--alignment-with-the-neurips-proposal-draft-feat-lesion-nmf-dissociation) open decisions |
 
 > [!NOTE]
 > `Project-proposal.pdf` and `response.txt` are intentionally left untracked in the repository root. Never modify or commit files inside `reference/`.
@@ -48,7 +52,16 @@ See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for full module contracts, 
 | `swarm-layer` | [.agents/skills/swarm-layer/SKILL.md](.agents/skills/swarm-layer/SKILL.md) | Coordinating `/swarm` workers for any dependency wave (Waves 1–6). | Advances strictly one wave at a time with disjoint file ownership, `workspace="share"` for parallel authors (land/merge changes before `swarm(action="kill")`), `workspace="inherit"` for read-only verifiers, peer-to-peer handoffs (`@verifier [ready] ...`), and wave gates (`python3 -m pytest -v`, `git status -s`, `git log --oneline -n 5`, clean `reference/`). |
 | `hpc-sweep` | [.agents/skills/hpc-sweep/SKILL.md](.agents/skills/hpc-sweep/SKILL.md) | Loading MaleCNS / `aragon.csv` data, running `10^x` CPU/Slurm sweeps, reducing `100 -> 1` results, or scoring Appendix γ KC alignment. | Specifies local MaleCNS paths (`reference/connectome-exploration/site/public/data/` for `graph_w3.bin`, `neurons.bin`, `ntsign.bin`, `meta.json`), `.npz` caching, `SweepConfig` + `iter_jobs(cfg, shard_id, num_shards)` Slurm sharding, SHA-256 `wiring_fingerprint`, `.tmp.npz` -> `.npz` atomic writes under `outputs/`, `aggregate.py`/`results.py` reductions, and `appendix.py`/`hypothesis.py` checks.<br>Smoke command: `python3 scripts/run_pipeline.py --synthetic --n-draws 4 --n-seeds 2` |
 
-### 3. Copy-Pasteable Starter Prompts for `/swarm`
+### 3. Phase 2 quick commands
+
+```bash
+python3 scripts/calibrate_drive.py --data-dir reference/connectome-exploration/site/public/data --n-jobs 9 --out outputs/malecns/drive_calibration.json
+python3 scripts/run_dissociation.py --synthetic --n-draws 4 --n-seeds 2 --n-jobs 4 --extra-tasks female_fly   # 2x2x2 smoke
+python3 scripts/run_pipeline.py --synthetic --n-draws 4 --n-seeds 2 --nmf                                       # wiring null + NMF separability
+bash scripts/submit_sweep.sh ACCOUNT all 50 --n-draws 100 --n-seeds 2 --radius R                               # Torch, 16 CPUs per shard
+```
+
+### 4. Copy-Pasteable Starter Prompts for `/swarm`
 
 #### Start Wave 1 (`data.py` + `wiring.py`)
 ```text

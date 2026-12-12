@@ -265,8 +265,12 @@ def make_matched_random_mask(
     strict: bool = False,
     return_info: bool = False,
     allow_overlap: bool = False,
+    exclude: np.ndarray | None = None,
 ) -> np.ndarray | tuple[np.ndarray, dict[str, int]]:
-    """Sample a boolean mask matching target_mask count and (region, degree-bin) strata."""
+    """Sample a boolean mask matching target_mask count and (region, degree-bin) strata.
+
+    `exclude` marks cells the control may never use (e.g. readout neurons).
+    """
     N, target = conn.W.shape[0], np.asarray(target_mask)
     if target.dtype != np.bool_ or target.shape != (N,):
         raise ValueError(f"target_mask must be boolean with shape ({N},), got {target.dtype} {target.shape}")
@@ -288,6 +292,11 @@ def make_matched_random_mask(
     deg = np.bincount(coo.row[nz], minlength=N) + np.bincount(coo.col[nz], minlength=N)
     bins = _degree_bins(deg)
     selected, available = np.zeros(N, dtype=bool), ~target
+    if exclude is not None:
+        excl = np.asarray(exclude)
+        if excl.dtype != np.bool_ or excl.shape != (N,):
+            raise ValueError(f"exclude must be boolean with shape ({N},)")
+        available &= ~excl
 
     def _draw(pool_mask: np.ndarray, k: int) -> np.ndarray:
         pool = np.flatnonzero(pool_mask)

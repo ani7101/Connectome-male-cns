@@ -12,9 +12,10 @@ def main():
     output = ROOT / "outputs/connectome-torch-100.tar.gz"
     output.parent.mkdir(exist_ok=True)
     files = [ROOT / "scripts" / name for name in
-             ("submit_torch.sh", "torch_pilot.sbatch", "run_pipeline.py", "setup_torch.sh")]
+             ("submit_torch.sh", "torch_pilot.sbatch", "run_pipeline.py", "setup_torch.sh",
+              "submit_sweep.sh", "torch_sweep.sbatch", "run_dissociation.py", "calibrate_drive.py")]
     files += sorted((ROOT / "src/connectome").glob("*.py"))
-    files.append(ROOT / "docs/torch-pilot.md")
+    files += [ROOT / "docs/torch-pilot.md", ROOT / "docs/dissociation.md", ROOT / "data/aragon_gamma_2p.csv"]
     with tarfile.open(output, "w:gz") as archive:
         for path in files:
             archive.add(path, arcname=path.relative_to(ROOT))

@@ -40,12 +40,15 @@ def _populations(conn, roi_map):
     return masks
 
 
-def _read_trials(root, conn, masks):
+def iter_archives(root, conn):
+    """Yield `(job, wired_fingerprint, valid, delta_rates_hz)` per verified sweep archive.
+
+    Checks base fingerprint, neuron metadata, a single sweep digest and consistent wirings.
+    """
     fp = wiring_fingerprint(conn)
     metadata = connectome_meta_digest(conn)
-    sweep = None
-    rows, wirings = [], {}
-    for path in sorted(root.glob("*/draw_*/*/*/seed_*.npz")):
+    sweep, wirings = None, {}
+    for path in sorted(Path(root).glob("*/draw_*/*/*/seed_*.npz")):
         with np.load(path, allow_pickle=False) as z:
             job = json.loads(z["job_spec"].item())
             if z["base_fingerprint"].item() != fp:
@@ -66,10 +69,18 @@ def _read_trials(root, conn, masks):
             delta = z["delta_rates_hz"]
             if delta.shape != conn.neuron_ids.shape or not np.isfinite(delta).all():
                 raise ValueError(f"Invalid delta_rates_hz at {path}")
-            for name, mask in masks.items():
-                rows.append({**job, "roi": name, "n_cells": int(mask.sum()),
-                             "wired_fingerprint": wired, "valid": valid,
-                             "delta_rates_hz": float(delta[mask].mean(dtype=np.float64))})
+            yield job, wired, valid, np.asarray(delta)
+
+
+def _read_trials(root, conn, masks):
+    fp = wiring_fingerprint(conn)
+    rows, wirings = [], set()
+    for job, wired, valid, delta in iter_archives(root, conn):
+        wirings.add((job["rung"], job["draw_id"]))
+        for name, mask in masks.items():
+            rows.append({**job, "roi": name, "n_cells": int(mask.sum()),
+                         "wired_fingerprint": wired, "valid": valid,
+                         "delta_rates_hz": float(delta[mask].mean(dtype=np.float64))})
     if not rows:
         raise FileNotFoundError(f"No completed sweep jobs in {root}")
     trials = pd.DataFrame(rows)

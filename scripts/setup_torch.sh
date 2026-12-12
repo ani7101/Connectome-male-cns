@@ -11,5 +11,5 @@ fi
 if [[ ! -x .venv/bin/python ]]; then
   uv venv --python 3.12 --managed-python .venv
 fi
-uv pip install --python .venv/bin/python numpy==1.26.4 scipy==1.17.1 pandas==2.2.3
+uv pip install --python .venv/bin/python numpy==1.26.4 scipy==1.17.1 pandas==2.2.3 scikit-learn==1.6.1
 .venv/bin/python scripts/run_pipeline.py --help

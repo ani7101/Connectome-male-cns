@@ -3,6 +3,7 @@
 import argparse
 from dataclasses import replace
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -15,10 +16,12 @@ sys.path.insert(0, str(ROOT / "src"))
 from connectome.aggregate import integrate_readouts, variation_across_experiments
 from connectome.appendix import compare_sim_vs_real, kc_response_scores, load_empirical_kc
 from connectome.data import load_binary_connectome, make_synthetic_connectome, select_population
-from connectome.experiments import DEFAULT_SIM_CFG, EXPERIMENTS, run_experiment
+from connectome.experiments import (CORE_EXPERIMENTS, DEFAULT_SIM_CFG, EXPERIMENTS, apply_drive_calibration,
+                                    run_experiment)
 from connectome.hypothesis import RUNGS, holm_adjust, known_null_calibration, test_sim_vs_real_null, test_wiring_null
 from connectome.results import summarize_results, wiring_scores
 from connectome.runner import SweepConfig, run_sweep
+from connectome.sim import RhythmDrive
 from connectome.spectral import activation_spectrum, graph_spectrum
 
 
@@ -50,6 +53,28 @@ def appendix(conn, path, seed):
             "shape_r": alignment["shape_r"], "time_s": alignment["time_s"].tolist(),
             "model_trace": alignment["sim_trace"].tolist(), "fly_trace": alignment["real_trace"].tolist(),
             "model_unit": alignment["sim_signal"], "fly_unit": alignment["real_signal"]}
+
+
+def latent_test(conn, cfg, args, smoke):
+    """NMF-reduce whole-network responses, then rank task separability of the intact graph."""
+    from connectome.latent import component_profiles, fit_nmf, load_response_matrix, task_separability
+    driven = np.zeros(len(conn.neuron_ids), dtype=bool)
+    for name in cfg.experiments:
+        for pattern in filter(None, (EXPERIMENTS[name].input_pattern, EXPERIMENTS[name].mod_pattern)):
+            driven |= select_population(conn, pattern)
+    data = load_response_matrix(cfg.out_dir, conn, args.group_by, exclude=driven)
+    meta, X = data["meta"], data["X"]
+    nmf = fit_nmf(X[meta.valid.to_numpy()], n_components=args.nmf_components, seed=cfg.base_seed)
+    Z = nmf["model"].transform(X)
+    component_profiles(nmf["H"], data["features"]).to_csv(cfg.out_dir / "nmf_components.csv", index=False)
+    sep = task_separability(Z, meta)
+    sep.to_csv(cfg.out_dir / "latent_separability.csv")
+    out = {"k": nmf["k"], "explained": nmf["explained"], "excluded_driven_cells": int(driven.sum()),
+           "native": sep.loc[("standard", 0)].to_dict()}
+    if set(RUNGS) <= set(sep.index.get_level_values("rung")):
+        out["wiring"] = test_wiring_null(sep.loc[("standard", 0)].score, {r: sep.loc[r].score for r in RUNGS},
+                                         {r: sep.loc[r].valid.to_numpy() for r in RUNGS}, smoke=smoke)
+    return out
 
 
 def analyze(conn, cfg, args):
@@ -84,6 +109,8 @@ def analyze(conn, cfg, args):
     if not smoke and all(row["reject"] is not None for row in tests.values()):
         family = {mode: row["p"] for mode, row in tests.items()}
         report["joint_holm"] = holm_adjust({**family, "appendix": report["appendix"]["permutation_p"]})
+    if args.nmf and len(cfg.experiments) > 1:
+        report["latent"] = latent_test(conn, cfg, args, smoke)
     graph = graph_spectrum(conn, k=5, seed=cfg.base_seed)
     activity = activation_spectrum(run_experiment(conn, "vinegar", seed=cfg.base_seed))
     report["spectra"] = {key: graph[key] for key in ("spectral_radius", "er_spectral_radius", "converged")}
@@ -109,10 +136,21 @@ def main():
     parser.add_argument("--n-draws", type=int, default=4)
     parser.add_argument("--n-seeds", type=int, default=2)
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--n-jobs", type=int, default=1)
+    parser.add_argument("--n-jobs", type=int, default=int(os.environ.get("SLURM_CPUS_PER_TASK", 1)))
     parser.add_argument("--shard-id", type=int, default=0)
     parser.add_argument("--num-shards", type=int, default=1)
+    parser.add_argument("--shard-strategy", default="stride", choices=["stride", "block"],
+                        help="block keeps each shard on few wiring draws (recommended on Torch)")
+    parser.add_argument("--experiments", nargs="+", default=list(CORE_EXPERIMENTS))
+    parser.add_argument("--drive-calibration", type=Path, help="JSON from scripts/calibrate_drive.py")
+    parser.add_argument("--nmf", action="store_true", help="Add the NMF latent task-separability test")
+    parser.add_argument("--nmf-components", type=int)
+    parser.add_argument("--group-by", default="cell_types", choices=["cell_types", "regions", "neurons"])
+    parser.add_argument("--rhythm-hz", type=float, help="Add a global sinusoidal field at this frequency")
+    parser.add_argument("--rhythm-amp", type=float, default=1.0)
     args = parser.parse_args()
+    if args.drive_calibration:
+        apply_drive_calibration(json.loads(args.drive_calibration.read_text())["drive_amps"])
     if args.synthetic and args.radius is None:
         args.radius = 80.
     if not args.native_only and (args.radius is None or not np.isfinite(args.radius) or args.radius < 0):
@@ -123,8 +161,10 @@ def main():
     cfg = SweepConfig(rungs=("standard",) if args.native_only else ("standard", *RUNGS),
                       n_draws=1 if args.native_only else args.n_draws, n_seeds=args.n_seeds,
                       rewire_kwargs=None if args.native_only else {"radius": args.radius},
-                      out_dir=args.out_dir, n_jobs=args.n_jobs, base_seed=args.seed)
-    jobs = run_sweep(conn, cfg, args.shard_id, args.num_shards)
+                      out_dir=args.out_dir, n_jobs=args.n_jobs, base_seed=args.seed,
+                      experiments=tuple(args.experiments),
+                      rhythm=RhythmDrive(args.rhythm_hz, args.rhythm_amp) if args.rhythm_hz else None)
+    jobs = run_sweep(conn, cfg, args.shard_id, args.num_shards, shard_strategy=args.shard_strategy)
     print(f"Verified {len(jobs)} jobs in {args.out_dir}")
     if args.num_shards > 1:
         return
