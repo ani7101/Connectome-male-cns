@@ -72,3 +72,17 @@ def test_constant_spontaneous_rates_have_no_calcium_response():
     assert result["sim_delta"] == pytest.approx(0)
     sim[5:] += 2
     assert compare_sim_vs_real(sim, empirical)["sim_delta"] > 0
+
+
+def test_kc_response_scores_count_units_and_align_bins():
+    from connectome.appendix import kc_response_scores
+
+    fly = load_empirical_kc()
+    fly["second"] = 7 - fly.kc
+    model = np.column_stack([fly.kc, fly.kc * 10 + 1, np.ones(len(fly))])
+    sim_scores, real_scores = kc_response_scores(model, fly, onset_ms=250)
+    np.testing.assert_allclose(sim_scores, [1, 1, 0])
+    np.testing.assert_allclose(real_scores, [1, -1])
+    fly.attrs["signal"] = "dff"
+    filtered, _ = kc_response_scores(model, fly, onset_ms=250)
+    assert 0 < filtered[0] < 1 and filtered[2] == 0

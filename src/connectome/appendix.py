@@ -78,12 +78,7 @@ def _sparseness(response):
     return float((1 - x.mean() ** 2 / np.mean(x**2)) / (1 - 1 / x.size))
 
 
-def compare_sim_vs_real(sim_kc, real_kc, *, bin_ms=50.0, onset_ms=250.0) -> dict:
-    """Compare time-first Hz arrays or onset-indexed frames from load_empirical_kc.
-
-    For fluorescence, filter simulated Hz and report deltas in each signal's own
-    units. Score samples shared in time, using up to 1 s each side of onset.
-    """
+def _align(sim_kc, real_kc, bin_ms, onset_ms):
     ts, sim, unit = _trace(sim_kc, bin_ms, onset_ms)
     tr, real, signal = _trace(real_kc, bin_ms, onset_ms)
     if unit != "rate_hz":
@@ -103,6 +98,16 @@ def compare_sim_vs_real(sim_kc, real_kc, *, bin_ms=50.0, onset_ms=250.0) -> dict
     if not pre.any() or not post.any():
         raise ValueError("Need overlapping baseline and first-second response samples")
     sim = np.column_stack([np.interp(t, ts, cell) for cell in sim.T])
+    return t, sim, real, pre, post, unit, signal
+
+
+def compare_sim_vs_real(sim_kc, real_kc, *, bin_ms=50.0, onset_ms=250.0) -> dict:
+    """Compare time-first Hz arrays or onset-indexed frames from load_empirical_kc.
+
+    For fluorescence, filter simulated Hz and report deltas in each signal's own
+    units. Score samples shared in time, using up to 1 s each side of onset.
+    """
+    t, sim, real, pre, post, unit, signal = _align(sim_kc, real_kc, bin_ms, onset_ms)
     a, b = sim.mean(axis=1), real.mean(axis=1)
     r = float(np.corrcoef(a, b)[0, 1]) if np.ptp(a) and np.ptp(b) else np.nan
     ds = sim[post].mean(axis=0) - sim[pre].mean(axis=0)
@@ -118,3 +123,30 @@ def compare_sim_vs_real(sim_kc, real_kc, *, bin_ms=50.0, onset_ms=250.0) -> dict
         "rate_mae_hz": float(np.abs(a - b).mean()) if signal == "rate_hz" else np.nan,
         "sim_sparseness": ss, "real_sparseness": sr, "sparseness_gap": abs(ss - sr),
     }
+
+
+def kc_response_scores(sim_batches, recorded, *, bin_ms=50., onset_ms=1000.):
+    """Compare independent trial-averaged population traces with one column per unit.
+
+    Each recorded column must represent a separate fly. Simulated columns
+    represent independent batches on one fixed graph. Return signed correlations
+    with the odor step on the common [-1, 1) second grid.
+    """
+    x = np.asarray(sim_batches, dtype=float)
+    if x.ndim != 2 or not isinstance(recorded, pd.DataFrame):
+        raise ValueError("Expected (time, batches) rates and an indexed fly table")
+    t, model, flies, pre, post, _, _ = _align(x, recorded, bin_ms, onset_ms)
+    t = t[pre | post]
+    if min(np.sum(t < 0), np.sum(t >= 0)) < 2:
+        raise ValueError("Need at least two shared time points on each side of onset")
+    step = (t >= 0).astype(float)
+    step -= step.mean()
+
+    def score(traces):
+        centered = traces - traces.mean(axis=0)
+        norm = np.linalg.norm(centered, axis=0) * np.linalg.norm(step)
+        # An exactly flat trace contains no odor modulation.
+        return np.divide(step @ centered, norm, out=np.zeros_like(norm), where=np.ptp(traces, axis=0) > 0)
+
+    logger.info("KC scores batches=%d flies=%d shared samples=%d", x.shape[1], recorded.shape[1], len(t))
+    return score(model[pre | post]), score(flies[pre | post])
