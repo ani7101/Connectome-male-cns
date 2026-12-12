@@ -304,3 +304,37 @@ The proposal draft ("Connectomes: Reliability and Rehabilitation") adds lesion d
 5. **Courtship readout:** DNa02 and pIP10 stay silent under LC10a and pC1 drive. Choose a literature-backed readout reachable from LC10a, or keep courtship out of the gate.
 3. **Rung 5 radius** for MaleCNS, fixed from anatomy before inference.
 4. **Task battery size:** 9 verified tasks today. Reaching 10–20 needs more literature-backed input → readout pairs (e.g. grooming, sugar feeding) that exist under MaleCNS labels.
+
+## Phase 3 — Closed-loop arena RL (planned, `docs/rl-arena`)
+
+Full design: [docs/rl-arena.md](docs/rl-arena.md). A simulated fly walks in a 60 × 60 mm arena. The current sensory scene drives its inputs through the calibrated gains, its descending neurons choose the next movement every 50 ms, and the movement changes the next input. Three tasks reuse the registered selectors: vinegar (ORN DM1/VA2), female (LC10a + pC1) and looming (LPLC2 + LC4, jump on DNp01). The question is whether native wiring behaves better than the ladder's draws, tested with the existing `test_wiring_null`.
+
+Optimization stays out of the Monte Carlo:
+
+| Tier | Runs | Wirings | Inference |
+|---|---|---|---|
+| 0 | Readiness gate: DN responsiveness on native + 4 draws/rung | 17 | report only |
+| 1 | Zero-shot closed loop (fixed DN rule, per-wiring blank thresholds) | native + 100 draws × rungs 1–4 | rank p, Holm |
+| 2 | Linear probe on expert-driven trajectories | same | rank p, Holm |
+| 3 | PPO (Stable-Baselines3) on a linear DN readout | native + 5 draws each of rungs 3 and 4 | descriptive |
+
+### Wave plan
+
+| Wave | Scope | Gate |
+|---|---|---|
+| 11A | `sim.py`: `LIFState`, `init_state`, `advance` (reference + event-driven numba path) | exact reference parity, statistical fast parity, ≤ 1 ms/step on MaleCNS |
+| 11B | `arena.py`: geometry, tasks, rewards | reward-exploit tests |
+| 11C | `embodied.py`: Gymnasium env, zero-shot rule, expert policies | `check_env` on the synthetic graph |
+| 11D | MLP PPO baseline; freeze reward constants and hyperparameters | MLP ≥ 80% success on all tasks |
+| 11E | Tier 0 on MaleCNS, then tiers 1–2 on Torch | authors review tier 0 |
+| 11F | Tier 3 PPO subset | report |
+| 11G | Docs and logs | — |
+
+### Open decisions for the authors (Phase 3)
+
+6. **Embodiment route:** accept the 2D kinematic arena as the G3 route (stays inside the MuJoCo exclusion) and as proposal line 11 (Layer 5C).
+7. **PyTorch:** add `torch` and `stable-baselines3` as an optional `rl` extra, used by tier 3 only.
+8. **Vinegar cue:** 2 mm effective antenna separation, or another bilateral cue.
+9. **Female readout:** run with the known DNa02/pIP10 risk, or settle decision 5 first.
+10. **ORN sides:** coordinate-based split if the binary data leaves them unlabelled.
+11. **Wiring source:** repository ladder (default) or the standalone `wiring` package through a `Connectome` adapter.
