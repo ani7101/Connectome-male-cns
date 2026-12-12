@@ -23,10 +23,10 @@ from connectome.data import load_binary_connectome, make_synthetic_connectome, s
 from connectome.dissociation import (DEFAULT_LESIONS, build_lesion_masks, dissociation_index,  # noqa: E402
                                      factorial_table, lesion_deficits, lesion_free_readouts, sign_flip_test)
 from connectome.experiments import EXPERIMENTS, apply_drive_calibration  # noqa: E402
-from connectome.hypothesis import RUNGS, test_wiring_null  # noqa: E402
+from connectome.hypothesis import RUNGS, known_null_calibration, test_wiring_null  # noqa: E402
 from connectome.latent import (component_profiles, fit_nmf, latent_deficits, load_response_matrix,  # noqa: E402
                                task_separability)
-from connectome.results import summarize_results  # noqa: E402
+from connectome.results import summarize_results, wiring_scores  # noqa: E402
 from connectome.runner import SweepConfig, run_sweep  # noqa: E402
 from connectome.sim import RhythmDrive  # noqa: E402
 
@@ -42,6 +42,29 @@ def graph_test(per_graph, column="ddi", smoke=True):
     flags = {r: (per_graph.loc[r].valid & np.isfinite(per_graph.loc[r][column])).to_numpy() for r in RUNGS}
     scores = {r: np.where(flags[r], v, 0.0) for r, v in scores.items()}
     return test_wiring_null(float(native[column]), scores, flags, smoke=smoke)
+
+
+def intact_wiring_test(trials, cfg, smoke):
+    """Original vs shuffled wiring on intact readouts, reusing the sweep's intact jobs.
+
+    Same statistic and calibration guard as scripts/run_pipeline.py, so a separate wiring
+    sweep over these tasks is not needed.
+    """
+    if not set(RUNGS) <= set(cfg.rungs):
+        return None
+    try:
+        scores = wiring_scores(trials, cfg)
+    except ValueError as exc:
+        return {"withheld": str(exc)}
+    scores.to_csv(cfg.out_dir / "scores.csv")
+    tests = test_wiring_null(scores.loc[("standard", 0), "score"], {r: scores.loc[r].score for r in RUNGS},
+                             {r: scores.loc[r].valid for r in RUNGS}, smoke=smoke)
+    calibration = known_null_calibration(seed=cfg.base_seed)
+    for mode, row in tests.items():
+        row["unique_wirings"] = int(scores.loc[mode].wiring.nunique())
+        if not calibration[mode]["passed"] or row["unique_wirings"] < 2:
+            row["reject"] = None
+    return {"tests": tests, "calibration": calibration, "smoke": smoke}
 
 
 def dissociate(deficits, args, label):
@@ -125,7 +148,8 @@ def main():
               "rungs": list(cfg.rungs), "n_draws": cfg.n_draws, "n_seeds": cfg.n_seeds,
               "rhythm": None if cfg.rhythm is None else {"hz": cfg.rhythm.freq_hz, "amp": cfg.rhythm.amp},
               "drive_amps": {t: EXPERIMENTS[t].drive_amp for t in tasks},
-              "readout": dissociate(deficits, args, "readout")}
+              "readout": dissociate(deficits, args, "readout"),
+              "intact_wiring": intact_wiring_test(tables["trials"], cfg, smoke=args.n_draws < 99)}
 
     driven = np.zeros(len(conn.neuron_ids), dtype=bool)
     for t in tasks:  # Driven inputs respond to the stimulus by construction; keep the latent space downstream.

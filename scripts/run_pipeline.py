@@ -1,6 +1,7 @@
 """Run intact CPU sweeps and the two Layer 5 comparisons. See docs/hypotheses.md."""
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 import json
 import os
@@ -17,7 +18,7 @@ from connectome.aggregate import integrate_readouts, variation_across_experiment
 from connectome.appendix import compare_sim_vs_real, kc_response_scores, load_empirical_kc
 from connectome.data import load_binary_connectome, make_synthetic_connectome, select_population
 from connectome.experiments import (CORE_EXPERIMENTS, DEFAULT_SIM_CFG, EXPERIMENTS, apply_drive_calibration,
-                                    run_experiment)
+                                    register_experiment, run_experiment)
 from connectome.hypothesis import RUNGS, holm_adjust, known_null_calibration, test_sim_vs_real_null, test_wiring_null
 from connectome.results import summarize_results, wiring_scores
 from connectome.runner import SweepConfig, run_sweep
@@ -25,7 +26,23 @@ from connectome.sim import RhythmDrive
 from connectome.spectral import activation_spectrum, graph_spectrum
 
 
-def appendix(conn, path, seed):
+_TRIAL = {}
+
+
+def _init_trials(conn, kc, cfg, spec):
+    _TRIAL.update(conn=conn, kc=kc, cfg=cfg)
+    if EXPERIMENTS.get(spec.name) != spec:  # Spawned workers need the calibrated spec too.
+        register_experiment(spec)
+
+
+def _kc_trace(trial_seed):
+    conn, kc, cfg = _TRIAL["conn"], _TRIAL["kc"], _TRIAL["cfg"]
+    pair = run_experiment(conn, "vinegar", seed=int(trial_seed), sim_cfg=cfg,
+                          require_inputs=True, enforce_rush_hour=True)
+    return (pair.stimulus.counts[:, kc].toarray() * (1000 / cfg.bin_ms)).mean(axis=1)
+
+
+def appendix(conn, path, seed, n_jobs=1):
     """Generate independent five-trial averages with a full second of baseline."""
     kc = select_population(conn, r"^KCg(?:-|$)")
     if not kc.any():
@@ -33,12 +50,14 @@ def appendix(conn, path, seed):
     recorded = load_empirical_kc(path)
     cfg = replace(DEFAULT_SIM_CFG, onset_ms=1000., duration_ms=2000.)
     rng = np.random.default_rng([seed, 510])
-    traces = []
-    for trial_seed in rng.choice(2**31, size=60, replace=False):
-        pair = run_experiment(conn, "vinegar", seed=int(trial_seed), sim_cfg=cfg,
-                              require_inputs=True, enforce_rush_hour=True)
-        rates = pair.stimulus.counts[:, kc].toarray() * (1000 / cfg.bin_ms)
-        traces.append(rates.mean(axis=1))
+    trial_seeds = rng.choice(2**31, size=60, replace=False).tolist()
+    init = (conn, kc, cfg, EXPERIMENTS["vinegar"])
+    if n_jobs > 1:  # The 60 trials are independent; order of results is preserved by map.
+        with ProcessPoolExecutor(min(n_jobs, 60), initializer=_init_trials, initargs=init) as pool:
+            traces = list(pool.map(_kc_trace, trial_seeds))
+    else:
+        _init_trials(*init)
+        traces = [_kc_trace(s) for s in trial_seeds]
     batches = np.asarray(traces).reshape(12, 5, -1).mean(axis=1).T
     sim, flies = kc_response_scores(batches, recorded, bin_ms=cfg.bin_ms, onset_ms=cfg.onset_ms)
     alignment = compare_sim_vs_real(batches.mean(axis=1), recorded, bin_ms=cfg.bin_ms, onset_ms=cfg.onset_ms)
@@ -105,7 +124,7 @@ def analyze(conn, cfg, args):
     report.update(wiring=tests, calibration=calibration, radius=args.radius, wiring_smoke=smoke)
     report["variance"] = {r: variation_across_experiments(df, "delta_rates_hz")
                           for r, df in trials[trials.roi == "whole_brain"].groupby("rung") if df.valid.any()}
-    report["appendix"] = appendix(conn, args.recordings, cfg.base_seed)
+    report["appendix"] = appendix(conn, args.recordings, cfg.base_seed, cfg.n_jobs)
     if not smoke and all(row["reject"] is not None for row in tests.values()):
         family = {mode: row["p"] for mode, row in tests.items()}
         report["joint_holm"] = holm_adjust({**family, "appendix": report["appendix"]["permutation_p"]})
@@ -131,6 +150,8 @@ def main():
     parser.add_argument("--out-dir", type=Path, default=Path("outputs/demo"))
     parser.add_argument("--recordings", type=Path, default=ROOT / "data/aragon_gamma_2p.csv")
     parser.add_argument("--native-only", action="store_true")
+    parser.add_argument("--appendix-only", action="store_true",
+                        help="Only the simulated vs recorded gamma KC comparison (60 trials over --n-jobs)")
     parser.add_argument("--optimize", action="store_true", help="Include a small exploratory ES run")
     parser.add_argument("--radius", type=float)
     parser.add_argument("--n-draws", type=int, default=4)
@@ -153,11 +174,19 @@ def main():
         apply_drive_calibration(json.loads(args.drive_calibration.read_text())["drive_amps"])
     if args.synthetic and args.radius is None:
         args.radius = 80.
-    if not args.native_only and (args.radius is None or not np.isfinite(args.radius) or args.radius < 0):
+    if not (args.native_only or args.appendix_only) and (args.radius is None or not np.isfinite(args.radius) or args.radius < 0):
         parser.error("Specify a finite nonnegative --radius for spatial draws")
-    if not args.native_only and not (4 <= args.n_draws <= 20 or args.n_draws >= 99):
+    if not (args.native_only or args.appendix_only) and not (4 <= args.n_draws <= 20 or args.n_draws >= 99):
         parser.error("Use 4–20 draws for smoke or >=99 draws for inference")
     conn = make_synthetic_connectome(150, seed=args.seed) if args.synthetic else load_binary_connectome(args.data_dir)
+    if args.appendix_only:
+        args.out_dir.mkdir(parents=True, exist_ok=True)
+        result = appendix(conn, args.recordings, args.seed, args.n_jobs)
+        path = args.out_dir / "appendix.json"
+        path.write_text(json.dumps(json.loads(pd.Series(result).to_json(double_precision=15)), indent=2) + "\n")
+        print("KC permutation p", result["permutation_p"], "shape r", result["shape_r"])
+        print(path)
+        return
     cfg = SweepConfig(rungs=("standard",) if args.native_only else ("standard", *RUNGS),
                       n_draws=1 if args.native_only else args.n_draws, n_seeds=args.n_seeds,
                       rewire_kwargs=None if args.native_only else {"radius": args.radius},
