@@ -77,3 +77,59 @@ def test_multi_cpu_sweep_submission(tmp_path, design):
     subprocess.run([*worker, "wiring", "summarize"], cwd=tmp_path, env=wenv, check=True)
     command = (tmp_path / "commands").read_text().splitlines()[-1]
     assert "scripts/run_pipeline.py --nmf" in command and "--shard-id" not in command
+
+
+def _sweep_sandbox(tmp_path):
+    (tmp_path / "scripts").mkdir()
+    for name in ("submit_sweep.sh", "torch_sweep.sbatch"):
+        shutil.copy(ROOT / "scripts" / name, tmp_path / "scripts")
+    (tmp_path / "input").mkdir()
+    for name in ("meta.json", "neurons.bin", "ntsign.bin", "graph_w3.bin"):
+        (tmp_path / "input" / name).write_bytes(b"x")
+    python = tmp_path / ".venv/bin/python"
+    python.parent.mkdir(parents=True)
+    python.write_text('#!/bin/bash\necho "$@" >> commands\n')
+    python.chmod(0o755)
+    stub = tmp_path / "sbatch"
+    stub.write_text('#!/bin/bash\necho "SWEEP_OUTPUT=${SWEEP_OUTPUT:-} $@" >> calls\necho "77;cluster"\n')
+    stub.chmod(0o755)
+    env = {k: v for k, v in os.environ.items() if k not in ("CPUS", "MEM", "TIME", "SWEEP_OUTPUT")}
+    return python, dict(env, PATH=f"{tmp_path}:{os.environ['PATH']}")
+
+
+def test_two_day_profiles(tmp_path):
+    python, env = _sweep_sandbox(tmp_path)
+    submit = ["bash", "scripts/submit_sweep.sh", "proj"]
+    missing = subprocess.run([*submit, "fast"], cwd=tmp_path, env=env, capture_output=True)
+    assert missing.returncode == 2 and b"--radius" in missing.stderr
+
+    subprocess.run([*submit, "fast", "--radius", "5000"], cwd=tmp_path, env=env, check=True)
+    calls = (tmp_path / "calls").read_text().splitlines()
+    assert len(calls) == 3
+    array, summary, appendix = calls
+    assert "--cpus-per-task=20 --mem=64G --time=02:00:00" in array and "--array=0-19%20" in array
+    assert array.endswith("dissociation run --n-draws 99 --n-seeds 1 --radius 5000")
+    assert "--cpus-per-task=8 --mem=64G --time=04:00:00 --dependency=afterok:77" in summary
+    assert summary.endswith("dissociation summarize --n-draws 99 --n-seeds 1 --radius 5000")
+    assert appendix.endswith("appendix run") and "--cpus-per-task=20" in appendix
+
+    (tmp_path / "calls").unlink()
+    subprocess.run([*submit, "rehearse", "--radius", "5000"], cwd=tmp_path, env=env, check=True)
+    calls = (tmp_path / "calls").read_text().splitlines()
+    assert len(calls) == 2 and all(c.startswith("SWEEP_OUTPUT=outputs/torch-rehearsal ") for c in calls)
+    assert "--array=0-1%20" in calls[0] and calls[0].endswith("--n-draws 4 --n-seeds 1 --radius 5000")
+
+    # Worker: the committed MaleCNS calibration is used when no fresh one exists.
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/malecns_drive_calibration.json").write_text("{}")
+    wenv = dict(env, SLURM_SUBMIT_DIR=str(tmp_path), SLURM_JOB_ID="77", SLURM_CPUS_PER_TASK="20",
+                SWEEP_PYTHON=str(python))
+    subprocess.run(["bash", "scripts/torch_sweep.sbatch", "appendix", "run"], cwd=tmp_path, env=wenv, check=True)
+    command = (tmp_path / "commands").read_text().splitlines()[-1]
+    assert command == ("-u scripts/run_pipeline.py --appendix-only --data-dir input --n-jobs 20 "
+                       "--out-dir outputs/torch/appendix --drive-calibration config/malecns_drive_calibration.json")
+    (tmp_path / "outputs/torch").mkdir(parents=True)
+    (tmp_path / "outputs/torch/drive_calibration.json").write_text("{}")
+    subprocess.run(["bash", "scripts/torch_sweep.sbatch", "dissociation", "summarize"], cwd=tmp_path, env=wenv, check=True)
+    command = (tmp_path / "commands").read_text().splitlines()[-1]
+    assert "--drive-calibration outputs/torch/drive_calibration.json" in command
