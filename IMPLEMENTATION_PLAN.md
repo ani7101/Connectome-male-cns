@@ -285,7 +285,7 @@ The proposal draft ("Connectomes: Reliability and Rehabilitation") adds lesion d
 ### Infrastructure
 
 - **Runner:** `common_lesion_seeds` (paired deficits), `rhythm`, and `shard_strategy="block"` (contiguous shards that touch few wiring draws). New options enter sweep digests only when set, so existing caches and outputs stay valid.
-- **NYU Torch multi-CPU:** `scripts/torch_sweep.sbatch` runs each array shard across `--cpus-per-task` worker processes. `scripts/submit_sweep.sh ACCOUNT {rehearse|fast|appendix|calibrate|wiring|dissociation|all} [SHARDS] ...` submits shards plus a dependent reducer. `fast` is the two-day plan, and `all` chains calibration first. Workers rewire draws ahead of their simulations. `setup_torch.sh` installs scikit-learn 1.6.1. Guide: `docs/torch-pilot.md#multi-cpu-sweeps`.
+- **NYU Torch multi-CPU:** `scripts/torch_sweep.sbatch` runs each array shard across `--cpus-per-task` worker processes. `scripts/submit_sweep.sh ACCOUNT {full|rehearse|appendix|calibrate|wiring|dissociation|all} [SHARDS] ...` submits shards plus a dependent reducer. `full` (alias `fast`) runs the whole design in one sweep, and `all` chains calibration first. The simulator adds only the synapses of cells that fired each step (2.8× faster on MaleCNS). Workers rewire draws ahead of their simulations. `setup_torch.sh` installs scikit-learn 1.6.1. Guide: `docs/torch-pilot.md#multi-cpu-sweeps`.
 - **Results:** `results.iter_archives` is the single verified archive reader, shared by readout tables and the NMF loader.
 
 ### Wave plan
@@ -295,7 +295,7 @@ The proposal draft ("Connectomes: Reliability and Rehabilitation") adds lesion d
 | 7 | Calibration, extended tasks, rhythm, runner options | `experiments.py`, `sim.py`, `runner.py`, `results.py`, tests, `scripts/calibrate_drive.py` | `pytest` |
 | 8 | Dissociation and NMF latent modules plus CLIs | `dissociation.py`, `latent.py`, `scripts/run_dissociation.py`, `scripts/run_pipeline.py`, tests | `pytest` and synthetic 2×2×2 smoke |
 | 9 | Torch multi-CPU and docs | `scripts/torch_sweep.sbatch`, `scripts/submit_sweep.sh`, packaging, `docs/dissociation.md`, README, PROGRESS, LOGS | `pytest`, stubbed `sbatch` routing |
-| 10 (in progress) | MaleCNS runs | calibrated native gate → native 2×2 (8 seeds, done) → Torch two-day plan: `rehearse`, then `fast` (one 2×2×2 lesion sweep, 99 draws/rung, 1 seed, courtship as a third task, intact jobs reused for the three-task wiring test, parallel γ KC appendix; ~200 CPU-h) → rhythm vs no rhythm (optional, doubles the sweep) | report JSONs, LOGS entry |
+| 10 (in progress) | MaleCNS runs | calibrated native gate → native 2×2 (8 seeds, done) → Torch full design: `rehearse`, then `full` (one 2×2×2 lesion sweep over three tasks, 100 draws/rung, 2 seeds, intact jobs reused for the complete wiring report, single γ KC appendix in reduction, 15,030 design pairs) → rhythm vs no rhythm (a second `full` run with `--rhythm-hz`, doubles the cost) | report JSONs, LOGS entry |
 
 ### Open decisions for the authors
 

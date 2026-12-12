@@ -38,7 +38,7 @@ my_slurm_accounts
 bash scripts/setup_torch.sh
 ```
 
-Continue only after checksum verification prints OK. Use a new directory if the name already exists. Setup uses uv to provision Python 3.12 in a project-local virtual environment and installs NumPy 1.26.4, SciPy 1.17.1, and pandas 2.2.3. It uses python3 with pip to bootstrap uv locally if needed. Setup requires package download access. For an existing Python 3.12 installation, an alternative is `python3.12 -m venv .venv` followed by `.venv/bin/python -m pip install numpy==1.26.4 scipy==1.17.1 pandas==2.2.3`. The compute jobs invoke that interpreter directly. [NYU virtual environments](https://services.rt.nyu.edu/docs/hpc/tools_and_software/python_packages_with_virtual_environments/)
+Continue only after checksum verification prints OK. Use a new directory if the name already exists. Setup uses uv to provision Python 3.12 in a project-local virtual environment and installs NumPy 1.26.4, SciPy 1.17.1, pandas 2.2.3, scikit-learn 1.6.1 and Gymnasium 0.29.1. It uses python3 with pip to bootstrap uv locally if needed. Setup requires package download access. For an existing Python 3.12 installation, an alternative is `python3.12 -m venv .venv` followed by `.venv/bin/python -m pip install numpy==1.26.4 scipy==1.17.1 pandas==2.2.3 scikit-learn==1.6.1 gymnasium==0.29.1`. The compute jobs invoke that interpreter directly. [NYU virtual environments](https://services.rt.nyu.edu/docs/hpc/tools_and_software/python_packages_with_virtual_environments/)
 
 ## 3. Submit and monitor
 
@@ -104,57 +104,77 @@ Both local designs passed activity guards. Only the synthetic fixture cleared th
 
 ## Multi-CPU sweeps
 
-The pilot above runs one single-CPU job per pair. The sweeps below use [submit_sweep.sh](../scripts/submit_sweep.sh) and [torch_sweep.sbatch](../scripts/torch_sweep.sbatch). Each array task runs one **contiguous block** of the job grid (`--shard-strategy block`) with `--n-jobs $SLURM_CPUS_PER_TASK` worker processes. Workers rewire upcoming wiring draws while earlier draws simulate, so no CPU waits on the slow rung 3–5 rewiring. A dependent reducer reruns the design without sharding, verifies every archive, fills any gap and reduces once. BLAS threads stay at one per worker.
+The pilot above runs one single-CPU job per pair. The sweeps below use [submit_sweep.sh](../scripts/submit_sweep.sh) and [torch_sweep.sbatch](../scripts/torch_sweep.sbatch). Each array task runs one **contiguous block** of the job grid (`--shard-strategy block`) with `--n-jobs $SLURM_CPUS_PER_TASK` worker processes. Workers rewire upcoming wiring draws while earlier draws simulate, to overlap simulation and rewiring. A dependent reducer reruns the design without sharding, verifies every archive, fills any gap and reduces once. BLAS threads stay at one per worker.
 
 Rerun `bash scripts/setup_torch.sh` in an existing directory to add scikit-learn 1.6.1, which the NMF step needs. Repackage with `python3 scripts/package_torch.py` to ship the new scripts, the recording excerpt, the committed drive calibration and this guide.
 
-### Two-day plan (recommended)
+### Full design on Torch (recommended)
 
-This plan answers both questions with one sweep over all three tasks: about **200 CPU-hours**, down from 280–400 for the separate stages. Every job asks for at most **32 CPUs**. After the jobs start, it needs about 40 minutes of wall time when all 12 shards run at once. If 32 CPUs is your total allowance, so only one shard runs at a time, it needs about 7 hours. Either way, it finishes well inside two days with a day of queue waiting to spare.
+Run **rehearse first**. It tests the actual graph and the same workers with four draws per rung. The full workflow uses 501 graphs (original and 100 draws per rung), three tasks, five conditions (intact, A, B and two matched controls) and two seeds. That is **15,030 paired runs**, plus the independent 60-pair γ KC comparison. The two seeds support graph-level comparisons. The smallest possible native seed sign-flip p is 0.25. Use the separate eight-seed native design in [dissociation.md](dissociation.md) for the native test.
 
-| What changed | Why it is safe |
+#### Finish as early as possible within a two-day allocation
+
+The 48 hours are a ceiling on elapsed time, including queue waits. Set the same absolute cutoff once on the Torch login node before rehearsal, and keep it for retries. The example reserves one hour for retrieval. If your allocation expires sooner, supply its earlier cutoff. [Slurm deadline semantics](https://slurm.schedmd.com/sbatch.html#OPT_deadline) allow the scheduler to remove a pending job that no longer has time to finish. The option cannot guarantee a start or completion.
+
+```bash
+export SWEEP_DEADLINE="$(date -d '+47 hours' '+%Y-%m-%dT%H:%M:%S')"
+echo "$SWEEP_DEADLINE"
+my_slurm_accounts
+```
+
+Select concurrency from your actual account allowance. [NYU's scheduling guide](https://services.rt.nyu.edu/docs/hpc/submitting_jobs/slurm_submitting_jobs/) describes CPU and memory restrictions. Each array element asks for 32 CPUs and 112G. One reducer follows the array with 8 CPUs and 64G. It computes the appendix once even when the three-task response gate fails. No extra appendix job competes for capacity. You can run `appendix` separately if an array fails.
+
+| Concurrent shards | Peak requested CPUs | Full array waves | Full compute limits summed by wave, including reduction |
+|---:|---:|---:|---:|
+| 12 | 384 | 1 | 6 h |
+| 4 | 128 | 3 | 10 h |
+| 2 | 64 | 6 | 16 h |
+| 1 | 32 | 12 | 28 h |
+
+These are budgets at the requested 2 h per wave and 4 h for the reducer, assuming immediate scheduling. The rehearsal adds up to 6 h at two concurrent shards or 8 h at one. The combined single-slot budget is 36 h before queue delays. A previous local estimate of 15–25 minutes per full shard is an extrapolation from four workers. Torch timing, storage contention, preemption and node speed are unmeasured. Each job ends as soon as it finishes. Use the largest affordable concurrency that starts promptly. The default array allows all 12 shards to run at once.
+
+| Optimization | What it keeps exactly |
 |---|---|
-| One lesion sweep replaces the separate wiring sweep. Its intact jobs feed the original-versus-shuffled wiring test (`intact_wiring` in `report.json`). | The intact jobs are rescored on the registered readouts (vinegar: γ KC and MBON), not the lesion-free ones, so readout, statistic, calibration guard and Holm correction are the same as in `run_pipeline.py`. |
-| All three tasks run. Vinegar (reward) and looming (threat) form the 2×2 lesion design; courtship (`female_fly`) runs every wiring and lesion condition as a third task. | The intact wiring test keeps the original equal-weight three-task statistic, and the NMF separability test covers all three tasks. Courtship was 0.17 Hz locally, below the 1 Hz readiness gate, so check `native` courtship in the report before interpreting it. |
-| 1 seed per graph instead of 2. | The original and every shuffled graph go through the same procedure, so the rank test stays exact. Fewer seeds lowers power, not validity. The 8-seed native 2×2 already ran locally ([dissociation.md](dissociation.md)). |
-| 99 draws per rung instead of 100. | 99 is the smallest count for a Holm decision across five rungs (minimum p = 1/100). |
-| Calibration is reused from `config/malecns_drive_calibration.json`. | It was computed on the same four input files with the same code. |
-| The γ KC appendix runs as its own 30-CPU job instead of serially inside a reducer. | Trials are independent. The parallel result is identical to the serial one. |
-| Faster rung 3–5 rewiring: chunked random draws, no per-swap NumPy calls. One rewire takes 84 s (rung 3) to 160 s (rung 5) instead of about 5–8 minutes. | Same swap chain and constraints. The sampler version enters the sweep digest, so older caches are never mixed in. |
+| **Event-driven synaptic input.** Each step adds only the outgoing synapses of the cells that fired, instead of multiplying the full 6.2 M-synapse matrix. A MaleCNS stimulus/blank pair takes 10.2 s instead of 28.6 s alone, and about 15 s instead of about 73 s with workers running side by side. | The same model and the same additions in the same order. Without the inhibitory gain the input is bit-identical to `W @ x`; with it, SciPy may fuse a multiply-add, so the input agrees to about 1e-14 (spikes were identical on all three MaleCNS tasks). The kernel name enters the sweep digest, so archives from the old kernel are refused, not mixed. |
+| **One sweep instead of two.** The intact jobs of the lesion sweep are exactly the wiring sweep's grid (3 tasks × 2 seeds × 100 draws × 5 rungs). `report.json` carries `intact_wiring` (three-task ranks, with decisions withheld below the response gate) and `wiring_report`, the `run_pipeline.py` report built from those jobs when the response gate passes: response gate, task integration, variation across experiments, wiring test with null calibration, γ KC appendix, joint Holm, spectra and the exploratory efficient-wiring search (`--optimize`). Its CSVs are in `dissociation/wiring/`. | The reducer reads both ROI definitions together and reuses 3,006 intact pairs. NMF separability under `nmf.separability_test` uses the common basis fitted on all valid conditions, so it may differ from an intact-only fit. |
+| **Faster rung 3–5 rewiring.** Chunked random draws and plain-float radius checks: 84 s (rung 3) to 160 s (rung 5) instead of 5–8 minutes. Workers rewire about a quarter of the pool ahead while the rest simulate. | Same swap chain and constraints. The sampler version enters the sweep digest. Pooled results equal serial results (test). |
+| **Calibration reused** from `config/malecns_drive_calibration.json`. | Computed on the same four input files with the same code. `calibrate` still runs on Torch if you want it fresh. |
+| **Reducer** | The appendix runs once, calibration is reused, and only the two reported spectral radii are calculated. This avoids a large sparse Laplacian factorization. The NMF phase can use up to eight BLAS threads once simulation workers exit. |
 
-All five rungs, the matched lesion controls, NMF and the appendix are kept.
-
-**Suggested order.** Fix the rung 5 radius from anatomy before running anything (see below). Also settle the activity guard for shuffled graphs ([open decision 6](../IMPLEMENTATION_PLAN.md)). In a local check, all four MaleCNS rung 3 draws failed it on two tiny regions. The rehearsal report shows how many draws per rung pass.
+**Suggested order.** Fix the rung 5 radius from anatomy before running anything (see below). Also settle the activity guard for shuffled graphs ([open decision 6](../IMPLEMENTATION_PLAN.md)). In a local check, all four MaleCNS rung 3 draws failed it on two tiny regions. The rehearsal reports failures by rung and test.
 
 ```bash
 account=REPLACE_WITH_ACCOUNT_COLUMN
+export MAX_CONCURRENT=1          # raise to 2, 4 or 12 if the account supports it
 R=REPLACE_WITH_RADIUS            # source coordinate units, chosen before looking at results
 
-# 0. Rehearsal: 4 draws per rung, 1 seed, 2 shards x 32 CPUs -> outputs/torch-rehearsal.
-#    About 210 pairs, ~5 CPU-hours, ~15 min after start. Checks timing and memory at full scale.
+# 0. Rehearsal: the full design at 4 draws per rung, 2 shards x 32 CPUs -> outputs/torch-rehearsal.
+#    630 pairs. Checks timing, memory and guard pass rates at full scale.
 bash scripts/submit_sweep.sh "$account" rehearse --radius "$R"
-sacct -j ARRAY_JOB_ID --format=JobID,Elapsed,MaxRSS,State     # each shard should take < 30 min, MaxRSS < 112G
+sacct -j ARRAY_JOB_ID --format=JobID,Elapsed,MaxRSS,State     # each shard should take < 20 min, MaxRSS < 112G
 
-# 1. Full run: 12 shards x 32 CPUs (2 h limit each), an 8-CPU reducer, and a 30-CPU appendix job.
+# 1. Full design: 12 shards x 32 CPUs (2 h limit each), then an 8-CPU reducer including the appendix.
 #    If 32 CPUs is your total allowance, add MAX_CONCURRENT=1 in front so shards run one at a time.
-#    About 7,440 pairs over three tasks, ~200 CPU-hours.
-bash scripts/submit_sweep.sh "$account" fast --radius "$R"
+bash scripts/submit_sweep.sh "$account" full --radius "$R"      # "fast" is an alias of "full"
 
 # 2. Results
-#    outputs/torch/dissociation/report.json   intact_wiring (H1), readout + latent DDI rank tests, factorial table, NMF
+#    outputs/torch/dissociation/report.json   intact_wiring, wiring_report (run_pipeline.py report), readout and
+#                                             latent DDI rank tests, sign-flip test, factorial table, NMF separability
+#    outputs/torch/dissociation/wiring/       trials.csv, activations.csv, scores.csv of the intact jobs
 #    outputs/torch/appendix/appendix.json     simulated vs recorded gamma KC permutation test
 ```
 
-If the rehearsal shards run longer than 30 minutes, raise the limit (`TIME=04:00:00`) or use more shards (`fast 24 --radius "$R"`). If memory fails, set `MEM=160G` or lower the CPUs (`CPUS=24 MEM=96G`). With fewer CPUs per job, use more shards so each still fits the time limit. To recalibrate drive on Torch first, run `bash scripts/submit_sweep.sh "$account" calibrate`. Later stages then prefer `outputs/torch/drive_calibration.json` over the committed file.
+Check `guard_failures`, the standard DDI validity and `wiring_report.response_gate` in `outputs/torch-rehearsal/dissociation/report.json` before committing the full budget. If failures persist, investigate the invalid conditions first. Do not relax the guard based on which changes yield significance. Verify array and reducer states with sacct. Use a new output root when the design changes.
+
+A failed shard cancels the reducer. Resubmit the same `full` command: finished archives are reused and only missing pairs run. If a shard risks timing out, repartition pending work across more shards after accounting for the remaining window. Doubling wall times at one concurrent shard can exceed 48 hours. If memory fails, set `MEM=160G` or lower the CPUs (`CPUS=24 MEM=96G`). To recalibrate drive on Torch first, run `bash scripts/submit_sweep.sh "$account" calibrate`; later stages then prefer `outputs/torch/drive_calibration.json` over the committed file. The rhythm comparison (abstract question 3) is a second `full` run with `--rhythm-hz F` and `SWEEP_OUTPUT=outputs/torch-rhythm`; it doubles the cost.
 
 **Sizing (measured on MaleCNS locally).**
 
-- One paired run costs 65–110 s of CPU, depending on contention.
-- One rung 3–5 rewire costs 84–160 s and peaks at 3.2 GB.
-- A pickled graph is 89 MB.
-- The fast grid has (1 + 5 × 99) graphs × 3 tasks × 5 lesion conditions × 1 seed = 7,440 pairs, so each of the 12 shards gets about 620 pairs, roughly 30–40 minutes on 32 CPUs. Dropping courtship (`--extra-tasks` with no value overrides it) brings this back to 4,960 pairs and about 135 CPU-hours.
-- Memory per 32-CPU shard: up to 6 rewires at once (3.2 GB each) plus 32 simulating workers. 112G leaves headroom; the rehearsal's MaxRSS confirms it.
-- Each shard also recomputes its intact baselines (2 pairs) and the hub of each rung it touches.
+- One paired run: 10.2 s alone, about 15 s with 4 workers side by side (event-driven kernel).
+- One rung 3–5 rewire: 84–160 s, peak 3.2 GB. A pickled graph is 89 MB.
+- 15,030 pairs over 12 shards is about 1,250 pairs per shard, roughly 15–25 minutes on 32 CPUs, plus each shard's intact baselines and rung hubs.
+- Memory per 32-CPU shard: up to about 12 rewires ahead (3.2 GB each) plus 32 simulating workers, about 60 GB. 112G leaves headroom; the rehearsal's MaxRSS confirms it.
+- Reducer: reads every archive, fits NMF, runs the wiring report (with 60 appendix trials and the known-null calibration). Measure reduction separately. Its limit is 4 hours. Check the convergence curve before interpreting NMF.
 
 ### Individual stages
 
@@ -175,6 +195,6 @@ Environment overrides:
 - `MAX_CONCURRENT` (20 array tasks at once; `1` when 32 CPUs is your total allowance) and `SWEEP_OUTPUT` (`outputs/torch`).
 - CPU counts must be positive integers. All defaults stay at or below 32 CPUs per job.
 
-Job IDs are logged under `logs/`. The `wiring` stage stops at the response gate while courtship stays below 1 Hz, so pass `--experiments looming_threat vinegar` as shown.
+Job IDs are logged under `logs/`. The separate `wiring` stage stops at the response gate while courtship stays below 1 Hz; `full` reports the same gate in `wiring_report` and three-task ranks, with decisions withheld below the response gate in `intact_wiring`.
 
 **Choosing the radius.** Specify the rung 5 radius from anatomy before looking at edge lengths. Pass `--rungs rung1_full_shuffle rung2_sign_shuffle rung3_degree_strength_swap rung4_region_swap` to `run_dissociation.py` to omit rung 5. The five-rung rank test is then skipped, while deficits, DDIs and the factorial table are still reported. `run_pipeline.py` always requires all five rungs.

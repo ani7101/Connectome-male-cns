@@ -2,11 +2,13 @@
 # Submit multi-CPU Torch sweeps. Each array task runs one block shard on --cpus-per-task CPUs
 # (32 by default, the per-job ceiling we plan for; CPUS=16 etc. lowers it).
 #   bash scripts/submit_sweep.sh ACCOUNT DESIGN [SHARDS] [extra CLI args...]
-# DESIGN (see docs/torch-pilot.md, "Two-day plan"):
-#   rehearse  fast sweep at 4 draws per rung on 2 shards -> outputs/torch-rehearsal (about 15 min). Needs --radius.
-#   fast      lesion 2x2x2 sweep, 99 draws per rung, 1 seed, 12 shards, with courtship (female_fly)
-#             as a third task; it also yields the three-task intact wiring test. Submits the gamma KC
-#             appendix job alongside. Needs --radius.
+# DESIGN (see docs/torch-pilot.md, "Full design on Torch"):
+#   full      the whole design in one sweep: 5 rungs x 100 draws, 3 tasks (vinegar, looming, courtship),
+#             2 seeds, intact + lesions A/B + matched controls, NMF, the full run_pipeline.py wiring report
+#             (gate, integration, variance, wiring test, appendix, joint Holm, spectra, efficiency search)
+#             from the same intact jobs, including a single gamma KC appendix calculation. 12 shards. Needs --radius.
+#   fast      alias of full (kept so older commands still run the whole design).
+#   rehearse  full at 4 draws per rung on 2 shards -> outputs/torch-rehearsal (about 10 min). Needs --radius.
 #   appendix  simulated vs recorded gamma KC comparison only (one job).
 #   calibrate | wiring | dissociation | all   individual stages (25 shards, 112G by default;
 #             calibration alone keeps 64G because it never rewires).
@@ -16,11 +18,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 account=${1:?Pass the exact Account value from my_slurm_accounts}
-design=${2:?Expected rehearse, fast, appendix, calibrate, wiring, dissociation or all}
+design=${2:?Expected full, rehearse, appendix, calibrate, wiring, dissociation or all}
 shift 2
+[[ $design == fast ]] && design=full
 case "$design" in
   rehearse) default_shards=2 ;;
-  fast) default_shards=12 ;;
+  full) default_shards=12 ;;
   *) default_shards=25 ;;
 esac
 shards=$default_shards
@@ -32,22 +35,33 @@ for f in meta.json neurons.bin ntsign.bin graph_w3.bin; do
 done
 mkdir -p logs
 
-if [[ $design == rehearse || $design == fast ]]; then
+if [[ $design == rehearse || $design == full ]]; then
   [[ " $* " == *" --radius "* ]] || { echo "$design needs --radius (rung 5 spatial swap radius)" >&2; exit 2; }
-  # Sized from measured MaleCNS costs: ~75 s CPU per paired run, 84-160 s per rung 3-5 rewire,
-  # 3.2 GB peak per rewiring worker (at most ceil(workers/10)+2 rewires run at once).
-  # One 32-CPU shard of the fast design (~620 pairs over three tasks) finishes in about 30-40 min.
+  # Sized from measured MaleCNS costs: ~15 s CPU per paired run with the event-driven simulator
+  # (4 concurrent workers), 84-160 s per rung 3-5 rewire, 3.2 GB peak per rewiring worker
+  # (about 12 rewires run ahead on 32 workers). One 32-CPU shard of the full design
+  # (~1,250 pairs) finishes in about 15-25 min.
   cpus=${CPUS:-32} mem=${MEM:-112G} time=${TIME:-02:00:00}
   sum_cpus=${SUMMARY_CPUS:-8} sum_mem=${SUMMARY_MEM:-64G} sum_time=${SUMMARY_TIME:-04:00:00}
 else
-  # Same runner and worker count as fast, so the same memory: concurrent rewires plus 32 simulators.
+  # Same runner and worker count as full, so the same memory: concurrent rewires plus 32 simulators.
   cpus=${CPUS:-32} mem=${MEM:-112G} time=${TIME:-08:00:00}
   sum_cpus=${SUMMARY_CPUS:-$cpus} sum_mem=${SUMMARY_MEM:-$mem} sum_time=${SUMMARY_TIME:-$time}
 fi
 for n in "$cpus" "$sum_cpus" "${APPENDIX_CPUS:-30}"; do
   [[ $n =~ ^[1-9][0-9]*$ ]] || { echo "CPU counts must be positive integers, got '$n'" >&2; exit 2; }
 done
+limit=${MAX_CONCURRENT:-20}
+[[ $limit =~ ^[1-9][0-9]*$ ]] || { echo "MAX_CONCURRENT must be positive" >&2; exit 2; }
 batch=(sbatch --parsable --account="$account")
+# Use one absolute cluster-local cutoff across submissions, dependencies and retries.
+if [[ -n ${SWEEP_DEADLINE:-} ]]; then
+  [[ $SWEEP_DEADLINE =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || {
+    echo "SWEEP_DEADLINE must be YYYY-MM-DDTHH:MM:SS in cluster time" >&2
+    exit 2
+  }
+  batch+=(--deadline="$SWEEP_DEADLINE")
+fi
 array_res=(--cpus-per-task="$cpus" --mem="$mem" --time="$time")
 sum_res=(--cpus-per-task="$sum_cpus" --mem="$sum_mem" --time="$sum_time")
 cal_res=(--cpus-per-task="$cpus" --mem="${MEM:-64G}" --time="$time")  # Calibration never rewires.
@@ -58,7 +72,7 @@ submit_design() {  # design dependency extra-args...
   [[ -n $dep ]] && after=(--dependency="afterok:$dep" --kill-on-invalid-dep=yes)
   local array summary
   array=$("${batch[@]}" "${array_res[@]}" ${after[@]+"${after[@]}"} --job-name="connectome-$name" \
-    --array="0-$((shards - 1))%${MAX_CONCURRENT:-20}" scripts/torch_sweep.sbatch "$name" run "$@")
+    --array="0-$((shards - 1))%$limit" scripts/torch_sweep.sbatch "$name" run "$@")
   array=${array%%;*}
   summary=$("${batch[@]}" "${sum_res[@]}" --dependency="afterok:$array" --kill-on-invalid-dep=yes \
     --job-name="connectome-$name-summary" scripts/torch_sweep.sbatch "$name" summarize "$@")
@@ -69,16 +83,16 @@ submit_appendix() {  # 60 independent 2 s vinegar trials; 30 CPUs run them in tw
   local job
   job=$("${batch[@]}" --cpus-per-task="${APPENDIX_CPUS:-30}" --mem="${APPENDIX_MEM:-72G}" \
     --time="${APPENDIX_TIME:-01:00:00}" --job-name=connectome-appendix scripts/torch_sweep.sbatch appendix run)
-  echo "appendix job=${job%%;*}"
+  echo "appendix job=${job%%;*}" | tee "logs/jobs-appendix-${job%%;*}.txt"
 }
 
 case "$design" in
   rehearse)
     export SWEEP_OUTPUT=${SWEEP_OUTPUT:-outputs/torch-rehearsal}
-    submit_design dissociation "" --n-draws 4 --n-seeds 1 --extra-tasks female_fly "$@" ;;
-  fast)
-    submit_design dissociation "" --n-draws 99 --n-seeds 1 --extra-tasks female_fly "$@"
-    submit_appendix ;;
+    submit_design dissociation "" --n-draws 4 --n-seeds 2 --extra-tasks female_fly --optimize "$@" ;;
+  full)
+    submit_design dissociation "" --n-draws 100 --n-seeds 2 --extra-tasks female_fly --optimize \
+      --appendix-out "${SWEEP_OUTPUT:-outputs/torch}/appendix/appendix.json" "$@" ;;
   appendix) submit_appendix ;;
   calibrate)
     job=$("${batch[@]}" "${cal_res[@]}" --job-name=connectome-calibrate scripts/torch_sweep.sbatch calibrate run "$@")

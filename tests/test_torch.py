@@ -98,27 +98,33 @@ def _sweep_sandbox(tmp_path):
     return python, dict(env, PATH=f"{tmp_path}:{os.environ['PATH']}")
 
 
-def test_two_day_profiles(tmp_path):
+@pytest.mark.parametrize("design", ["full", "fast"])  # fast is kept as an alias of the full design
+def test_full_design_profiles(tmp_path, design):
     python, env = _sweep_sandbox(tmp_path)
     submit = ["bash", "scripts/submit_sweep.sh", "proj"]
-    missing = subprocess.run([*submit, "fast"], cwd=tmp_path, env=env, capture_output=True)
+    missing = subprocess.run([*submit, design], cwd=tmp_path, env=env, capture_output=True)
     assert missing.returncode == 2 and b"--radius" in missing.stderr
 
-    subprocess.run([*submit, "fast", "--radius", "5000"], cwd=tmp_path, env=env, check=True)
+    subprocess.run([*submit, design, "--radius", "5000"], cwd=tmp_path, env=env, check=True)
     calls = (tmp_path / "calls").read_text().splitlines()
-    assert len(calls) == 3
-    array, summary, appendix = calls
+    assert len(calls) == 2
+    array, summary = calls
     assert "--cpus-per-task=32 --mem=112G --time=02:00:00" in array and "--array=0-11%20" in array
-    assert array.endswith("dissociation run --n-draws 99 --n-seeds 1 --extra-tasks female_fly --radius 5000")
+    full = ("--n-draws 100 --n-seeds 2 --extra-tasks female_fly --optimize "
+            "--appendix-out outputs/torch/appendix/appendix.json --radius 5000")
+    assert array.endswith("dissociation run " + full)
     assert "--cpus-per-task=8 --mem=64G --time=04:00:00 --dependency=afterok:77" in summary
-    assert summary.endswith("dissociation summarize --n-draws 99 --n-seeds 1 --extra-tasks female_fly --radius 5000")
+    assert summary.endswith("dissociation summarize " + full)
+    (tmp_path / "calls").unlink()
+    subprocess.run([*submit, "appendix"], cwd=tmp_path, env=env, check=True)
+    appendix = (tmp_path / "calls").read_text().strip()
     assert appendix.endswith("appendix run") and "--cpus-per-task=30 --mem=72G" in appendix
 
     (tmp_path / "calls").unlink()
     subprocess.run([*submit, "rehearse", "--radius", "5000"], cwd=tmp_path, env=env, check=True)
     calls = (tmp_path / "calls").read_text().splitlines()
     assert len(calls) == 2 and all(c.startswith("SWEEP_OUTPUT=outputs/torch-rehearsal ") for c in calls)
-    assert "--array=0-1%20" in calls[0] and calls[0].endswith("--n-draws 4 --n-seeds 1 --extra-tasks female_fly --radius 5000")
+    assert "--array=0-1%20" in calls[0] and calls[0].endswith("--n-draws 4 --n-seeds 2 --extra-tasks female_fly --optimize --radius 5000")
     assert "--cpus-per-task=32" in calls[0]
 
     (tmp_path / "calls").unlink()
@@ -150,3 +156,14 @@ def test_two_day_profiles(tmp_path):
     subprocess.run(["bash", "scripts/torch_sweep.sbatch", "dissociation", "summarize"], cwd=tmp_path, env=wenv, check=True)
     command = (tmp_path / "commands").read_text().splitlines()[-1]
     assert "--drive-calibration outputs/torch/drive_calibration.json" in command
+
+
+def test_single_slot_full_submits_no_overlapping_appendix(tmp_path):
+    _, env = _sweep_sandbox(tmp_path)
+    cmd = ["bash", "scripts/submit_sweep.sh", "proj", "full", "--radius", "5000"]
+    assert subprocess.run(cmd, cwd=tmp_path, env=dict(env, MAX_CONCURRENT="0")).returncode == 2
+    subprocess.run(cmd, cwd=tmp_path, env=dict(env, MAX_CONCURRENT="1", SWEEP_DEADLINE="2030-01-01T10:00:00"), check=True)
+    array, summary = (tmp_path / "calls").read_text().splitlines()
+    assert "--array=0-11%1" in array and "--dependency=afterok:77" in summary
+    assert "--appendix-out" in summary
+    assert all("--deadline=2030-01-01T10:00:00" in cmd for cmd in (array, summary))

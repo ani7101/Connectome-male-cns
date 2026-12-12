@@ -20,10 +20,37 @@ See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for full module contracts, 
 | **Wave 7** | Proposal alignment I: drive calibration, extended tasks, rhythm, runner options | **DONE** | `experiments.py`, `sim.py`, `runner.py`, `results.py`, `scripts/calibrate_drive.py` + tests | Branch `feat/lesion-nmf-dissociation` · `9d23457` experiments · `d6a82dc` rhythm · `95feac8` runner · `53b9460` results · `d079aff` presentation nit |
 | **Wave 8** | Proposal alignment II: lesion double dissociation (2×2, 2×2×2) and NMF latent tests | **DONE** | `dissociation.py` (Layer 4D), `latent.py` (Layer 4E), `scripts/run_dissociation.py`, `run_pipeline.py --nmf` + tests | `0eee207` dissociation · `02acc57` latent · `074ddcd` CLI · review fixes `0102129` (disjoint readouts, classical crossover), `cfc1a24` (separability floor) · synthetic 2×2×2 smoke: 630 jobs, native DDI 0.00 Hz, no crossover, NMF k = 4 (91.1%) |
 | **Wave 9** | NYU Torch multi-CPU sweeps and documentation | **DONE** | `scripts/torch_sweep.sbatch`, `scripts/submit_sweep.sh`, `setup_torch.sh`, `package_torch.py`, `docs/dissociation.md`, README, plan, logs | `b679a01` hpc · `87bd149` parallel baselines · **155/155 passing** (29 new tests) |
-| **Wave 10** | MaleCNS runs: calibrated native gate → native 2×2 → Torch 2×2×2 → rhythm comparison | **IN PROGRESS** (calibration done: looming 15.7 Hz, vinegar 2.35 Hz, courtship 0.17 Hz, so the gate fails on courtship · native 2×2 with 8 seeds: single dissociation (B abolishes looming, A raises MBON vinegar response), no crossover · two-day Torch plan ready: one 99-draw, 1-seed lesion sweep over all three tasks that also yields the intact wiring test, ~200 CPU-h · next: choose radius, rehearse, run) | `outputs/malecns/`, `outputs/torch/` | See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md#phase-2--alignment-with-the-neurips-proposal-draft-feat-lesion-nmf-dissociation) open decisions |
+| **Wave 10** | MaleCNS runs: calibrated native gate → native 2×2 → Torch 2×2×2 → rhythm comparison | **IN PROGRESS** (calibration done: looming 15.7 Hz, vinegar 2.35 Hz, courtship 0.17 Hz, so the three-task gate fails on courtship · native 2×2 with 8 seeds: single dissociation (B abolishes looming, A raises the MBON vinegar response), no crossover · Torch full design ready (Wave 11) · next: decide the shuffled-graph activity guard and the rung 5 radius, rehearse, run `full`) | `outputs/malecns/`, `outputs/torch/` | See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md#phase-2--alignment-with-the-neurips-proposal-draft-feat-lesion-nmf-dissociation) open decisions |
+| **Wave 11** | Torch speed and the full design in one sweep (nothing removed) | **DONE** (PR #6, open) | `sim.py` (event-driven input), `runner.py` (rewire lookahead, kernel provenance), `wiring.py` (vectorized swaps), `run_dissociation.py` (`intact_wiring`, `wiring_report`), `run_pipeline.py` (`analyze(tables=)`, `--appendix-only`), `submit_sweep.sh` / `torch_sweep.sbatch` (`full`, `rehearse`, `appendix`, 32 CPUs), presentation playback | See [Wave 11 detail](#wave-11-torch-speed-and-the-full-design) · **162/162 passing** |
 
 > [!NOTE]
 > `Project-proposal.pdf` and `response.txt` are intentionally left untracked in the repository root. Never modify or commit files inside `reference/`.
+
+---
+
+## Wave 11: Torch speed and the full design
+
+Work from the 2026-12-12 session, on `feat/lesion-nmf-dissociation` (PR #4 merged; PR #6 carries everything after it).
+
+**Design kept whole.** The Torch run covers every part of the experiment design: 5 rungs × 100 draws, 3 tasks (vinegar, looming, courtship), 2 seeds, intact + lesions A (γ KC) and B (LPLC2/LC4) + matched controls, readout and latent DDI, the sign-flip 2×2 test, NMF separability, the wiring test with known-null calibration and Holm, task integration and variation, spectra, the γ KC appendix, the joint Holm family and the efficient-wiring search. Nothing was dropped to save time; the speed comes from the optimizations below.
+
+| Change | Commit(s) | Effect |
+|---|---|---|
+| Code-review fixes of PR #4 | `0102129`, `cfc1a24` | Lesion readouts disjoint from lesions, classical crossover, separability floor |
+| FlyScope playback | `d589724` | Play keeps running in the vinegar, looming and courtship tabs |
+| Vectorized rung 3–5 swaps, rewiring on workers ahead of simulation | `4e10120` | One MaleCNS rewire 84–160 s instead of 5–8 min; sampler version in the sweep digest |
+| `intact_wiring` from the lesion sweep; `--appendix-only` in parallel | `7a7db48` | No separate wiring sweep; appendix over `--n-jobs` (identical to serial) |
+| Torch designs `rehearse`, `appendix`, committed drive calibration | `eaacbad`, `ced5be4` | One submit command; calibration reused from `config/malecns_drive_calibration.json` |
+| 32-CPU sizing | `85a3224` | Every job ≤ 32 CPUs; `MAX_CONCURRENT=1` for a 32-CPU total allowance |
+| Review fixes on PR #6 (gswon) | `d77756a`, `5d13e84` | `intact_wiring` scores registered readouts (γ KC + MBON for vinegar); rewiring stages get 112G |
+| Courtship kept as a third task | `1813cb1` | Three-task wiring statistic and NMF separability |
+| **Event-driven simulator** | this wave | Each step adds only the synapses of cells that fired: a MaleCNS pair 28.6 s → 10.2 s alone, ~73 s → ~15 s with workers side by side. Spikes identical on all three MaleCNS tasks; kernel tag `event-csc-1` in the sweep digest |
+| **Full design restored** (`full`, alias `fast`) | this wave | 100 draws, 2 seeds, 3 tasks, `--optimize`; `wiring_report` = the full `run_pipeline.py` report built from the intact jobs (no duplicate simulations) |
+| Rewire lookahead | this wave | About a quarter of the workers rewire ahead, so faster simulations do not wait on rewiring |
+
+**Torch plan.** The 15,030 pairs are divided across 12 shards with a single reducer, which runs the appendix once. On a 32-CPU total allocation the rehearsal and full run request at most 36 hours combined at one concurrent shard before queue delays. Use the shared cutoff in the [Torch guide](docs/torch-pilot.md). Actual Torch performance is unmeasured.
+
+**Decisions still open before the run.** (1) Activity guard for shuffled graphs: every local MaleCNS rung 3 draw failed only on `vnc_efferent` (94 cells) and `efferent_descending` (4 cells) at 0.93× global activity ([open decision 6](IMPLEMENTATION_PLAN.md)). (2) Rung 5 radius from anatomy. (3) Courtship readout: 0.17 Hz, below the 1 Hz gate, so `wiring_report` will likely stop at the gate while `intact_wiring` reports descriptive ranks only.
 
 ---
 
@@ -58,8 +85,9 @@ See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for full module contracts, 
 python3 scripts/calibrate_drive.py --data-dir reference/connectome-exploration/site/public/data --n-jobs 9 --out outputs/malecns/drive_calibration.json
 python3 scripts/run_dissociation.py --synthetic --n-draws 4 --n-seeds 2 --n-jobs 4 --extra-tasks female_fly   # 2x2x2 smoke
 python3 scripts/run_pipeline.py --synthetic --n-draws 4 --n-seeds 2 --nmf                                       # wiring null + NMF separability
-bash scripts/submit_sweep.sh ACCOUNT rehearse --radius R                                                     # Torch rehearsal, 2 shards
-bash scripts/submit_sweep.sh ACCOUNT fast --radius R                                                         # Torch two-day plan, 3 tasks, ~200 CPU-h, 12 x 32 CPUs
+bash scripts/submit_sweep.sh ACCOUNT rehearse --radius R                                                     # Torch rehearsal: full design at 4 draws, 2 shards
+bash scripts/submit_sweep.sh ACCOUNT full --radius R                                                         # Torch full design: 15,030 pairs, 12 x 32 CPUs (fast = alias)
+MAX_CONCURRENT=1 bash scripts/submit_sweep.sh ACCOUNT full --radius R                                        # same, when 32 CPUs is the total allowance
 ```
 
 ### 4. Copy-Pasteable Starter Prompts for `/swarm`
