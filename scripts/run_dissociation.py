@@ -44,14 +44,17 @@ def graph_test(per_graph, column="ddi", smoke=True):
     return test_wiring_null(float(native[column]), scores, flags, smoke=smoke)
 
 
-def intact_wiring_test(trials, cfg, smoke):
-    """Original vs shuffled wiring on intact readouts, reusing the sweep's intact jobs.
+def intact_wiring_test(conn, cfg, smoke):
+    """Original vs shuffled wiring on the registered readouts, reusing the sweep's intact jobs.
 
-    Same statistic and calibration guard as scripts/run_pipeline.py, so a separate wiring
-    sweep over these tasks is not needed.
+    The lesion tables score lesion-free readouts (for vinegar, MBONs without the gamma KCs).
+    This test re-reads the intact archives on each task's registered readout, so readout,
+    statistic and calibration guard match scripts/run_pipeline.py.
     """
     if not set(RUNGS) <= set(cfg.rungs):
         return None
+    selectors = {t: EXPERIMENTS[t].readout_pattern for t in cfg.experiments}
+    trials = summarize_results(cfg.out_dir, conn, selectors)["trials"]
     try:
         scores = wiring_scores(trials, cfg)
     except ValueError as exc:
@@ -64,7 +67,8 @@ def intact_wiring_test(trials, cfg, smoke):
         row["unique_wirings"] = int(scores.loc[mode].wiring.nunique())
         if not calibration[mode]["passed"] or row["unique_wirings"] < 2:
             row["reject"] = None
-    return {"tests": tests, "calibration": calibration, "smoke": smoke}
+    cells = {t: int(select_population(conn, p).sum()) for t, p in selectors.items()}
+    return {"tests": tests, "calibration": calibration, "smoke": smoke, "readout_cells": cells}
 
 
 def dissociate(deficits, args, label):
@@ -149,7 +153,7 @@ def main():
               "rhythm": None if cfg.rhythm is None else {"hz": cfg.rhythm.freq_hz, "amp": cfg.rhythm.amp},
               "drive_amps": {t: EXPERIMENTS[t].drive_amp for t in tasks},
               "readout": dissociate(deficits, args, "readout"),
-              "intact_wiring": intact_wiring_test(tables["trials"], cfg, smoke=args.n_draws < 99)}
+              "intact_wiring": intact_wiring_test(conn, cfg, smoke=args.n_draws < 99)}
 
     driven = np.zeros(len(conn.neuron_ids), dtype=bool)
     for t in tasks:  # Driven inputs respond to the stimulus by construction; keep the latent space downstream.
