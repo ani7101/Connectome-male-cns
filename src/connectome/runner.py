@@ -339,6 +339,14 @@ def _execute_job(task: tuple) -> dict[str, Any]:
     return _build_record(job, False, base_fp, wired_fp, lesioned_fp, rh_passed, rh_evaluated, job_input_digest)
 
 
+def _run_baseline(task: tuple) -> PairedSimResult:
+    """Picklable worker for one intact standard baseline pair."""
+    std_conn, experiment, seed, sim_cfg, rhythm, spec = task
+    if EXPERIMENTS.get(spec.name) != spec:
+        register_experiment(spec)
+    return run_experiment(std_conn, experiment, seed=seed, sim_cfg=sim_cfg, rhythm_drive=rhythm)
+
+
 def run_sweep(conn: Connectome, cfg: SweepConfig, shard_id: int = 0, num_shards: int = 1,
               shard_strategy: str = "stride") -> list[dict[str, Any]]:
     """Run or resume a sharded 10^x wiring sweep (`rewire -> apply_lesion -> run_experiment`)."""
@@ -373,22 +381,20 @@ def run_sweep(conn: Connectome, cfg: SweepConfig, shard_id: int = 0, num_shards:
     if pending:
         std_conn = rewire(conn, "standard", seed=cfg.base_seed)
         std_fp = wiring_fingerprint(std_conn)
-        baselines: dict[tuple[str, int], PairedSimResult] = {}
-        for _, job, _ in pending:
-            key = (job.experiment, job.seed_idx)
-            if key not in baselines:
-                b_seed = _derive_seed(cfg.base_seed, "standard", 0, job.experiment, "intact", job.seed_idx)
-                baselines[key] = run_experiment(std_conn, job.experiment, seed=b_seed, sim_cfg=cfg.sim_cfg,
-                                                rhythm_drive=cfg.rhythm)
-
+        keys = sorted({(job.experiment, job.seed_idx) for _, job, _ in pending})
         by_rung_draw: dict[str, dict[int, list[tuple[int, SweepJob, str]]]] = {}
         for item in pending:
             by_rung_draw.setdefault(item[1].rung, {}).setdefault(item[1].draw_id, []).append(item)
 
-        max_batch = max(len(items) for draw_map in by_rung_draw.values() for items in draw_map.values())
-        use_pool = cfg.n_jobs > 1 and len(pending) > 1
+        max_batch = max(len(keys), *(len(items) for draw_map in by_rung_draw.values() for items in draw_map.values()))
+        use_pool = cfg.n_jobs > 1 and (len(pending) > 1 or len(keys) > 1)
         with ExitStack() as stack:
             pool = stack.enter_context(ProcessPoolExecutor(max_workers=min(cfg.n_jobs, max_batch))) if use_pool else None
+            # Intact baselines are independent; run them across workers too.
+            b_tasks = [(std_conn, exp, _derive_seed(cfg.base_seed, "standard", 0, exp, "intact", s_idx),
+                        cfg.sim_cfg, cfg.rhythm, specs[exp]) for exp, s_idx in keys]
+            b_out = list(pool.map(_run_baseline, b_tasks)) if pool is not None else [_run_baseline(t) for t in b_tasks]
+            baselines: dict[tuple[str, int], PairedSimResult] = dict(zip(keys, b_out))
 
             def _run_batch(wired_conn: Connectome, wired_fp: str, batch: list[tuple[int, SweepJob, str]]) -> None:
                 tasks = []
