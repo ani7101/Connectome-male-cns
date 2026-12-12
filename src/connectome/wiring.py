@@ -129,12 +129,13 @@ def _bucket_swap_step(conn: Connectome, rng: np.random.Generator, use_regions: b
     _, reg = np.unique(conn.regions, return_inverse=True) if use_regions else (None, None)
     keys = list(zip(ow.tolist(), reg[oc].tolist(), reg[or_].tolist())) if use_regions else ow.tolist()
     if coords is not None and r_lim is not None:
-        r_bound = r_lim
+        r2_bound = r_lim * r_lim
+        xyz = coords.tolist()  # Plain floats: per-swap NumPy calls dominated rung 5 on large graphs.
 
         def in_r(a: int, b: int) -> bool:
-            diff = coords[a] - coords[b]
-            d2 = float(np.dot(diff, diff))
-            return math.isfinite(d2) and math.sqrt(d2) <= r_bound
+            pa, pb = xyz[a], xyz[b]
+            d2 = sum((u - v) * (u - v) for u, v in zip(pa, pb))
+            return d2 <= r2_bound  # NaN compares False, so missing coordinates never swap.
     else:
         def in_r(a: int, b: int) -> bool:
             return True
@@ -163,14 +164,19 @@ def _bucket_swap_step(conn: Connectome, rng: np.random.Generator, use_regions: b
     accepted = 0
     if n_attempts > 0:
         probs = np.asarray(pair_counts, dtype=np.float64) / total_pairs
+        sizes = np.asarray([len(b[0]) for b in buckets], dtype=np.int64)
         with np.errstate(invalid="ignore"):
             for start in range(0, n_attempts, _SWAP_CHUNK_SIZE):
                 chunk = min(_SWAP_CHUNK_SIZE, n_attempts - start)
-                for b_idx in rng.choice(len(buckets), size=chunk, p=probs).tolist():
+                # Draw each chunk's bucket and ordered edge pair in vectorized form; the
+                # accept/reject pass below stays sequential because swaps change occupancy.
+                b_arr = rng.choice(len(buckets), size=chunk, p=probs)
+                n_b = sizes[b_arr]
+                i_arr = np.minimum((rng.random(chunk) * n_b).astype(np.int64), n_b - 1)
+                j_arr = np.minimum((rng.random(chunk) * (n_b - 1)).astype(np.int64), n_b - 2)
+                j_arr += j_arr >= i_arr
+                for b_idx, i, j in zip(b_arr.tolist(), i_arr.tolist(), j_arr.tolist()):
                     br, bc, _ = buckets[b_idx]
-                    i = int(rng.integers(len(br)))
-                    j = int(rng.integers(len(br) - 1))
-                    j += j >= i
                     r1, c1, r2, c2 = br[i], bc[i], br[j], bc[j]
                     k1, k2 = r1 * N + c2, r2 * N + c1
                     if r1 == r2 or c1 == c2 or r1 == c2 or r2 == c1 or k1 in occ or k2 in occ or not (in_r(r1, c2) and in_r(r2, c1)):

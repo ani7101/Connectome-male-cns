@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from concurrent.futures import ProcessPoolExecutor
+from collections import deque
+from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
+import math
 from contextlib import ExitStack
 from dataclasses import asdict, dataclass
 import hashlib
@@ -29,6 +31,7 @@ DEFAULT_RUNGS: tuple[str, ...] = (
 )
 DEFAULT_EXPERIMENTS: tuple[str, ...] = ("looming_threat", "vinegar", "female_fly")
 _LESION_MODES = frozenset({"outgoing", "incoming", "both"})
+_SWAP_RUNGS = ("rung3_degree_strength_swap", "rung4_region_swap", "rung5_spatial_swap")
 _SHARD_STRATEGIES = frozenset({"stride", "block"})
 
 
@@ -208,6 +211,8 @@ def _sweep_provenance(cfg: SweepConfig, base_fp: str, meta_digest: str,
         design["rhythm"] = asdict(cfg.rhythm)
     if cfg.common_lesion_seeds:
         design["common_lesion_seeds"] = True
+    if any(r in _SWAP_RUNGS for r in cfg.rungs):  # Vectorized swap sampler draws a different (equally valid) chain.
+        design["swap_sampler"] = 2
     digest = hashlib.sha256(_canonical_json(design).encode()).hexdigest()
     logger.info("Sweep digest=%s neuron metadata=%s", digest[:12], meta_digest[:12])
     return {"sweep_digest": digest, "connectome_meta_digest": meta_digest}
@@ -347,6 +352,25 @@ def _run_baseline(task: tuple) -> PairedSimResult:
     return run_experiment(std_conn, experiment, seed=seed, sim_cfg=sim_cfg, rhythm_drive=rhythm)
 
 
+def _rewire_draw(task: tuple) -> tuple[Connectome, str]:
+    """Picklable worker: one constrained rewire plus its fingerprint (dominant cost on large graphs)."""
+    source, rung, seed, rewire_kw = task
+    wired = rewire(source, rung, seed=seed, **rewire_kw)
+    return wired, wiring_fingerprint(wired)
+
+
+class _InlineExecutor:
+    """Serial stand-in for ProcessPoolExecutor that returns already-completed futures."""
+
+    def submit(self, fn: Any, *args: Any) -> Future:
+        fut: Future = Future()
+        try:
+            fut.set_result(fn(*args))
+        except BaseException as exc:  # Surface the error where the result is read, as a pool would.
+            fut.set_exception(exc)
+        return fut
+
+
 def run_sweep(conn: Connectome, cfg: SweepConfig, shard_id: int = 0, num_shards: int = 1,
               shard_strategy: str = "stride") -> list[dict[str, Any]]:
     """Run or resume a sharded 10^x wiring sweep (`rewire -> apply_lesion -> run_experiment`)."""
@@ -389,43 +413,62 @@ def run_sweep(conn: Connectome, cfg: SweepConfig, shard_id: int = 0, num_shards:
         max_batch = max(len(keys), *(len(items) for draw_map in by_rung_draw.values() for items in draw_map.values()))
         use_pool = cfg.n_jobs > 1 and (len(pending) > 1 or len(keys) > 1)
         with ExitStack() as stack:
-            pool = stack.enter_context(ProcessPoolExecutor(max_workers=min(cfg.n_jobs, max_batch))) if use_pool else None
-            # Intact baselines are independent; run them across workers too.
-            b_tasks = [(std_conn, exp, _derive_seed(cfg.base_seed, "standard", 0, exp, "intact", s_idx),
-                        cfg.sim_cfg, cfg.rhythm, specs[exp]) for exp, s_idx in keys]
-            b_out = list(pool.map(_run_baseline, b_tasks)) if pool is not None else [_run_baseline(t) for t in b_tasks]
-            baselines: dict[tuple[str, int], PairedSimResult] = dict(zip(keys, b_out))
+            n_workers = min(cfg.n_jobs, max(len(pending), len(keys)))
+            pool = stack.enter_context(ProcessPoolExecutor(max_workers=n_workers)) if use_pool else _InlineExecutor()
+            # Intact baselines and each rung's Besag-Clifford hub are independent; start them together.
+            b_futs = [pool.submit(_run_baseline, (std_conn, exp, _derive_seed(cfg.base_seed, "standard", 0, exp, "intact", s_idx),
+                                                  cfg.sim_cfg, cfg.rhythm, specs[exp])) for exp, s_idx in keys]
+            draw_seeds: dict[str, list[int]] = {}
+            hub_futs: dict[str, Future] = {}
+            for rung in sorted(r for r in by_rung_draw if r != "standard"):
+                r_rng = np.random.default_rng(_derive_seed(cfg.base_seed, rung, 0, "__draws__", "__intact__", 0))
+                hub_seed = int(r_rng.integers(0, 2**31 - 1))
+                draw_seeds[rung] = r_rng.integers(0, 2**31 - 1, size=cfg.n_draws).tolist()
+                hub_futs[rung] = pool.submit(_rewire_draw, (conn, rung, hub_seed, rewire_kw))
+            baselines: dict[tuple[str, int], PairedSimResult] = {k: f.result() for k, f in zip(keys, b_futs)}
+            hubs = {rung: f.result()[0] for rung, f in hub_futs.items()}
+            del b_futs, hub_futs
 
-            def _run_batch(wired_conn: Connectome, wired_fp: str, batch: list[tuple[int, SweepJob, str]]) -> None:
-                tasks = []
-                for _, job, digest in batch:
+            inflight: dict[Future, int] = {}
+
+            def _collect(limit: int) -> None:
+                # Throttle so at most `limit` simulations are queued; bounds memory held by queued tasks.
+                while len(inflight) > limit:
+                    done, _ = wait(inflight, return_when=FIRST_COMPLETED)
+                    for fut in done:
+                        records[inflight.pop(fut)] = fut.result()
+
+            def _submit_batch(wired_conn: Connectome, wired_fp: str, batch: list[tuple[int, SweepJob, str]]) -> None:
+                for pos, job, digest in batch:
                     mask = None if job.lesion == "intact" else cfg.lesion_masks[job.lesion]
                     is_std_intact = job.rung == "standard" and job.lesion == "intact"
                     base = None if is_std_intact else baselines[(job.experiment, job.seed_idx)]
                     pre = baselines[(job.experiment, job.seed_idx)] if is_std_intact else None
-                    tasks.append((wired_conn, wired_fp, job, specs[job.experiment], cfg.sim_cfg, mask, cfg.lesion_mode,
-                                  base, base_fp, pre, digest, provenance, cfg.rhythm))
-                results = list(pool.map(_execute_job, tasks)) if pool is not None else [_execute_job(t) for t in tasks]
-                for (pos, _, _), rec in zip(batch, results):
-                    records[pos] = rec
+                    inflight[pool.submit(_execute_job, (wired_conn, wired_fp, job, specs[job.experiment], cfg.sim_cfg,
+                                                        mask, cfg.lesion_mode, base, base_fp, pre, digest,
+                                                        provenance, cfg.rhythm))] = pos
 
-            if "standard" in by_rung_draw:
-                for draw_id in sorted(by_rung_draw["standard"]):
-                    _run_batch(std_conn, std_fp, by_rung_draw["standard"][draw_id])
+            for draw_id in sorted(by_rung_draw.get("standard", {})):
+                _submit_batch(std_conn, std_fp, by_rung_draw["standard"][draw_id])
             del std_conn
 
-            for rung in sorted(r for r in by_rung_draw if r != "standard"):
-                r_seed = _derive_seed(cfg.base_seed, rung, 0, "__draws__", "__intact__", 0)
-                r_rng = np.random.default_rng(r_seed)
-                hub_seed = int(r_rng.integers(0, 2**31 - 1))
-                draw_seeds = r_rng.integers(0, 2**31 - 1, size=cfg.n_draws).tolist()
-                hub = rewire(conn, rung, seed=hub_seed, **rewire_kw)
-                for draw_id in sorted(by_rung_draw[rung]):
-                    wired_conn = rewire(hub, rung, seed=int(draw_seeds[draw_id]), **rewire_kw)
-                    wired_fp = wiring_fingerprint(wired_conn)
-                    _run_batch(wired_conn, wired_fp, by_rung_draw[rung][draw_id])
-                    del wired_conn
-                del hub
+            # Rewire upcoming draws on workers while earlier draws simulate. Enough lookahead keeps
+            # every CPU busy when one rewire costs more than one draw's share of simulation time.
+            units = deque((rung, draw_id) for rung in sorted(hubs) for draw_id in sorted(by_rung_draw[rung]))
+            lookahead = 1 if not use_pool else math.ceil(n_workers / max(1, max_batch)) + 2
+            ahead: deque[tuple[str, int, Future]] = deque()
+            while units or ahead:
+                while units and len(ahead) < lookahead:
+                    rung, draw_id = units.popleft()
+                    ahead.append((rung, draw_id, pool.submit(
+                        _rewire_draw, (hubs[rung], rung, int(draw_seeds[rung][draw_id]), rewire_kw))))
+                rung, draw_id, fut = ahead.popleft()
+                wired_conn, wired_fp = fut.result()
+                _submit_batch(wired_conn, wired_fp, by_rung_draw[rung][draw_id])
+                del wired_conn, fut
+                _collect(n_workers if use_pool else 0)
+            del hubs
+            _collect(0)
 
     final = [r for r in records if r is not None]
     n_skip = sum(1 for r in final if r["skipped"])
