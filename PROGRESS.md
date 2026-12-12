@@ -21,7 +21,7 @@ See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for full module contracts, 
 | **Wave 8** | Proposal alignment II: lesion double dissociation (2×2, 2×2×2) and NMF latent tests | **DONE** | `dissociation.py` (Layer 4D), `latent.py` (Layer 4E), `scripts/run_dissociation.py`, `run_pipeline.py --nmf` + tests | `0eee207` dissociation · `02acc57` latent · `074ddcd` CLI · review fixes `0102129` (disjoint readouts, classical crossover), `cfc1a24` (separability floor) · synthetic 2×2×2 smoke: 630 jobs, native DDI 0.00 Hz, no crossover, NMF k = 4 (91.1%) |
 | **Wave 9** | NYU Torch multi-CPU sweeps and documentation | **DONE** | `scripts/torch_sweep.sbatch`, `scripts/submit_sweep.sh`, `setup_torch.sh`, `package_torch.py`, `docs/dissociation.md`, README, plan, logs | `b679a01` hpc · `87bd149` parallel baselines · **155/155 passing** (29 new tests) |
 | **Wave 10** | MaleCNS runs: calibrated native gate → native 2×2 → Torch 2×2×2 → rhythm comparison | **IN PROGRESS** (calibration done: looming 15.7 Hz, vinegar 2.35 Hz, courtship 0.17 Hz, so the three-task gate fails on courtship · native 2×2 with 8 seeds: single dissociation (B abolishes looming, A raises the MBON vinegar response), no crossover · Torch full design ready (Wave 11) · next: decide the shuffled-graph activity guard and the rung 5 radius, rehearse, run `full`) | `outputs/malecns/`, `outputs/torch/` | See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md#phase-2--alignment-with-the-neurips-proposal-draft-feat-lesion-nmf-dissociation) open decisions |
-| **Wave 11** | Torch speed and the full design in one sweep (nothing removed) | **DONE** (PR #6, open) | `sim.py` (event-driven input), `runner.py` (rewire lookahead, kernel provenance), `wiring.py` (vectorized swaps), `run_dissociation.py` (`intact_wiring`, `wiring_report`), `run_pipeline.py` (`analyze(tables=)`, `--appendix-only`), `submit_sweep.sh` / `torch_sweep.sbatch` (`full`, `rehearse`, `appendix`, 32 CPUs), presentation playback | See [Wave 11 detail](#wave-11-torch-speed-and-the-full-design) · **162/162 passing** |
+| **Wave 11** | Torch speed and the full design in one sweep (nothing removed) | **DONE** (PR #6 merged as `d433163`) | `sim.py` (event-driven input), `runner.py` (rewire lookahead, kernel provenance), `wiring.py` (vectorized swaps), `run_dissociation.py` (`intact_wiring`, `wiring_report`), `run_pipeline.py` (`analyze(tables=)`, `--appendix-only`), `submit_sweep.sh` / `torch_sweep.sbatch` (`full`, `rehearse`, `appendix`, 32 CPUs), presentation playback, `spectral.py` (`spectral_radii`), `latent.py`, `results.py` | See [Wave 11 detail](#wave-11-torch-speed-and-the-full-design) · **166 passed, 3 skipped** |
 
 > [!NOTE]
 > `Project-proposal.pdf` and `response.txt` are intentionally left untracked in the repository root. Never modify or commit files inside `reference/`.
@@ -30,7 +30,15 @@ See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for full module contracts, 
 
 ## Wave 11: Torch speed and the full design
 
-Work from the 2026-12-12 session, on `feat/lesion-nmf-dissociation` (PR #4 merged; PR #6 carries everything after it).
+Work from the 2026-12-12 session on `feat/lesion-nmf-dissociation`, by Claude Code, a reviewer (gswon) and Codex. Everything is on `master`.
+
+| PR | Content | State |
+|---|---|---|
+| #1, #2 | FlyScope paired views; the three experiments and their papers | merged |
+| #3 | Standalone wiring shuffle package (`src/wiring/`, six checked shuffle kinds) | merged |
+| #4 | Lesion double dissociation, NMF latent tests, drive calibration, multi-CPU Torch sweeps, code-review fixes | merged |
+| #5 | Plan for closed-loop arena RL (vinegar, female, looming) | open |
+| #6 | Everything below from `d589724` on | merged (`d433163`) |
 
 **Design kept whole.** The Torch run covers every part of the experiment design: 5 rungs × 100 draws, 3 tasks (vinegar, looming, courtship), 2 seeds, intact + lesions A (γ KC) and B (LPLC2/LC4) + matched controls, readout and latent DDI, the sign-flip 2×2 test, NMF separability, the wiring test with known-null calibration and Holm, task integration and variation, spectra, the γ KC appendix, the joint Holm family and the efficient-wiring search. Nothing was dropped to save time; the speed comes from the optimizations below.
 
@@ -44,13 +52,19 @@ Work from the 2026-12-12 session, on `feat/lesion-nmf-dissociation` (PR #4 merge
 | 32-CPU sizing | `85a3224` | Every job ≤ 32 CPUs; `MAX_CONCURRENT=1` for a 32-CPU total allowance |
 | Review fixes on PR #6 (gswon) | `d77756a`, `5d13e84` | `intact_wiring` scores registered readouts (γ KC + MBON for vinegar); rewiring stages get 112G |
 | Courtship kept as a third task | `1813cb1` | Three-task wiring statistic and NMF separability |
-| **Event-driven simulator** | this wave | Each step adds only the synapses of cells that fired: a MaleCNS pair 28.6 s → 10.2 s alone, ~73 s → ~15 s with workers side by side. Spikes identical on all three MaleCNS tasks; kernel tag `event-csc-1` in the sweep digest |
-| **Full design restored** (`full`, alias `fast`) | this wave | 100 draws, 2 seeds, 3 tasks, `--optimize`; `wiring_report` = the full `run_pipeline.py` report built from the intact jobs (no duplicate simulations) |
-| Rewire lookahead | this wave | About a quarter of the workers rewire ahead, so faster simulations do not wait on rewiring |
+| **Event-driven simulator** | `1d0ce86` | Each step adds only the synapses of cells that fired (in-place resets and adaptation). A MaleCNS stimulus/blank pair takes about 10 s instead of 29–31 s alone. Spikes are identical to the old kernel on all three MaleCNS tasks and on synthetic shuffled graphs; with the inhibitory gain the input can differ by about 1e-14 (fused multiply-add), so the kernel tag `event-csc-1` enters the sweep digest and old archives are refused, not mixed |
+| **Full design restored** (`full`, alias `fast`) | `1d0ce86`, `0bc1d60`, `99cf779` | 100 draws, 2 seeds, 3 tasks, `--optimize`. `wiring_report` is the complete `run_pipeline.py` report built from the lesion sweep's intact jobs (no duplicate simulations); intact and lesion tables come from one archive pass. The reducer computes the γ KC appendix once (`--appendix-out`), even if the response gate fails |
+| Rewire lookahead | `1d0ce86` | About a quarter of the workers rewire ahead, so faster simulations do not wait on rewiring |
+| Report spectra without Laplacian factorization | `160e5fb` | `spectral_radii` computes only the two reported radii on MaleCNS-sized graphs |
+| Responsiveness floor ignores failed graphs | `18a4a44` | An invalid graph can no longer move the NMF separability cutoff for the others |
+| Inference guards | `0bc1d60`, `1950d96` | `intact_wiring` decisions are withheld when the three-task response gate fails; lesion and NMF rank decisions are withheld when null calibration fails or a rung has fewer than two distinct wirings; the sign-flip test is withheld if native seeds are missing; lesion inference is withheld if a matched control misses its region or degree strata (`control_matching` in `report.json`; MaleCNS controls match exactly) |
+| Shared Slurm deadline, Torch setup | `99cf779` | `SWEEP_DEADLINE` passes one absolute `--deadline` to every job; `setup_torch.sh` installs `gymnasium` for `--optimize` and checks imports |
 
-**Torch plan.** The 15,030 pairs are divided across 12 shards with a single reducer, which runs the appendix once. On a 32-CPU total allocation the rehearsal and full run request at most 36 hours combined at one concurrent shard before queue delays. Use the shared cutoff in the [Torch guide](docs/torch-pilot.md). Actual Torch performance is unmeasured.
+**Measured locally on MaleCNS (merged code).** A rung 3 sweep with 3 tasks, 5 lesion conditions, 4 draws, 1 seed and 4 workers took 720 s wall and 2,455 CPU-s for 78 pairs, about 31 CPU-s per pair including rewiring, archiving and analysis (about 73 before). Peak memory 2.9 GB. All 12 rung 3 draws again failed the activity guard; native readouts were looming 12.7 Hz, vinegar 6.65 Hz (97 MBONs) and courtship 0.0 Hz (4 cells).
 
-**Decisions still open before the run.** (1) Activity guard for shuffled graphs: every local MaleCNS rung 3 draw failed only on `vnc_efferent` (94 cells) and `efferent_descending` (4 cells) at 0.93× global activity ([open decision 6](IMPLEMENTATION_PLAN.md)). (2) Rung 5 radius from anatomy. (3) Courtship readout: 0.17 Hz, below the 1 Hz gate, so `wiring_report` will likely stop at the gate while `intact_wiring` reports descriptive ranks only.
+**Torch plan.** The 15,030 pairs are divided across 12 shards × 32 CPUs with a single reducer, which runs the appendix once. Estimate from local timings: about 120 CPU-hours; after jobs start, about 1–1.5 hours with all shards at once, or about 5 hours with `MAX_CONCURRENT=1` on a 32-CPU total allowance. The job time limits allow at most 36 hours for rehearsal plus full run at one shard at a time, before queue delays. Use the shared cutoff in the [Torch guide](docs/torch-pilot.md). Actual Torch performance is unmeasured until the rehearsal.
+
+**Decisions still open before the run.** (1) Activity guard for shuffled graphs: every local MaleCNS rung 3 draw failed only on `vnc_efferent` (94 cells) and `efferent_descending` (4 cells) at 0.93× global activity ([open decision 6](IMPLEMENTATION_PLAN.md)). (2) Rung 5 radius from anatomy. (3) Courtship readout: 0.17 Hz (0.0 Hz on its lesion-free readout), below the 1 Hz gate. With courtship in the design, `wiring_report` stops at the gate and `intact_wiring` reports descriptive ranks only, so the wiring test makes no decision until courtship responds. The lesion tests (vinegar versus looming) are unaffected.
 
 ---
 
