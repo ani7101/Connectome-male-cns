@@ -9,6 +9,7 @@ from pathlib import Path
 
 import matplotlib
 import matplotlib.ticker
+import matplotlib.transforms
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -39,14 +40,26 @@ def _style(ax, title=None, grid="y"):
 
 
 def _end_labels(ax, x, items):
-    """Label line ends; nudge labels apart vertically when the ends sit close together."""
+    """Label line ends; labels closer than a line height are stacked and centred on their lines."""
     lo, hi = ax.get_ylim()
+    gap = 0.075 * (hi - lo)
     items = sorted(items, key=lambda it: it[0])
-    for k, (y, text, color) in enumerate(items):
-        close = any(abs(y - other[0]) < 0.06 * (hi - lo) for j, other in enumerate(items) if j != k)
+    pos, clusters = [], []
+    for y, _, _ in items:
+        if pos and y < pos[-1] + gap:
+            pos.append(pos[-1] + gap)
+            clusters[-1].append(len(pos) - 1)
+        else:
+            pos.append(y)
+            clusters.append([len(pos) - 1])
+    for cluster in clusters:
+        shift = np.mean([pos[i] - items[i][0] for i in cluster])
+        for i in cluster:
+            pos[i] -= shift
+    shifted = matplotlib.transforms.offset_copy(ax.transData, fig=ax.figure, x=5, y=0, units="points")
+    for (y, text, color), p in zip(items, pos):
         ax.plot([x], [y], "o", ms=4, color=color)
-        ax.annotate(text, (x, y), xytext=(5, (-6 if k == 0 else 6) if close else 0), textcoords="offset points",
-                    va="center", fontsize=8, color=TEXT)
+        ax.text(x, p, text, transform=shifted, va="center", fontsize=8, color=TEXT)
 
 
 def _iterations(ax):
@@ -75,15 +88,16 @@ def learning(train: Path, out: Path) -> Path:
     ax.annotate("Base", (cp.iteration.min(), base_v), xytext=(0, 4), textcoords="offset points", fontsize=8, color=TEXT)
     ax.plot(cp.iteration, cp.reward, color=MEAN, lw=2, marker="o", ms=4)
     for rank, c in enumerate(report["checkpoints"][:3], start=1):
-        ax.annotate(f"top {rank}", (c["iteration"], c["val_reward"]), xytext=(0, 7), textcoords="offset points",
+        ax.annotate(f"#{rank}", (c["iteration"], c["val_reward"]), xytext=(0, 7), textcoords="offset points",
                     ha="center", fontsize=8, color=TEXT)
+    ax.text(0.98, 0.04, "#k = saved top-k model", transform=ax.transAxes, ha="right", fontsize=8, color=MUTED)
     _iterations(ax)
     for ax, task in zip(axes[2:], tasks):
         _style(ax, f"{NAMES.get(task, task)}: readout ΔHz (training)")
         wide = hist[hist.model.isin(["base", "mean"])].pivot(index="iteration", columns="model", values=f"delta_{task}")
         ax.axhline(targets[task], color=MUTED, lw=1, ls=":")
-        ax.annotate(f"target {targets[task]:.2f} Hz", (wide.index[0], targets[task]), xytext=(0, 4),
-                    textcoords="offset points", fontsize=8, color=MUTED)
+        ax.text(0.02, 0.97, f"dotted line = target {targets[task]:.2f} Hz", transform=ax.transAxes, va="top",
+                fontsize=8, color=MUTED, bbox=dict(fc="white", ec="none", pad=1, alpha=0.85))
         lines = (("base", "Base", BASE), ("mean", "Policy mean", MEAN))
         for col, name, color in lines:
             ax.plot(wide.index, wide[col], color=color, lw=2)

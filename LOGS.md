@@ -1048,3 +1048,85 @@ Final two jobs used about 35 seconds of user CPU each despite longer wall time. 
 - MaleCNS matched controls: lesion A and B controls have 0 region and 0 degree-bin mismatches, so the new control-quality guard does not withhold lesion inference.
 - MaleCNS rung 3 sweep (3 tasks, 5 lesion conditions, 4 draws, 1 seed, 4 workers): 720 s wall, 2,455 CPU-s for 78 pairs (~31 CPU-s per pair all-in), peak 2.9 GB. All rung 3 draws failed the activity guard, as before; native courtship 0.0 Hz on its 4-cell readout.
 - `python3 -m pytest -q`: 166 passed, 3 skipped. PROGRESS.md records the PRs, commits, measurements and open decisions.
+
+## 2026-12-12 — Generalist weight-gain RL on the base connectome
+
+- Request: RL on the base MaleCNS connectome only, with every synapse and sign kept and only the weights optimized. One model is trained jointly on looming, female fly and vinegar, checked on settings outside training, and the top 3 models are stored for the next experiment. No shuffles. Ani's `src/connectome/rl.py` is unchanged; the new code is the standalone `scripts/rl_base_weights.py` and `scripts/plot_rl_base.py`.
+- Model: one log2 gain per (sending group → receiving group) block, clipped to ×0.5–×2. The groups are the pathway cell types (LPLC2, LC4, LC10a, ORN_vinegar, ORN, uPN, KCg, KC, MBON, DAN, pC1, readout DNs), and every other neuron keeps its superclass. That gives 39 groups and 407 blocks; the 242 blocks with at least 20 connections are trainable and cover 100% of synapses.
+- Reward: mean over tasks of clip(ΔHz / target, −1, 1) − 0.25 × synapse-weighted mean |log2 gain|. The target is max(base ΔHz, 1 Hz). A failed activity check scores −2.25. The activity check is the whole-brain `rush_hour_check` plus a blowup/collapse check in every region of at least 200 cells, against the untuned graph on the same seed.
+- Learner: antithetic NES with 16 candidates × 30 iterations, centred ranks, Adam (lr 0.05, σ 0.2), and common seeds within each iteration.
+- Splits:
+
+  | Split | What changes | Seeds |
+  |---|---|---|
+  | train | drive ×0.8–1.2 | 2 fresh per iteration |
+  | validation | drive ×0.7 and ×1.3; picks checkpoints | 2 fixed |
+  | test | the 3 trained tasks plus 6 unseen tasks (LC4 escape, CO₂ avoidance, reward DAN, punishment DAN, courtship song, backward walk) | 8 fixed |
+
+  All seeds are disjoint and below 2**31.
+- Runs: readiness and test are evaluation runs; the other four are training runs.
+
+  | Run | Activity checks passed |
+  |---|---|
+  | readiness | all |
+  | generalist | 540/540 |
+  | looming specialist | 538/540 |
+  | female fly specialist | 540/540 |
+  | vinegar specialist | 540/540 |
+  | test | 576/576 (8 graphs × 9 tasks × 8 seeds) |
+- Readiness, base ΔHz over 4 seeds:
+
+  | Task | Base ΔHz | At or above 1 Hz |
+  |---|---|---|
+  | looming | 14.0 | yes |
+  | vinegar | 2.43 | yes |
+  | LC4 escape | 207.7 | yes |
+  | CO₂ avoidance | 10.0 | yes |
+  | courtship song | 11.2 | yes |
+  | backward walk | 1.39 | yes |
+  | female fly | 0.08 | no (the only trained task with room to improve) |
+  | reward DAN | 0.99 | no |
+  | punishment DAN | 0.60 | no |
+- Generalist: validation reward rose from 0.50 (base) to 0.965 at iteration 30. The top 3 checkpoints (iterations 30, 27, 24) are in `models/rl_base/`. Validation gain 0.465 vs training gain 0.497 (last 5 iterations).
+- Test, generalist_top1, response kept vs base with 95% CI:
+  - looming ×10.9 [9.4, 13.1]
+  - female fly −0.17 → 3.96 Hz
+  - vinegar ×1.90 [1.83, 1.96]
+  - LC4 escape ×1.28 [1.23, 1.36]
+  - CO₂ avoidance ×0.28 [0.19, 0.35]
+  - courtship song ×0.71 [0.63, 0.79]
+  - backward walk ×2.10 [1.56, 3.76]
+- The random control (same deviation, random direction) kept every unseen task (CO₂ ×0.98, song ×1.25). Unseen mean retention:
+
+  | Model | Unseen mean retention |
+  |---|---|
+  | generalist | 1.09 |
+  | random control | 0.98 |
+  | looming specialist | 1.54 |
+  | vinegar specialist | 0.81 |
+  | female fly specialist | 0.45 |
+
+  The female fly specialist silences CO₂ avoidance (×0.00), so the CO₂ loss follows the female fly direction.
+- Pre-stated generalization criteria for the generalist:
+
+  | Criterion | Result |
+  |---|---|
+  | unseen mean retention ≥ 0.9 | met |
+  | all activity checks pass | met |
+  | validation gain ≥ half of training gain | met |
+  | beats the random control on unseen mean retention | met |
+  | every unseen task's CI reaches 0.8 | not met (CO₂ avoidance, courtship song) |
+
+  So the generalist does not preserve every unseen behaviour. With a cap of 1 the reward has no upper bound on the trained tasks, which is why looming overshoots ×10.
+- Commands:
+
+  ```bash
+  python3 scripts/rl_base_weights.py readiness --data-dir <input> --drive-calibration config/malecns_drive_calibration.json --n-jobs <N> --out-dir outputs/readiness
+  python3 scripts/rl_base_weights.py train --data-dir <input> --drive-calibration config/malecns_drive_calibration.json --n-jobs <N> --out-dir outputs/generalist --name generalist
+  python3 scripts/rl_base_weights.py train --data-dir <input> --drive-calibration config/malecns_drive_calibration.json --n-jobs <N> --tasks <task> --name specialist_<task> --out-dir outputs/specialist_<task>
+  python3 scripts/rl_base_weights.py test --data-dir <input> --drive-calibration config/malecns_drive_calibration.json --n-jobs <N> --models <6 model files> --out-dir outputs/test
+  python3 scripts/plot_rl_base.py --train outputs/rl_base/generalist --test outputs/rl_base/test --out docs/rl-base
+  ```
+
+- Outputs: `models/rl_base/` holds generalist_top{1,2,3}.json and README.md. `docs/rl-base/` holds the figures, test_summary.csv, test_report.json, readiness.csv, and the generalist's train report and blocks.
+- Commits: 901cad5 (code) and this results commit.
