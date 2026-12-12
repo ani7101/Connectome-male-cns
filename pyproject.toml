@@ -15,6 +15,7 @@ dependencies = [
     "networkx",
     "gymnasium",
     "scikit-learn",
+    "numba",
     "pytest",
 ]
 
