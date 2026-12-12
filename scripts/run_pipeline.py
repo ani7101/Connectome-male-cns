@@ -1,0 +1,146 @@
+"""Run intact CPU sweeps and the two Layer 5 comparisons. See docs/hypotheses.md."""
+
+import argparse
+from dataclasses import replace
+import json
+from pathlib import Path
+import sys
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from connectome.aggregate import variation_across_experiments
+from connectome.appendix import compare_sim_vs_real, kc_response_scores, load_empirical_kc
+from connectome.data import load_binary_connectome, make_synthetic_connectome, select_population
+from connectome.experiments import DEFAULT_SIM_CFG, EXPERIMENTS, run_experiment
+from connectome.hypothesis import RUNGS, holm_adjust, known_null_calibration, test_sim_vs_real_null, test_wiring_null
+from connectome.results import summarize_results, wiring_scores
+from connectome.runner import SweepConfig, run_sweep
+from connectome.spectral import activation_spectrum, graph_spectrum
+
+
+def appendix(conn, path, seed):
+    """Generate independent five-trial averages with a full second of baseline."""
+    kc = select_population(conn, r"^KCg(?:-|$)")
+    if not kc.any():
+        raise ValueError("Missing gamma KC population")
+    recorded = load_empirical_kc(path)
+    cfg = replace(DEFAULT_SIM_CFG, onset_ms=1000., duration_ms=2000.)
+    rng = np.random.default_rng([seed, 510])
+    traces = []
+    for trial_seed in rng.choice(2**31, size=60, replace=False):
+        pair = run_experiment(conn, "vinegar", seed=int(trial_seed), sim_cfg=cfg,
+                              require_inputs=True, enforce_rush_hour=True)
+        rates = pair.stimulus.counts[:, kc].toarray() * (1000 / cfg.bin_ms)
+        traces.append(rates.mean(axis=1))
+    batches = np.asarray(traces).reshape(12, 5, -1).mean(axis=1).T
+    sim, flies = kc_response_scores(batches, recorded, bin_ms=cfg.bin_ms, onset_ms=cfg.onset_ms)
+    alignment = compare_sim_vs_real(batches.mean(axis=1), recorded, bin_ms=cfg.bin_ms, onset_ms=cfg.onset_ms)
+    sensitivity = {}
+    if len(flies) == 3:
+        for i, name in enumerate(recorded.columns):
+            reduced = test_sim_vs_real_null(sim, np.delete(flies, i), seed=seed)
+            sensitivity[str(name)] = reduced["permutation_p"]
+    return {**test_sim_vs_real_null(sim, flies, seed=seed), "source": path.name,
+            "fly_ids": recorded.columns.tolist(), "omit_fly_p": sensitivity,
+            "model_scores": sim.tolist(), "fly_scores": flies.tolist(),
+            "shape_r": alignment["shape_r"], "time_s": alignment["time_s"].tolist(),
+            "model_trace": alignment["sim_trace"].tolist(), "fly_trace": alignment["real_trace"].tolist(),
+            "model_unit": alignment["sim_signal"], "fly_unit": alignment["real_signal"]}
+
+
+def analyze(conn, cfg, args):
+    selectors = {name: EXPERIMENTS[name].readout_pattern for name in cfg.experiments}
+    tables = summarize_results(cfg.out_dir, conn, selectors)
+    for name in ("trials", "activations"):
+        tables[name].to_csv(cfg.out_dir / f"{name}.csv", index=False)
+    trials = tables["trials"]
+    native = trials[(trials.experiment == trials.roi) & (trials.rung == "standard")]
+    means = native.groupby("experiment").delta_rates_hz.mean()
+    passed = bool(native.valid.all() and means.ge(1.).all() and set(means.index) == set(cfg.experiments))
+    report = {"graph": conn.meta["source"], "n_neurons": len(conn.neuron_ids), "seed": cfg.base_seed,
+              "n_seeds": cfg.n_seeds, "native_readouts_hz": means.to_dict(), "response_gate": passed,
+              "native_guards": bool(native.valid.all()), "failed_jobs": int((~trials.valid).sum() // trials.roi.nunique())}
+    if args.native_only or not passed:
+        return report
+    scores = wiring_scores(trials, cfg)
+    scores.to_csv(cfg.out_dir / "scores.csv")
+    calibration = known_null_calibration(seed=cfg.base_seed)
+    smoke = cfg.n_draws < 99
+    tests = test_wiring_null(scores.loc[("standard", 0), "score"], {r: scores.loc[r].score for r in RUNGS},
+                             {r: scores.loc[r].valid for r in RUNGS}, smoke=smoke)
+    for mode, row in tests.items():
+        row["unique_wirings"] = int(scores.loc[mode].wiring.nunique())
+        if not calibration[mode]["passed"] or row["unique_wirings"] < 2:
+            row["reject"] = None
+    report.update(wiring=tests, calibration=calibration, radius=args.radius, wiring_smoke=smoke)
+    report["variance"] = {r: variation_across_experiments(df, "delta_rates_hz")
+                          for r, df in trials[trials.roi == "whole_brain"].groupby("rung") if df.valid.any()}
+    report["appendix"] = appendix(conn, args.recordings, cfg.base_seed)
+    if not smoke and all(row["reject"] is not None for row in tests.values()):
+        family = {mode: row["p"] for mode, row in tests.items()}
+        report["joint_holm"] = holm_adjust({**family, "appendix": report["appendix"]["permutation_p"]})
+    graph = graph_spectrum(conn, k=5, seed=cfg.base_seed)
+    activity = activation_spectrum(run_experiment(conn, "vinegar", seed=cfg.base_seed))
+    report["spectra"] = {key: graph[key] for key in ("spectral_radius", "er_spectral_radius", "converged")}
+    report["spectra"].update({key: activity[key] for key in ("participation_ratio", "n_above_mp")})
+    if args.optimize:
+        from connectome.rl import WiringOptEnv, train_efficient_wiring
+        env = WiringOptEnv(conn, radius=args.radius, seed=cfg.base_seed)
+        out = train_efficient_wiring(env, steps=2, pop_size=3, seed=cfg.base_seed)
+        report["optimization"] = {k: v for k, v in out.items() if k not in ("connectome", "action")}
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--synthetic", action="store_true")
+    source.add_argument("--data-dir", type=Path, help="MaleCNS binary directory")
+    parser.add_argument("--out-dir", type=Path, default=Path("outputs/demo"))
+    parser.add_argument("--recordings", type=Path, default=ROOT / "data/aragon_gamma_2p.csv")
+    parser.add_argument("--native-only", action="store_true")
+    parser.add_argument("--optimize", action="store_true", help="Include a small exploratory ES run")
+    parser.add_argument("--radius", type=float)
+    parser.add_argument("--n-draws", type=int, default=4)
+    parser.add_argument("--n-seeds", type=int, default=2)
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--n-jobs", type=int, default=1)
+    parser.add_argument("--shard-id", type=int, default=0)
+    parser.add_argument("--num-shards", type=int, default=1)
+    args = parser.parse_args()
+    if args.synthetic and args.radius is None:
+        args.radius = 80.
+    if not args.native_only and (args.radius is None or not np.isfinite(args.radius) or args.radius < 0):
+        parser.error("Specify a finite nonnegative --radius for spatial draws")
+    if not args.native_only and not (4 <= args.n_draws <= 20 or args.n_draws >= 99):
+        parser.error("Use 4–20 draws for smoke or >=99 draws for inference")
+    conn = make_synthetic_connectome(150, seed=args.seed) if args.synthetic else load_binary_connectome(args.data_dir)
+    cfg = SweepConfig(rungs=("standard",) if args.native_only else ("standard", *RUNGS),
+                      n_draws=1 if args.native_only else args.n_draws, n_seeds=args.n_seeds,
+                      rewire_kwargs=None if args.native_only else {"radius": args.radius},
+                      out_dir=args.out_dir, n_jobs=args.n_jobs, base_seed=args.seed)
+    jobs = run_sweep(conn, cfg, args.shard_id, args.num_shards)
+    print(f"Verified {len(jobs)} jobs in {args.out_dir}")
+    if args.num_shards > 1:
+        return
+    report = analyze(conn, cfg, args)
+    # Serialize undefined descriptive statistics as JSON null.
+    payload = json.loads(pd.Series(report).to_json(double_precision=15))
+    path = args.out_dir / "report.json"
+    path.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n")
+    print("Native readouts (Hz)", report["native_readouts_hz"], "gate", report["response_gate"])
+    if "wiring" in report:
+        comparison = pd.DataFrame.from_dict(report["wiring"], orient="index")
+        print(comparison[["native", "null_mean", "p_holm", "reject"]].fillna({"reject": "withheld"}))
+        print("KC permutation p", report["appendix"]["permutation_p"])
+        if "joint_holm" in report:
+            print("Holm across both questions", report["joint_holm"])
+    print(path)
+
+
+if __name__ == "__main__":
+    main()

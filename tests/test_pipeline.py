@@ -1,0 +1,42 @@
+"""Entry-point checks for sweep-to-test handoff and the bundled recorded units."""
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from connectome.appendix import kc_response_scores, load_empirical_kc
+from connectome.hypothesis import test_sim_vs_real_null
+from connectome.runner import DEFAULT_EXPERIMENTS
+
+ROOT = Path(__file__).resolve().parents[1]
+CLI = [sys.executable, str(ROOT / "scripts/run_pipeline.py")]
+
+
+def test_bundled_population_units():
+    frame = load_empirical_kc(ROOT / "data/aragon_gamma_2p.csv")
+    assert frame.shape == (13, 3) and frame.attrs["signal"] == "dff"
+    assert frame.columns.tolist() == ["fly1", "fly2", "fly3"]
+    model, flies = kc_response_scores(np.ones((40, 12)), frame)
+    np.testing.assert_allclose(flies, [.44662051, -.80095662, .82419937], atol=1e-7)
+    assert test_sim_vs_real_null(model, flies)["partitions_tested"] == 455
+
+
+def test_cli_native_only(tmp_path):
+    subprocess.run([*CLI, "--synthetic", "--native-only", "--n-seeds", "1",
+                    "--out-dir", str(tmp_path)], check=True, cwd=tmp_path)
+    report = json.loads((tmp_path / "report.json").read_text())
+    assert report["graph"] == "synthetic" and report["n_neurons"] == 150
+    assert set(report["native_readouts_hz"]) == set(DEFAULT_EXPERIMENTS)
+    assert "wiring" not in report and "appendix" not in report
+    assert pd.read_csv(tmp_path / "trials.csv").valid.all()
+
+
+@pytest.mark.parametrize("args", [["--synthetic", "--n-draws", "50"], ["--data-dir", "binary"]])
+def test_invalid_inference_fails_before_sweep(args):
+    result = subprocess.run([*CLI, *args], capture_output=True, text=True)
+    assert result.returncode == 2 and "error:" in result.stderr
