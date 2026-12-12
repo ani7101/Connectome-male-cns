@@ -59,6 +59,19 @@ On NYU Torch, use `bash scripts/submit_sweep.sh ACCOUNT dissociation SHARDS --n-
 
 Outputs: `report.json` (native DDI, sign-flip test, factorial table, wiring tests, NMF summary), `deficits.csv`, `ddi_readout.csv`, `ddi_latent.csv`, `latent.csv`, `nmf_components.csv`, `trials.csv`.
 
+## First MaleCNS result (original graph, 2×2)
+
+Calibrated drive (vinegar ×6, looming ×4), `outgoing` lesions, 8 paired seeds, 8 CPUs, 20 minutes. Lesion-free readouts: 97 MBONs (vinegar, intact 6.71 Hz) and 2 DNp01 cells (looming, intact 14.5 Hz). Lesions: A has 1,557 γ KCs and B has 311 LPLC2 + LC4 cells, each with a matched control. Three of 80 jobs failed activity guards, so this graph is flagged invalid for the crossover.
+
+| Lesion | Vinegar deficit (Hz, 95% CI) | Looming deficit (Hz, 95% CI) |
+|---|---:|---:|
+| A γ KC | −3.54 (−4.28, −2.86) | −0.25 (−1.67, 0.83) |
+| A control | 0.56 (0.37, 0.76) | 2.33 (0.75, 4.00) |
+| B LPLC2 + LC4 | 0.10 (−0.02, 0.24) | 14.50 (13.33, 15.83) |
+| B control | 0.12 (−0.17, 0.44) | −0.57 (−2.00, 1.05) |
+
+Lesion B is a selective, complete threat deficit. Lesion A is not a reward deficit. Removing γ KC output increases MBON firing in this model. The DDI of 12.6 Hz (sign-flip p = 1/64 over the 6 valid seeds) reflects lesion B alone, and the crossover fails. The result supports a single dissociation, and the proposal's predicted double dissociation is not reproduced with this lesion A and readout. Seeds measure simulation noise on one graph. The 2×2×2 comparison against shuffled wirings needs the Torch sweep.
+
 ## Limits
 
 - Readouts are firing-rate changes, not behaviour. "Impaired" means a reduced evoked readout response.
