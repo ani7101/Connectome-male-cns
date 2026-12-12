@@ -83,3 +83,25 @@ def test_sign_flip_exact_and_factorial_shape():
     row = table.query("wiring == 'original' and lesion == 'A' and task == 'reward'").iloc[0]
     assert row.mean_deficit_hz == pytest.approx(3.05) and row.n == 2
     assert table.query("wiring == 'shuffled'").n.eq(2).all()  # two draws, seeds averaged within draw
+
+
+def test_enhancing_the_other_task_raises_ddi_but_is_not_a_crossover():
+    # MaleCNS pattern: lesion A leaves reward unchanged but *increases* the threat response.
+    effects = {("A", "threat"): -8.0, ("B", "threat"): 5.0}
+    native = dissociation_index(lesion_deficits(_trials(effects)), "reward", "threat")["per_graph"].iloc[0]
+    assert native.ddi > 0 and native.a_selectivity > 0 and native.b_selectivity > 0
+    assert native.A_reward == pytest.approx(0.0) and not native.crossover
+
+
+def test_lesion_free_readouts_exclude_lesioned_and_control_cells():
+    from connectome.dissociation import lesion_free_readouts
+    conn = make_synthetic_connectome(150, seed=0)
+    readout = select_population(conn, r"^KCg(?:-|$)|^MBON|^DN_escape$")
+    masks = build_lesion_masks(conn, seed=0, protect=readout)
+    assert not ((masks["A_ctrl"] | masks["B_ctrl"]) & readout).any()
+    readouts = lesion_free_readouts(conn, {"vinegar": r"^KCg(?:-|$)|^MBON", "looming_threat": r"^DN_escape$"}, masks)
+    union = np.logical_or.reduce(list(masks.values()))
+    assert not any((m & union).any() for m in readouts.values())
+    assert np.array_equal(readouts["vinegar"], select_population(conn, r"^MBON") & ~union)
+    with pytest.raises(ValueError):
+        lesion_free_readouts(conn, {"vinegar": r"^KCg(?:-|$)"}, masks)

@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from connectome.data import load_binary_connectome, make_synthetic_connectome, select_population  # noqa: E402
 from connectome.dissociation import (DEFAULT_LESIONS, build_lesion_masks, dissociation_index,  # noqa: E402
-                                     factorial_table, lesion_deficits, sign_flip_test)
+                                     factorial_table, lesion_deficits, lesion_free_readouts, sign_flip_test)
 from connectome.experiments import EXPERIMENTS, apply_drive_calibration  # noqa: E402
 from connectome.hypothesis import RUNGS, test_wiring_null  # noqa: E402
 from connectome.latent import (component_profiles, fit_nmf, latent_deficits, load_response_matrix,  # noqa: E402
@@ -99,8 +99,11 @@ def main():
     if args.drive_calibration:
         apply_drive_calibration(json.loads(args.drive_calibration.read_text())["drive_amps"])
     conn = make_synthetic_connectome(150, seed=args.seed) if args.synthetic else load_binary_connectome(args.data_dir)
-    masks = build_lesion_masks(conn, {"A": args.lesion_a, "B": args.lesion_b}, seed=args.seed)
     tasks = tuple(dict.fromkeys((args.task_x, args.task_y, *args.extra_tasks)))
+    readout_cells = np.logical_or.reduce([select_population(conn, EXPERIMENTS[t].readout_pattern) for t in tasks])
+    masks = build_lesion_masks(conn, {"A": args.lesion_a, "B": args.lesion_b}, seed=args.seed, protect=readout_cells)
+    # Score every condition on the same lesion-free readout, so no lesion silences its own readout.
+    readouts = lesion_free_readouts(conn, {t: EXPERIMENTS[t].readout_pattern for t in tasks}, masks)
     cfg = SweepConfig(rungs=("standard", *rungs), n_draws=args.n_draws if rungs else 1, experiments=tasks,
                       lesions=("intact", *masks), lesion_masks=masks, lesion_mode=args.lesion_mode,
                       n_seeds=args.n_seeds, base_seed=args.seed, out_dir=args.out_dir, n_jobs=args.n_jobs,
@@ -112,12 +115,13 @@ def main():
     if args.num_shards > 1:
         return
 
-    tables = summarize_results(cfg.out_dir, conn, {t: EXPERIMENTS[t].readout_pattern for t in tasks})
+    tables = summarize_results(cfg.out_dir, conn, readouts)
     tables["trials"].to_csv(cfg.out_dir / "trials.csv", index=False)
     deficits = lesion_deficits(tables["trials"])
     deficits.to_csv(cfg.out_dir / "deficits.csv", index=False)
     report = {"graph": conn.meta["source"], "n_neurons": len(conn.neuron_ids), "tasks": list(tasks),
               "lesions": {k: int(v.sum()) for k, v in masks.items()}, "lesion_mode": args.lesion_mode,
+              "readout_cells": {t: int(m.sum()) for t, m in readouts.items()},
               "rungs": list(cfg.rungs), "n_draws": cfg.n_draws, "n_seeds": cfg.n_seeds,
               "rhythm": None if cfg.rhythm is None else {"hz": cfg.rhythm.freq_hz, "amp": cfg.rhythm.amp},
               "drive_amps": {t: EXPERIMENTS[t].drive_amp for t in tasks},

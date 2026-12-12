@@ -55,4 +55,5 @@ def test_dissociation_cli_native_2x2(tmp_path):
     assert report["readout"]["wiring_test"] is None
     assert len(report["readout"]["factorial"]) == 8  # original x 4 lesions x 2 tasks
     assert report["nmf"]["k"] == 2 and report["nmf"]["excluded_driven_cells"] > 0
+    assert report["readout_cells"]["vinegar"] > 0 and report["readout_cells"]["looming_threat"] > 0
     assert (tmp_path / "deficits.csv").exists() and (tmp_path / "latent.csv").exists()
