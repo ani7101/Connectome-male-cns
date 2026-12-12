@@ -1008,3 +1008,11 @@ Final two jobs used about 35 seconds of user CPU each despite longer wall time. 
 - **Real-scale check** (`run_dissociation.py --data-dir ... --rungs rung3_degree_strength_swap --n-draws 4 --n-seeds 1 --n-jobs 6 --drive-calibration config/malecns_drive_calibration.json`): 50 jobs, 3,980 s of user CPU, about 73 s per pair including rewiring. Wall time was 5,260 s only because the laptop entered clamshell sleep at 03:18 after the standard jobs finished (pmset log). While awake, the rung 3 phase kept all six workers busy. Three rewires in parallel workers took 87 s versus 77 s for one.
 - **Guard finding (open decision 6).** All 40 rung 3 jobs failed `rush_hour_check`, only on `region_blowup` in `vnc_efferent` (94 cells; stimulus 3.69×, blank 3.65× native) and `efferent_descending` (4 cells; 3.33×, 3.44×). Global rate ratios were 0.935 and 0.927. Because invalid draws count as exceedances, rungs whose draws fail cannot reject. The guard needs a decision before the Torch run.
 - `python3 -m pytest -q` reported 158 passed. `bash -n` passed on both shell scripts. The package ships the calibration file.
+
+## 2026-12-12 — 32-CPU Torch jobs
+
+- Request: the Torch allowance is up to 32 CPUs, so size the jobs for that.
+- `submit_sweep.sh` defaults are now 32 CPUs per array task. `rehearse`/`fast` ask for 112G and 2 h; `fast` uses 12 shards (about 413 pairs each, roughly 20–30 min per shard) instead of 20 × 20 CPUs. The appendix job uses 30 CPUs and 72G, so its 60 trials run in two even rounds. The individual stages default to 32 CPUs, 64G and 25 shards. The 8-CPU reducer is unchanged. CPU counts must be positive integers.
+- Memory reasoning: at most ⌈32/10⌉ + 2 = 6 rewires run at once (3.2 GB each), plus 32 simulating workers. The rehearsal's MaxRSS should confirm it.
+- Wall time after start: about 30 min with all 12 shards running at once, about 5 h with `MAX_CONCURRENT=1` if 32 CPUs is the total allowance. Total stays about 135 CPU-hours.
+- `python3 -m pytest -q` reported 158 passed. `bash -n` passed on both shell scripts.

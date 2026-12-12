@@ -93,7 +93,8 @@ def _sweep_sandbox(tmp_path):
     stub = tmp_path / "sbatch"
     stub.write_text('#!/bin/bash\necho "SWEEP_OUTPUT=${SWEEP_OUTPUT:-} $@" >> calls\necho "77;cluster"\n')
     stub.chmod(0o755)
-    env = {k: v for k, v in os.environ.items() if k not in ("CPUS", "MEM", "TIME", "SWEEP_OUTPUT")}
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("CPUS", "MEM", "TIME", "SWEEP_OUTPUT", "MAX_CONCURRENT") and not k.startswith(("SUMMARY_", "APPENDIX_"))}
     return python, dict(env, PATH=f"{tmp_path}:{os.environ['PATH']}")
 
 
@@ -107,17 +108,26 @@ def test_two_day_profiles(tmp_path):
     calls = (tmp_path / "calls").read_text().splitlines()
     assert len(calls) == 3
     array, summary, appendix = calls
-    assert "--cpus-per-task=20 --mem=64G --time=02:00:00" in array and "--array=0-19%20" in array
+    assert "--cpus-per-task=32 --mem=112G --time=02:00:00" in array and "--array=0-11%20" in array
     assert array.endswith("dissociation run --n-draws 99 --n-seeds 1 --radius 5000")
     assert "--cpus-per-task=8 --mem=64G --time=04:00:00 --dependency=afterok:77" in summary
     assert summary.endswith("dissociation summarize --n-draws 99 --n-seeds 1 --radius 5000")
-    assert appendix.endswith("appendix run") and "--cpus-per-task=20" in appendix
+    assert appendix.endswith("appendix run") and "--cpus-per-task=30 --mem=72G" in appendix
 
     (tmp_path / "calls").unlink()
     subprocess.run([*submit, "rehearse", "--radius", "5000"], cwd=tmp_path, env=env, check=True)
     calls = (tmp_path / "calls").read_text().splitlines()
     assert len(calls) == 2 and all(c.startswith("SWEEP_OUTPUT=outputs/torch-rehearsal ") for c in calls)
     assert "--array=0-1%20" in calls[0] and calls[0].endswith("--n-draws 4 --n-seeds 1 --radius 5000")
+    assert "--cpus-per-task=32" in calls[0]
+
+    (tmp_path / "calls").unlink()
+    subprocess.run([*submit, "dissociation"], cwd=tmp_path, env=env, check=True)
+    calls = (tmp_path / "calls").read_text().splitlines()
+    assert "--cpus-per-task=32 --mem=64G" in calls[0] and "--array=0-24%20" in calls[0]
+    bad = subprocess.run([*submit, "fast", "--radius", "5000"], cwd=tmp_path, env=dict(env, CPUS="0"),
+                         capture_output=True)
+    assert bad.returncode == 2 and b"positive integers" in bad.stderr
 
     # Worker: the committed MaleCNS calibration is used when no fresh one exists.
     (tmp_path / "config").mkdir()

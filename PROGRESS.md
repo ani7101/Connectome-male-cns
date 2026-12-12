@@ -59,7 +59,7 @@ python3 scripts/calibrate_drive.py --data-dir reference/connectome-exploration/s
 python3 scripts/run_dissociation.py --synthetic --n-draws 4 --n-seeds 2 --n-jobs 4 --extra-tasks female_fly   # 2x2x2 smoke
 python3 scripts/run_pipeline.py --synthetic --n-draws 4 --n-seeds 2 --nmf                                       # wiring null + NMF separability
 bash scripts/submit_sweep.sh ACCOUNT rehearse --radius R                                                     # Torch rehearsal, 2 shards
-bash scripts/submit_sweep.sh ACCOUNT fast --radius R                                                         # Torch two-day plan, ~135 CPU-h
+bash scripts/submit_sweep.sh ACCOUNT fast --radius R                                                         # Torch two-day plan, ~135 CPU-h, 12 x 32 CPUs
 ```
 
 ### 4. Copy-Pasteable Starter Prompts for `/swarm`

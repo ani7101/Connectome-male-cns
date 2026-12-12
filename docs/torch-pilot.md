@@ -110,7 +110,7 @@ Rerun `bash scripts/setup_torch.sh` in an existing directory to add scikit-learn
 
 ### Two-day plan (recommended)
 
-This plan answers both questions with one sweep: about **135 CPU-hours**, down from 280–400 for the separate stages. After the jobs start, it needs about 2 hours of wall time when 20 shards run at once. With only two shards at a time it needs about 6 hours. Either way, it finishes well inside two days with a day of queue waiting to spare.
+This plan answers both questions with one sweep: about **135 CPU-hours**, down from 280–400 for the separate stages. Every job asks for at most **32 CPUs**. After the jobs start, it needs about 30 minutes of wall time when all 12 shards run at once. If 32 CPUs is your total allowance, so only one shard runs at a time, it needs about 5 hours. Either way, it finishes well inside two days with a day of queue waiting to spare.
 
 | What changed | Why it is safe |
 |---|---|
@@ -119,7 +119,7 @@ This plan answers both questions with one sweep: about **135 CPU-hours**, down f
 | 1 seed per graph instead of 2. | The original and every shuffled graph go through the same procedure, so the rank test stays exact. Fewer seeds lowers power, not validity. The 8-seed native 2×2 already ran locally ([dissociation.md](dissociation.md)). |
 | 99 draws per rung instead of 100. | 99 is the smallest count for a Holm decision across five rungs (minimum p = 1/100). |
 | Calibration is reused from `config/malecns_drive_calibration.json`. | It was computed on the same four input files with the same code. |
-| The γ KC appendix runs as its own 20-CPU job instead of serially inside a reducer. | Trials are independent. The parallel result is identical to the serial one. |
+| The γ KC appendix runs as its own 30-CPU job instead of serially inside a reducer. | Trials are independent. The parallel result is identical to the serial one. |
 | Faster rung 3–5 rewiring: chunked random draws, no per-swap NumPy calls. One rewire takes 84 s (rung 3) to 160 s (rung 5) instead of about 5–8 minutes. | Same swap chain and constraints. The sampler version enters the sweep digest, so older caches are never mixed in. |
 
 All five rungs, the matched lesion controls, NMF and the appendix are kept.
@@ -130,12 +130,13 @@ All five rungs, the matched lesion controls, NMF and the appendix are kept.
 account=REPLACE_WITH_ACCOUNT_COLUMN
 R=REPLACE_WITH_RADIUS            # source coordinate units, chosen before looking at results
 
-# 0. Rehearsal: 4 draws per rung, 1 seed, 2 shards x 20 CPUs -> outputs/torch-rehearsal.
-#    About 210 pairs, ~5 CPU-hours, ~30 min after start. Checks timing and memory at full scale.
+# 0. Rehearsal: 4 draws per rung, 1 seed, 2 shards x 32 CPUs -> outputs/torch-rehearsal.
+#    About 210 pairs, ~5 CPU-hours, ~15 min after start. Checks timing and memory at full scale.
 bash scripts/submit_sweep.sh "$account" rehearse --radius "$R"
-sacct -j ARRAY_JOB_ID --format=JobID,Elapsed,MaxRSS,State     # each shard should take < 1 h, MaxRSS < 64G
+sacct -j ARRAY_JOB_ID --format=JobID,Elapsed,MaxRSS,State     # each shard should take < 30 min, MaxRSS < 112G
 
-# 1. Full run: 20 shards x 20 CPUs (2 h limit each), an 8-CPU reducer, and the appendix job.
+# 1. Full run: 12 shards x 32 CPUs (2 h limit each), an 8-CPU reducer, and a 30-CPU appendix job.
+#    If 32 CPUs is your total allowance, add MAX_CONCURRENT=1 in front so shards run one at a time.
 #    About 4,960 pairs, ~135 CPU-hours.
 bash scripts/submit_sweep.sh "$account" fast --radius "$R"
 
@@ -144,19 +145,20 @@ bash scripts/submit_sweep.sh "$account" fast --radius "$R"
 #    outputs/torch/appendix/appendix.json     simulated vs recorded gamma KC permutation test
 ```
 
-If the rehearsal shards run longer than one hour, raise the limit (`TIME=04:00:00`) or use more shards (`fast 40 --radius "$R"`). If memory fails, set `MEM=96G`. To recalibrate drive on Torch first, run `bash scripts/submit_sweep.sh "$account" calibrate`. Later stages then prefer `outputs/torch/drive_calibration.json` over the committed file.
+If the rehearsal shards run longer than 30 minutes, raise the limit (`TIME=04:00:00`) or use more shards (`fast 24 --radius "$R"`). If memory fails, set `MEM=160G` or lower the CPUs (`CPUS=24 MEM=96G`). With fewer CPUs per job, use more shards so each still fits the time limit. To recalibrate drive on Torch first, run `bash scripts/submit_sweep.sh "$account" calibrate`. Later stages then prefer `outputs/torch/drive_calibration.json` over the committed file.
 
 **Sizing (measured on MaleCNS locally).**
 
 - One paired run costs 65–110 s of CPU, depending on contention.
 - One rung 3–5 rewire costs 84–160 s and peaks at 3.2 GB.
 - A pickled graph is 89 MB.
-- The fast grid has (1 + 5 × 99) graphs × 2 tasks × 5 lesion conditions × 1 seed = 4,960 pairs, so each of the 20 shards gets about 248 pairs, roughly 20–30 minutes on 20 CPUs.
+- The fast grid has (1 + 5 × 99) graphs × 2 tasks × 5 lesion conditions × 1 seed = 4,960 pairs, so each of the 12 shards gets about 413 pairs, roughly 20–30 minutes on 32 CPUs.
+- Memory per 32-CPU shard: up to 6 rewires at once (3.2 GB each) plus 32 simulating workers. 112G leaves headroom; the rehearsal's MaxRSS confirms it.
 - Each shard also recomputes its intact baselines (2 pairs) and the hub of each rung it touches.
 
 ### Individual stages
 
-The original stages remain available with 16-CPU defaults (`CPUS`, `MEM`, `TIME` override them):
+The original stages remain available with 32-CPU, 64G, 25-shard defaults (`CPUS`, `MEM`, `TIME` and the SHARDS argument override them):
 
 ```bash
 bash scripts/submit_sweep.sh "$account" calibrate
@@ -170,7 +172,8 @@ Environment overrides:
 - Array tasks: `CPUS`, `MEM`, `TIME`.
 - Reducer: `SUMMARY_CPUS`, `SUMMARY_MEM`, `SUMMARY_TIME`.
 - Appendix: `APPENDIX_CPUS`, `APPENDIX_MEM`, `APPENDIX_TIME`.
-- `MAX_CONCURRENT` (20 array tasks) and `SWEEP_OUTPUT` (`outputs/torch`).
+- `MAX_CONCURRENT` (20 array tasks at once; `1` when 32 CPUs is your total allowance) and `SWEEP_OUTPUT` (`outputs/torch`).
+- CPU counts must be positive integers. All defaults stay at or below 32 CPUs per job.
 
 Job IDs are logged under `logs/`. The `wiring` stage stops at the response gate while courtship stays below 1 Hz, so pass `--experiments looming_threat vinegar` as shown.
 

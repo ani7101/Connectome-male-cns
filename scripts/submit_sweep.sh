@@ -1,14 +1,16 @@
 #!/bin/bash
-# Submit multi-CPU Torch sweeps. Each array task runs one block shard on --cpus-per-task CPUs.
+# Submit multi-CPU Torch sweeps. Each array task runs one block shard on --cpus-per-task CPUs
+# (32 by default, the per-job ceiling we plan for; CPUS=16 etc. lowers it).
 #   bash scripts/submit_sweep.sh ACCOUNT DESIGN [SHARDS] [extra CLI args...]
 # DESIGN (see docs/torch-pilot.md, "Two-day plan"):
-#   rehearse  fast sweep at 4 draws per rung on 2 shards -> outputs/torch-rehearsal (about 1 h). Needs --radius.
-#   fast      lesion 2x2x2 sweep, 99 draws per rung, 1 seed, 20 shards; it also yields the intact
+#   rehearse  fast sweep at 4 draws per rung on 2 shards -> outputs/torch-rehearsal (about 15 min). Needs --radius.
+#   fast      lesion 2x2x2 sweep, 99 draws per rung, 1 seed, 12 shards; it also yields the intact
 #             wiring test. Submits the gamma KC appendix job alongside. Needs --radius.
 #   appendix  simulated vs recorded gamma KC comparison only (one job).
-#   calibrate | wiring | dissociation | all   individual stages with the original 16-CPU defaults.
+#   calibrate | wiring | dissociation | all   individual stages (25 shards by default).
 # Env: CPUS, MEM, TIME (array tasks), SUMMARY_CPUS, SUMMARY_MEM, SUMMARY_TIME (reducer),
-#      MAX_CONCURRENT (20), SWEEP_OUTPUT (outputs/torch). Unset values take the design's defaults.
+#      APPENDIX_CPUS, APPENDIX_MEM, APPENDIX_TIME, MAX_CONCURRENT (20 array tasks at once; set 1 if
+#      32 CPUs is your total allowance), SWEEP_OUTPUT (outputs/torch). Unset values take the defaults.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 account=${1:?Pass the exact Account value from my_slurm_accounts}
@@ -16,8 +18,8 @@ design=${2:?Expected rehearse, fast, appendix, calibrate, wiring, dissociation o
 shift 2
 case "$design" in
   rehearse) default_shards=2 ;;
-  fast) default_shards=20 ;;
-  *) default_shards=50 ;;
+  fast) default_shards=12 ;;
+  *) default_shards=25 ;;
 esac
 shards=$default_shards
 if [[ ${1:-} =~ ^[0-9]+$ ]]; then shards=$1; shift; fi
@@ -30,14 +32,18 @@ mkdir -p logs
 
 if [[ $design == rehearse || $design == fast ]]; then
   [[ " $* " == *" --radius "* ]] || { echo "$design needs --radius (rung 5 spatial swap radius)" >&2; exit 2; }
-  # Sized from measured MaleCNS costs: ~90 s CPU per paired run, ~110 s per rung 3-5 rewire,
-  # 3.2 GB peak per rewiring worker. One shard of the fast design finishes in about 30 min.
-  cpus=${CPUS:-20} mem=${MEM:-64G} time=${TIME:-02:00:00}
+  # Sized from measured MaleCNS costs: ~75 s CPU per paired run, 84-160 s per rung 3-5 rewire,
+  # 3.2 GB peak per rewiring worker (at most ceil(workers/10)+2 rewires run at once).
+  # One 32-CPU shard of the fast design (~410 pairs) finishes in about 20-30 min.
+  cpus=${CPUS:-32} mem=${MEM:-112G} time=${TIME:-02:00:00}
   sum_cpus=${SUMMARY_CPUS:-8} sum_mem=${SUMMARY_MEM:-64G} sum_time=${SUMMARY_TIME:-04:00:00}
 else
-  cpus=${CPUS:-16} mem=${MEM:-32G} time=${TIME:-08:00:00}
+  cpus=${CPUS:-32} mem=${MEM:-64G} time=${TIME:-08:00:00}
   sum_cpus=${SUMMARY_CPUS:-$cpus} sum_mem=${SUMMARY_MEM:-$mem} sum_time=${SUMMARY_TIME:-$time}
 fi
+for n in "$cpus" "$sum_cpus" "${APPENDIX_CPUS:-30}"; do
+  [[ $n =~ ^[1-9][0-9]*$ ]] || { echo "CPU counts must be positive integers, got '$n'" >&2; exit 2; }
+done
 batch=(sbatch --parsable --account="$account")
 array_res=(--cpus-per-task="$cpus" --mem="$mem" --time="$time")
 sum_res=(--cpus-per-task="$sum_cpus" --mem="$sum_mem" --time="$sum_time")
@@ -55,9 +61,9 @@ submit_design() {  # design dependency extra-args...
   echo "$name array=$array summary=${summary%%;*}" | tee -a "logs/jobs-$name-$array.txt"
 }
 
-submit_appendix() {  # 60 independent 2 s vinegar trials over 20 CPUs: about 15 min.
+submit_appendix() {  # 60 independent 2 s vinegar trials; 30 CPUs run them in two even rounds (~10 min).
   local job
-  job=$("${batch[@]}" --cpus-per-task="${APPENDIX_CPUS:-20}" --mem="${APPENDIX_MEM:-48G}" \
+  job=$("${batch[@]}" --cpus-per-task="${APPENDIX_CPUS:-30}" --mem="${APPENDIX_MEM:-72G}" \
     --time="${APPENDIX_TIME:-01:00:00}" --job-name=connectome-appendix scripts/torch_sweep.sbatch appendix run)
   echo "appendix job=${job%%;*}"
 }
