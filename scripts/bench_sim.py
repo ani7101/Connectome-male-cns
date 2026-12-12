@@ -35,6 +35,14 @@ def export(args):
         print(f"cutoff {cut}: n={W.shape[0]} nnz={W.nnz}", flush=True)
 
 
+def _write(out, path):
+    """Save the summary when --json was given (every result line is also printed as it finishes)."""
+    if path:
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        with open(path, "w") as f:
+            json.dump(out, f, indent=1)
+
+
 def load(path):
     z = np.load(path)
     return z["indptr"], z["indices"], z["data"], int(z["n"])
@@ -86,6 +94,8 @@ def _cpu_worker(a):
 def cpu(args):
     import multiprocessing as mp
     import scipy.sparse as sp
+    if nb is None:
+        raise SystemExit("cpu mode needs numba (pip install numba)")
     out = {"mode": "cpu", "cpus": os.cpu_count(), "results": []}
     for cut in (1, 5):
         path = os.path.join(args.out_dir, f"W_min{cut}.npz")
@@ -109,7 +119,7 @@ def cpu(args):
                      env_steps_per_s=args.procs / float(np.median(par)))
             print(json.dumps(r), flush=True)
             out["results"].append(r)
-    json.dump(out, open(args.json, "w"), indent=1)
+    _write(out, args.json)
 
 
 # ----------------------------------------------------------------------------- GPU
@@ -184,7 +194,7 @@ def gpu(args):
             out["results"].append(r)
             del v, g, ref, gf
             torch.cuda.empty_cache()
-    json.dump(out, open(args.json, "w"), indent=1)
+    _write(out, args.json)
 
 
 if __name__ == "__main__":

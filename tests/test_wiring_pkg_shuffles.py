@@ -248,3 +248,33 @@ def test_hub_disk_cache_gives_same_draw(tmp_path):
     assert w.meta["hub_source"] == "disk" and (w.W != a).nnz == 0
     rewire._HUBS.clear()
     assert (shuffle_wiring(con, "degree", draw=3).W != a).nnz == 0
+
+
+def test_region_group_from_categorical_column_with_missing_labels():
+    """Feather / parquet label columns can be categorical with missing values."""
+    base = make_toy(seed=2)
+    labels = np.random.default_rng(0).choice(["a", "b", None], base.n)
+    neurons = base.neurons.drop(columns=["flow", "sign"]).assign(superclass=pd.Categorical(labels))
+    con = Connectome.from_arrays(base.pre, base.post, base.count, base.sign, base.flow,
+                                 body_ids=base.body_ids, neurons=neurons)
+    codes, n_groups = con.group_codes("superclass")
+    assert n_groups == 3 and len(codes) == con.n
+    assert shuffle_wiring(con, "region", group="superclass").meta["checks_passed"]
+
+
+def test_scope_accepts_scalar_values_and_names_a_missing_column(toy):
+    one_body = float(toy.body_ids[0])
+    assert toy.neuron_mask({"bodyId": one_body}).sum() == 1
+    assert toy.neuron_mask({"type": None}).sum() == 0
+    assert shuffle_wiring(toy, "sign", scope={"pre": {"bodyId": one_body}}).meta["checks_passed"]
+    with pytest.raises(ValueError, match="no neuron label column"):
+        shuffle_wiring(toy, "sign", scope={"pre": {"typo": "A"}})
+    with pytest.raises(ValueError, match="no neuron label column"):
+        shuffle_wiring(toy, "region", group="typo")
+
+
+def test_save_without_suffix_can_be_loaded_by_the_same_name(toy, tmp_path):
+    w = shuffle_wiring(toy, "sign", draw=1)
+    w.save(tmp_path / "draw1")                       # numpy writes draw1.npz
+    back = Wiring.load(tmp_path / "draw1")
+    assert (back.W != w.W).nnz == 0 and np.array_equal(back.body_ids, w.body_ids)

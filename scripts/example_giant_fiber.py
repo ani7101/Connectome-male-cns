@@ -20,7 +20,7 @@ from wiring import load_connectome, shuffle_wiring
 def inputs_of(wiring, con, j: int, top: int = 5) -> dict:
     col = wiring.W.getcol(j).tocoo()                  # column j = every connection INTO neuron j
     pre, syn = col.row, col.data                      # senders and their signed synapse counts
-    types = con.neurons["type"].fillna("untyped").to_numpy()[pre]
+    types = con.neurons["type"].astype(object).fillna("untyped").to_numpy()[pre]
     by_type = pd.Series(np.abs(syn), index=types).groupby(level=0).sum().nlargest(top)
     return dict(connections_in=int(len(pre)),
                 excitatory_in=int(syn[syn > 0].sum()),

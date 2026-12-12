@@ -96,8 +96,10 @@ class Connectome:
         if isinstance(sel, dict):
             mask = np.ones(self.n, bool)
             for col, val in sel.items():
-                vals = [val] if isinstance(val, (str, int, np.integer)) else list(val)
-                mask &= self.neurons[col].isin(vals).to_numpy()
+                if col not in self.neurons.columns:
+                    raise ValueError(f"no neuron label column {col!r}; available: {list(self.neurons.columns)}")
+                one = isinstance(val, (str, bytes)) or not hasattr(val, "__iter__")   # any scalar, incl. float / None
+                mask &= self.neurons[col].isin([val] if one else list(val)).to_numpy()
             return mask
         arr = np.asarray(sel)
         if arr.dtype == bool:
@@ -117,7 +119,10 @@ class Connectome:
         """Integer group per neuron and the number of groups. `by` is "flow" or a neurons column."""
         if by == "flow":
             return self.flow.astype(np.int64), len(FLOWS)
-        labels = self.neurons[by].fillna("none").astype(str).to_numpy()
+        if by not in self.neurons.columns:
+            raise ValueError(f"no neuron label column {by!r}; available: {list(self.neurons.columns)}")
+        # astype(object) first: a categorical column cannot take a fill value outside its categories
+        labels = self.neurons[by].astype(object).fillna("none").astype(str).to_numpy()
         names, codes = np.unique(labels, return_inverse=True)
         return codes.astype(np.int64), len(names)
 

@@ -53,6 +53,9 @@ class Wiring:
 
     @classmethod
     def load(cls, path) -> "Wiring":
+        path = Path(path)
+        if not path.exists() and path.with_name(path.name + ".npz").exists():
+            path = path.with_name(path.name + ".npz")       # save() adds .npz when the name lacks it
         z = np.load(path)
         h = json.loads(str(z["header"]))
         W = sp.csr_matrix((z["data"], z["indices"], z["indptr"]), shape=tuple(z["shape"]))
