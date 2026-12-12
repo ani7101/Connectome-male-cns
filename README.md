@@ -1,10 +1,10 @@
 # Male fly connectome experiments
 
-**Does the wiring of a fly’s nervous system change how it responds to a looming object, a food odor, or a potential mate?** This project runs paired stimulus and blank trials in a spiking neural network, compares intact wiring with constrained rewires, and tests a simulated vinegar response against published fly recordings.
+**Does the wiring of a fly’s nervous system change how it responds to a looming object, a food odor, or a potential mate?** This project runs paired stimulus and blank trials in a spiking neural network, compares intact wiring with constrained rewires, lesions specific circuits to test for double dissociations, reduces whole-network responses with NMF before testing, and compares a simulated vinegar response with published fly recordings.
 
-[Explore FlyScope](#explore-flyscope) · [Run the model](#run-the-model) · [Experiments and papers](#experiments-and-papers) · [Results](#what-the-results-show) · [NYU Torch guide](docs/torch-pilot.md)
+[Explore FlyScope](#explore-flyscope) · [Run the model](#run-the-model) · [Experiments and papers](#experiments-and-papers) · [Lesions and NMF](#lesions-double-dissociation-and-nmf) · [Results](#what-the-results-show) · [NYU Torch guide](docs/torch-pilot.md)
 
-**Current evidence.** The interactive simulations use a 150-neuron synthetic network. Only the vinegar imaging view includes biological recordings. In a separate two-seed MaleCNS pilot, all three responses fell below the project’s 1 Hz readiness threshold. Interpret the current results as a test of the workflow. The pilot is insufficient to draw conclusions about biological wiring or lesion effects.
+**Current evidence.** The interactive simulations use a 150-neuron synthetic network. Only the vinegar imaging view includes biological recordings. In a separate two-seed MaleCNS pilot, all three responses fell below the project’s 1 Hz readiness threshold. The cause was weak drive: the stimulated sensory cells fired too slowly (LPLC2 at 3.6 Hz) to recruit their targets. With [drive calibration](#calibrate-stimulus-intensity-on-malecns), which sets intensity from sensory firing alone, the MaleCNS looming response rose to 15.7 Hz and vinegar to 2.35 Hz (two seeds). Courtship stayed at 0.17 Hz even with LC10a firing at 60–96 Hz. Its readout (DNa02, pIP10) is not driven by this pathway in the model, so the three-task gate still fails. Interpret the current results as a test of the workflow. The pilot is insufficient to draw conclusions about biological wiring or lesion effects.
 
 ## Explore FlyScope
 
@@ -47,6 +47,29 @@ The published pulse lasted three seconds. The excerpt covers about 0.88 seconds 
 - Ribeiro et al. (2018), [Visual projection neurons mediating directed courtship in Drosophila](https://doi.org/10.1016/j.cell.2018.06.020), *Cell*. The authors linked LC10 visual projection neurons to orientation and proximity during courtship.
 - Hindmarsh Sten et al. (2021), [Sexual arousal gates visual processing during Drosophila courtship](https://doi.org/10.1038/s41586-021-03714-w), *Nature*. The study links P1 activity to changes in LC10a visual gain. The simulation supplies two independent drives. Its broader pC1 selector and additive inputs do not reproduce the paper’s specific P1 gain mechanism.
 
+### Extended task battery
+
+Six further tasks follow input → readout paths that exist in MaleCNS. They are registered alongside the three core tasks and selected with `--experiments`. Defaults remain the three core tasks, so earlier synthetic results reproduce unchanged. The synthetic graph lacks these cell types, so run them on MaleCNS.
+
+| Task | Category | Driven input → readout | Motivating study |
+|---|---|---|---|
+| `lc4_escape` | threat | LC4 → DNp01, DNp02, DNp04 | Ache et al. (2019), [Current Biology](https://doi.org/10.1016/j.cub.2019.01.079) |
+| `co2_avoidance` | threat | ORN_V → V-glomerulus PNs | Suh et al. (2004), [Nature](https://doi.org/10.1038/nature02980) |
+| `punishment_dan` | threat | PPL1 → MBONs | Claridge-Chang et al. (2009), [Cell](https://doi.org/10.1016/j.cell.2009.08.034) |
+| `reward_dan` | reward | PAM → MBONs | Liu et al. (2012), [Nature](https://doi.org/10.1038/nature11304) |
+| `courtship_song` | social | pIP10 → dPR1, TN1a, vPR9 | von Philipsborn et al. (2011), [Neuron](https://doi.org/10.1016/j.neuron.2011.01.011) |
+| `backward_walk` | locomotion | MDN → LBL40, DNa13 | Bidaye et al. (2014), [Science](https://doi.org/10.1126/science.1249964); Feng et al. (2020), [Nat. Commun.](https://doi.org/10.1038/s41467-020-19936-x) |
+
+## Lesions, double dissociation and NMF
+
+**Do separate circuits serve reward and threat, and does that separation depend on the biological wiring?** [run_dissociation.py](scripts/run_dissociation.py) implements the proposal's 2×2 and 2×2×2 designs. Lesion A silences the outputs of mushroom body γ Kenyon cells, and vinegar is then scored on the MBONs downstream of them. Lesion B silences the outputs of the LPLC2 and LC4 visual looming neurons. Each lesion has a size-, region- and degree-matched random control. Readouts exclude every lesioned and control cell. Lesions are applied after rewiring and reuse the intact job's seed, so every deficit is a paired difference.
+
+- **2×2 (original graph).** The double dissociation index adds lesion A's reward-minus-threat specific deficit to lesion B's threat-minus-reward deficit, after subtracting the matched controls. A crossover additionally requires each lesion to reduce its own task's response, so enhancing the other task does not count. An exact sign-flip test across seeds gives the native p-value.
+- **2×2×2 (original versus shuffled).** Each wiring draw yields one index. The original is ranked among draws of all five rungs with the same Holm-corrected test as the wiring null.
+- **NMF before testing.** Whole-network responses, excluding the directly driven inputs, are pooled by cell type, split into positive and negative parts and factorized with one NMF basis fitted to every graph alike. The tests are then repeated on the latent loadings. They also check whether tasks occupy distinct latent components (task separability). `run_pipeline.py --nmf` adds this check to the intact wiring analysis.
+
+On the synthetic graph with four draws per rung, the original index was 0.00 Hz with no crossover. Removing γ KC outputs raised the toy MBON response instead of lowering it. NMF kept four components explaining 91.1% of variance. Four draws give ranks only. A native MaleCNS 2×2 run with the corrected design is pending. The pre-fix run is summarized in [LOGS.md](LOGS.md). See [methods, assumptions and outputs](docs/dissociation.md).
+
 ## Run the model
 
 Python 3.10 or newer is required. From the repository root on macOS or Linux, create an environment and run a six-pair check.
@@ -73,7 +96,24 @@ python3 scripts/run_pipeline.py --synthetic --native-only --n-seeds 100 --n-jobs
 python3 scripts/run_pipeline.py --synthetic --n-draws 4 --n-seeds 2 --out-dir outputs/wiring-smoke
 ```
 
-**MaleCNS and NYU Torch.** The large binary inputs are excluded from Git. The [binary loader](src/connectome/data.py) expects `meta.json`, `neurons.bin`, `ntsign.bin` and `graph_w3.bin` together. See the [Torch guide](docs/torch-pilot.md) for packaging, account selection, job arrays, verification and retrieval. For anatomical context, see [Sexual dimorphism in the complete connectome of the Drosophila male central nervous system](https://pubmed.ncbi.nlm.nih.gov/41279223/) (2025 preprint).
+**Lesion double dissociation and NMF** on the synthetic graph. The first command runs the 2×2 design on the original graph with eight seeds. The second adds four shuffled draws per rung for a 2×2×2 smoke run.
+
+```bash
+python3 scripts/run_dissociation.py --synthetic --rungs --n-seeds 8 --out-dir outputs/diss-native
+python3 scripts/run_dissociation.py --synthetic --n-draws 4 --n-seeds 2 --n-jobs 4 --extra-tasks female_fly --out-dir outputs/diss-smoke
+```
+
+### Calibrate stimulus intensity on MaleCNS
+
+Run calibration once per graph. Each task's gain is the smallest whose driven input population reaches 40 Hz with activity checks passing. The rule never looks at the readout, so it cannot favour intact wiring over rewires. Pass the JSON to either entry point.
+
+```bash
+python3 scripts/calibrate_drive.py --data-dir reference/connectome-exploration/site/public/data --n-jobs 9 --out outputs/malecns/drive_calibration.json
+python3 scripts/run_pipeline.py --data-dir reference/connectome-exploration/site/public/data --native-only --n-seeds 2 \
+  --experiments looming_threat vinegar female_fly --drive-calibration outputs/malecns/drive_calibration.json --n-jobs 6 --out-dir outputs/malecns/native-calibrated
+```
+
+**MaleCNS and NYU Torch.** The large binary inputs are excluded from Git. The [binary loader](src/connectome/data.py) expects `meta.json`, `neurons.bin`, `ntsign.bin` and `graph_w3.bin` together. See the [Torch guide](docs/torch-pilot.md) for packaging, account selection, job arrays, verification and retrieval. For calibration, the wiring sweep and the lesion design, use the [multi-CPU sweeps](docs/torch-pilot.md#multi-cpu-sweeps). Each array task runs a contiguous shard on 16 CPUs, and a dependent job verifies and reduces: `bash scripts/submit_sweep.sh ACCOUNT all 50 --n-draws 100 --n-seeds 2 --radius R`. For anatomical context, see [Sexual dimorphism in the complete connectome of the Drosophila male central nervous system](https://pubmed.ncbi.nlm.nih.gov/41279223/) (2025 preprint).
 
 ## What the results show
 
@@ -102,5 +142,7 @@ A simulation seed, a wiring draw and a recorded fly answer different questions. 
 | Graph loading, rewiring and lesions | [Data](src/connectome/data.py) · [Wiring](src/connectome/wiring.py) |
 | CPU simulation and paired tasks | [Simulator](src/connectome/sim.py) · [Experiments](src/connectome/experiments.py) |
 | Sweeps and analysis | [Runner](src/connectome/runner.py) · [Results](src/connectome/results.py) · [Spectra](src/connectome/spectral.py) |
+| Lesions, double dissociation and latent space | [Dissociation](src/connectome/dissociation.py) · [NMF latent](src/connectome/latent.py) · [Methods](docs/dissociation.md) |
 | Statistical tests and exploratory optimization | [Hypotheses](src/connectome/hypothesis.py) · [Recording comparison](src/connectome/appendix.py) · [Optimization](src/connectome/rl.py) |
+| Plans and status | [Implementation plan](IMPLEMENTATION_PLAN.md) · [Progress](PROGRESS.md) |
 | Reproducibility | [Tests](tests/) · [Project log](LOGS.md) |

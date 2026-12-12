@@ -101,3 +101,27 @@ Reproduce the software check with `python3 scripts/run_pipeline.py --synthetic -
 | Equal-task mean | 2.620 [2.553, 2.689] | 0.026 |
 
 Both local designs passed activity guards. Only the synthetic fixture cleared the response gate. Use the larger MaleCNS run to quantify that discrepancy if desired. More seeds improve precision but cannot correct an insensitive stimulus or readout. Resolve the intact response issue before interpreting lesions. No Torch results are included here.
+
+## Multi-CPU sweeps
+
+The pilot above runs one single-CPU job per pair. Calibration, the wiring sweep and the lesion dissociation instead use [submit_sweep.sh](../scripts/submit_sweep.sh) and [torch_sweep.sbatch](../scripts/torch_sweep.sbatch). Each array task runs one **contiguous block** of the job grid (`--shard-strategy block`) with `--n-jobs $SLURM_CPUS_PER_TASK` worker processes. A block touches only a few wiring draws, so each shard rewires little. A dependent reducer reruns the design without sharding, verifies every archive, fills any gap and reduces once. BLAS threads stay at one per worker.
+
+Rerun `bash scripts/setup_torch.sh` in an existing directory to add scikit-learn 1.6.1, which the NMF step needs. Repackage with `python3 scripts/package_torch.py` to ship the new scripts, the recording excerpt and this guide.
+
+```bash
+account=REPLACE_WITH_ACCOUNT_COLUMN
+# 1. Calibrate per-task drive on the intact graph (one job, one task per CPU).
+bash scripts/submit_sweep.sh "$account" calibrate
+# 2. After it finishes, inspect outputs/torch/drive_calibration.json, then launch sweeps.
+#    Both read the calibration automatically. --radius is required for rung 5 (source coordinate units).
+bash scripts/submit_sweep.sh "$account" dissociation 50 --n-draws 100 --n-seeds 2 --radius R
+bash scripts/submit_sweep.sh "$account" wiring 50 --n-draws 100 --n-seeds 2 --radius R
+# Or chain all three; the sweeps wait for calibration to succeed.
+bash scripts/submit_sweep.sh "$account" all 50 --n-draws 100 --n-seeds 2 --radius R
+```
+
+Environment overrides: `CPUS` (16), `MEM` (32G), `TIME` (08:00:00), `MAX_CONCURRENT` (20 array tasks), `SWEEP_OUTPUT` (outputs/torch). Results land in `outputs/torch/{wiring,dissociation}/report.json`. Job IDs are logged under `logs/`.
+
+**Sizing.** One MaleCNS pair took about 60 s of CPU locally (two 29 s simulations). The full dissociation grid has (1 + 5 × 100) graphs × 2 tasks × 5 lesion conditions × 2 seeds = 10,020 pairs, roughly 170 CPU-hours plus rewiring. Each shard also recomputes the intact baselines for its tasks and seeds (4 pairs here). With 50 shards × 16 CPUs, each shard handles about 200 pairs, roughly 15–30 minutes of simulation. Memory scales with workers, because every worker holds a copy of the graph. Request about 2 GiB per CPU. Raise `TIME` if rung 3–5 rewiring on the full graph is slow. Run a small rehearsal first, for example `dissociation 4 --rungs --n-seeds 2`, then check `sacct` for elapsed time and MaxRSS.
+
+**Choosing the radius.** Specify the rung 5 radius from anatomy before looking at edge lengths. Pass `--rungs rung1_full_shuffle rung2_sign_shuffle rung3_degree_strength_swap rung4_region_swap` to `run_dissociation.py` to omit rung 5. The five-rung rank test is then skipped, while deficits, DDIs and the factorial table are still reported. `run_pipeline.py` always requires all five rungs.

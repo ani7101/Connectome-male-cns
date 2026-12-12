@@ -35,6 +35,8 @@ This plan fixes that permanently by enforcing **one minimal, swappable module pe
 | 8 | `Appendix study - γ KC connectome vs action potentials (sim vs real)` | `src/connectome/appendix.py` | `(sim γ KC, real γ KC)` → aligned traces & comparison metrics |
 | 9 | `Null hypothesis: Random == non-random` + `Appendix null: real vs sim` | `src/connectome/hypothesis.py` | Scores / traces → 5-rung Holm p-values, calibration, sim-vs-real KS/MWU/perm |
 | 10 | `random shuffling != generic wiring -> RL - efficient model` | `src/connectome/rl.py` | `(Connectome, 3 expts)` → learned sparse/reweighted efficient wiring |
+| 11 | Proposal draft: *Lesion experiments and double dissociation* (2×2, extended 2×2×2 with shuffling) | `src/connectome/dissociation.py` | `(trials, lesion masks)` → paired deficits, control-subtracted DDI, crossover, factorial table |
+| 12 | Proposal draft: *Latent space and intrinsic dimensionality* | `src/connectome/latent.py` | sweep archives → pooled sign-split matrix → NMF basis → task separability, latent deficits |
 
 ---
 
@@ -264,3 +266,41 @@ And a full synthetic smoke run (`python scripts/run_pipeline.py --synthetic --n-
 ### Manual Verification
 - `git log --stat` confirms minimal, clean, reviewable commits per module/rung.
 - `.agents/skills/` skills load cleanly and guide local/HPC execution.
+
+
+---
+
+## Phase 2 — Alignment with the NeurIPS proposal draft (`feat/lesion-nmf-dissociation`)
+
+The proposal draft ("Connectomes: Reliability and Rehabilitation") adds lesion double dissociation, a latent-space question, 10–20 candidate behaviours, embodiment and rhythms to the original 10-line plan. A review against it found five gaps. This phase closes or scopes each one.
+
+| # | Gap | Status | Deliverable |
+|---|---|---|---|
+| G1 | MaleCNS intact responses below the 1 Hz gate (0 / 0.08 / 0 Hz) | **2 of 3 fixed** (calibrated: looming 15.7 Hz, vinegar 2.35 Hz; courtship 0.17 Hz with LC10a at 60–96 Hz, a readout/pathway problem) | Driven LPLC2 fired only 3.6 Hz under the default ramp, too weak to recruit DNp01 (the giant fiber). Selectors match real cells (LPLC2 185, DNp01 2, γ KC + MBON 1,654), so the floor comes from stimulus intensity, not missing labels. `calibrate_drive` and `scripts/calibrate_drive.py` set each task's gain from the driven *input* rate (default 40 Hz), never from the readout. `--drive-calibration` applies the result to every wiring and lesion. |
+| G2 | No lesion experiment run | **Done (code + synthetic)** | `dissociation.py`: lesion A (γ KC) and B (LPLC2 + LC4), matched random controls that avoid readout cells, lesion-free readouts (vinegar scored on MBONs), paired seeds, DDI, classical crossover (each lesion must impair its own task), exact sign-flip test, 2×2×2 table, and a rank test of the original DDI against shuffled DDIs. CLI `scripts/run_dissociation.py`. |
+| G3 | Embodiment (MuJoCo) and rhythm | **Rhythm done, MuJoCo open** | `RhythmDrive` (picklable sinusoidal field, optional region restriction) is wired through `SweepConfig.rhythm` and `--rhythm-hz/--rhythm-amp`. MuJoCo stays excluded by AGENTS.md. **Decision needed from the authors:** either amend the proposal to firing-rate readouts or lift the exclusion and add an embodiment layer (P2). |
+| G4 | Dimensionality analysis thin (PCA PR only) | **Done** | `latent.py`: NMF on cell-type-pooled, sign-split responses with driven inputs excluded and one basis fitted symmetrically across graphs. Tests run on the reduced loadings: latent DDI, and task separability (mean pairwise cosine distance between task centroids) with a five-rung rank test. `run_pipeline.py --nmf` adds the separability test to the intact wiring analysis. |
+| G5 | Three tasks against 10–20 proposed | **Partly done (9 tasks)** | Six MaleCNS-verified tasks added: `lc4_escape`, `co2_avoidance`, `reward_dan`, `punishment_dan`, `courtship_song`, `backward_walk`, each tagged in `TASK_CATEGORIES` (reward, threat, social, locomotion). Core defaults stay at three, so published synthetic numbers reproduce unchanged. Select with `--experiments`. |
+
+### Infrastructure
+
+- **Runner:** `common_lesion_seeds` (paired deficits), `rhythm`, and `shard_strategy="block"` (contiguous shards that touch few wiring draws). New options enter sweep digests only when set, so existing caches and outputs stay valid.
+- **NYU Torch multi-CPU:** `scripts/torch_sweep.sbatch` runs each array shard across `--cpus-per-task` worker processes. `scripts/submit_sweep.sh ACCOUNT {calibrate|wiring|dissociation|all} SHARDS ...` submits shards plus a dependent reducer, and `all` chains calibration first. `setup_torch.sh` installs scikit-learn 1.6.1. Guide: `docs/torch-pilot.md#multi-cpu-sweeps`.
+- **Results:** `results.iter_archives` is the single verified archive reader, shared by readout tables and the NMF loader.
+
+### Wave plan
+
+| Wave | Scope | Files | Gate |
+|---|---|---|---|
+| 7 | Calibration, extended tasks, rhythm, runner options | `experiments.py`, `sim.py`, `runner.py`, `results.py`, tests, `scripts/calibrate_drive.py` | `pytest` |
+| 8 | Dissociation and NMF latent modules plus CLIs | `dissociation.py`, `latent.py`, `scripts/run_dissociation.py`, `scripts/run_pipeline.py`, tests | `pytest` and synthetic 2×2×2 smoke |
+| 9 | Torch multi-CPU and docs | `scripts/torch_sweep.sbatch`, `scripts/submit_sweep.sh`, packaging, `docs/dissociation.md`, README, PROGRESS, LOGS | `pytest`, stubbed `sbatch` routing |
+| 10 (in progress) | MaleCNS runs | calibrated native gate → native 2×2 (≥ 8 seeds) → Torch 2×2×2 (100 draws/rung) → rhythm vs no rhythm | report JSONs, LOGS entry |
+
+### Open decisions for the authors
+
+1. **Embodiment:** amend the proposal or lift the MuJoCo exclusion (G3).
+2. **Lesion A definition:** γ KC outgoing scored on MBONs (default) versus MBON-only with a readout downstream of MBONs (closer to the proposal text, which needs a downstream reward readout).
+5. **Courtship readout:** DNa02 and pIP10 stay silent under LC10a and pC1 drive. Choose a literature-backed readout reachable from LC10a, or keep courtship out of the gate.
+3. **Rung 5 radius** for MaleCNS, fixed from anatomy before inference.
+4. **Task battery size:** 9 verified tasks today. Reaching 10–20 needs more literature-backed input → readout pairs (e.g. grooming, sugar feeding) that exist under MaleCNS labels.
