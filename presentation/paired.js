@@ -87,7 +87,7 @@ function drawRates(blank,test){
 }
 function showRates(active){
   const data=conditions.tasks[task];
-  const i=Math.min(data.blank.length-1,Math.floor((time-start)/step+1e-8));
+  const i=Math.max(0,Math.min(data.blank.length-1,Math.floor((time-start)/step+1e-8)));
   $("blankRate").textContent=data.blank[i].toFixed(2);
   $("stimRate").textContent=data[comparison][i].toFixed(2);
   $("position").setAttribute("transform",`translate(${34+345*(time-start)/(end-start)} 0)`);

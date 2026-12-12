@@ -43,3 +43,19 @@ def test_offline_presentation(tmp_path):
     assert '<script src=' not in html and '<link rel="stylesheet"' not in html
     for name in ("traces", "conditions", "paired", "demo"):
         assert (ROOT / f"presentation/{name}.js").read_text() in html
+
+
+def test_playback_guards_against_frame_timestamp_and_space_regressions():
+    """Static guards for two playback bugs verified in headless Chromium.
+
+    1. requestAnimationFrame passes the frame start time, which can precede the
+       performance.now() taken on Play. A negative first step pushed time below
+       the trace start, the paired views indexed bin -1 and threw, freezing play.
+    2. Deferring Space to a :focus-visible button re-clicked the active tab,
+       which stops and resets playback.
+    """
+    demo = (ROOT / "presentation/demo.js").read_text()
+    paired = (ROOT / "presentation/paired.js").read_text()
+    assert "Math.max(0,now-previous)" in demo and "Math.max(start," in demo
+    assert "Math.max(0,Math.min(data.blank.length-1" in paired
+    assert 'matches(":focus-visible"))return' not in demo and 'addEventListener("keyup"' in demo
