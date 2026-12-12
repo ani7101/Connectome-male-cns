@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlyScope · The vinegar response</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<header><nav>
+<div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7"><ellipse cx="13" cy="16" rx="6" ry="14" transform="rotate(-39 13 16)"/><ellipse cx="27" cy="16" rx="6" ry="14" transform="rotate(39 27 16)"/><path d="M20 10v26M12 32l8-8 8 8"/></g><circle cx="20" cy="10" r="3" fill="currentColor"/></svg>FlyScope</div>
+<span class="divider"></span><span class="sub">Connectome lab</span>
+<button id="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></svg>Methods</button>
+<button id="expand" aria-label="Toggle fullscreen" title="Fullscreen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+</nav></header>
+<main>
+<div class="heading"><div><h1>The vinegar response</h1>
+<p>Tracking odor-evoked activity in the mushroom body’s γ lobes</p></div>
+<button id="labels" aria-pressed="true"><span class="switch"></span>Rig labels</button></div>
+<div class="grid">
+<section class="scene" aria-label="Illustration of a head-fixed male fruit fly on a spherical treadmill">
+<img src="rig.png" alt="A male fruit fly beneath a microscope objective, facing an odor tube with its feet on a speckled ball.">
+<svg viewBox="0 0 720 480" class="overlay" aria-hidden="true">
+<defs><radialGradient id="glow"><stop stop-color="#62ffca" stop-opacity=".8"/><stop offset="1" stop-color="#62ffca" stop-opacity="0"/></radialGradient></defs>
+<g id="air"></g>
+<g id="scan"><ellipse cx="276" cy="167" rx="36" ry="19" fill="url(#glow)"/><path d="M257 152L276 173L293 152" fill="#78ffdb" opacity=".42"/></g>
+<g id="guides">
+<path d="M350 109L395 64H453M133 207L96 264H34M487 358L534 308H685"/>
+<circle cx="350" cy="109" r="4"/><circle cx="133" cy="207" r="4"/><circle cx="487" cy="358" r="4"/>
+<text x="463" y="69">Microscope objective</text><text x="34" y="286">Odor inlet</text><text x="685" y="299" text-anchor="end">Spherical treadmill</text>
+</g>
+</svg>
+<div id="phase"><i></i><span>Baseline</span></div>
+<div class="caption"><b>♂</b><em>Drosophila melanogaster</em><small>Rig illustration</small></div>
+</section>
+<section class="panel">
+<div class="panelhead"><h2>Neural activity</h2><span>γ2–γ5</span></div>
+<div id="tabs" role="group" aria-label="Recorded fly selection"></div>
+<div class="series real"><div class="legend"><i></i>Recorded <span id="subject">3 flies</span><strong id="realValue"></strong> ΔF/F₀</div><div id="recorded" class="chart"></div></div>
+<div class="series sim"><div class="legend"><i></i>Synthetic model <strong id="simValue"></strong> filtered Hz</div><div id="model" class="chart"></div></div>
+</section>
+</div>
+<section class="transport">
+<div class="buttons"><button id="play" aria-label="Play" title="Play or pause (Space)"><svg viewBox="0 0 24 24"><path id="symbol" d="M7 4L20 12L7 20Z"/></svg></button>
+<button id="reset" aria-label="Restart" title="Restart (R)"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 6"/></svg></button></div>
+<div class="track"><div class="phases"><span>Control air</span><span>Apple cider vinegar</span></div>
+<input type="range" min="-882353" max="882353" step="1" value="-882353" id="scrub" aria-label="Time relative to odor onset">
+<div class="ticks"><span>−0.88 s</span><button id="onset">0 s · Odor onset</button><span>+0.88 s</span></div></div>
+<output id="clock">−0.88 s</output>
+<select id="speed" aria-label="Playback speed"><option value=".1" selected>0.1×</option><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1">1×</option></select>
+</section>
+<footer><span>Adapted from <a href="https://elifesciences.org/articles/69094#fig5" target="_blank" rel="noopener">Aragon et al. · eLife 2022 ↗</a></span><span>Space to play / pause &nbsp; · &nbsp; R to restart &nbsp; · &nbsp; F for fullscreen</span></footer>
+</main>
+<dialog id="methods" aria-labelledby="methodTitle"><form method="dialog"><button aria-label="Close">×</button></form>
+<h2 id="methodTitle">Reading the experiment</h2>
+<h3>The preparation</h3><p>In Aragon et al. (2022), head-fixed male fruit flies received a three-second pulse of apple cider vinegar at the antennae. The illustration adapts the walking setup in Figure 6. The traces come from the separate Figure 5 imaging experiment. The generated rig, airflow particles and scan light are schematic. No walking or tracking data are shown.</p>
+<h3>Recorded fluorescence</h3><p>Two-photon measurements of GCaMP6s fluorescence in mushroom body Kenyon cells. Each fly’s trace averages γ2–γ5 and represents 4–5 trials. Mean gives each of three flies equal weight. Try Fly 2 to see how the response differs across animals.</p>
+<h3>Simulated firing</h3><p>The Layer 5 synthetic network has 150 neurons. Its trace averages 60 vinegar trials after calcium filtering and alignment. The model uses filtered Hz and the recording uses relative fluorescence. Compare timing and direction across the two axes. This replay contains no MaleCNS predictions.</p>
+<h3>What the comparison shows</h3><p>The model rises steadily after onset. The recorded mean dips before rising. The mean traces correlate at r = 0.335. With only three flies, the comparison is sensitive to individual animals. The displayed window covers 13 samples around onset, ending before the pulse ends. The moving cursor interpolates linearly between samples.</p>
+<p><a href="https://elifesciences.org/articles/69094#fig5" target="_blank" rel="noopener">Aragon et al., eLife 11:e69094 ↗</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a><br>Figure 5 source data, excerpted and averaged by compartment.</p>
+</dialog>
+<script src="traces.js"></script><script src="demo.js"></script>
+</body></html>
