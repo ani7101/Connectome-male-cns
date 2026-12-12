@@ -129,3 +129,29 @@ def summarize_results(
         "deficits": _summary(paired, "deficit_hz"),
         "interactions": _summary(effects, "interaction_hz"),
     }
+
+
+def wiring_scores(trials, cfg):
+    """Return one equal-task score and joint guard per complete intact draw.
+
+    Expects a population named for each task, populated from the experiment's
+    registered readout. Require the exact intended grid, even for split sweeps.
+    """
+    selected = trials.loc[(trials.lesion == "intact") & (trials.experiment == trials.roi)]
+    columns = ["rung", "draw_id", "experiment", "seed_idx"]
+    index = pd.MultiIndex.from_tuples([
+        (mode, draw, task, seed)
+        for mode in cfg.rungs for draw in range(1 if mode == "standard" else cfg.n_draws)
+        for task in cfg.experiments for seed in range(cfg.n_seeds)
+    ], names=columns)
+    ordered = selected.set_index(columns).sort_index()
+    if not ordered.index.equals(index.sort_values()) or not ordered.lesion_mode.eq(cfg.lesion_mode).all():
+        raise ValueError("Expected the complete intact readout grid for this sweep")
+    scores = ordered.groupby(level=["rung", "draw_id"]).agg(
+        score=("delta_rates_hz", "mean"), valid=("valid", "all"),
+        wiring=("wired_fingerprint", "first"))
+    native = scores.loc[("standard", 0)]
+    if not native.valid:
+        raise ValueError("Native activity guard failed")
+    logger.info("Wiring scores native=%g draws=%d valid=%d", native.score, len(scores), scores.valid.sum())
+    return scores

@@ -97,3 +97,21 @@ def test_reject_changed_metadata_and_unverifiable_archives(sweep, tmp_path):
     np.savez(path, **payload)
     with pytest.raises(ValueError, match="Missing sweep provenance"):
         summarize_results(tmp_path, conn)
+
+
+def test_wiring_scores_require_balanced_complete_units(sweep, tmp_path):
+    from connectome.results import wiring_scores
+
+    conn, jobs = sweep
+    cfg = SweepConfig(rungs=("standard", "rung1_full_shuffle"), n_seeds=2,
+                      n_draws=2, experiments=("vinegar",))
+    for job in jobs:
+        _update(job["out_path"], rush_hour_evaluated=True, rush_hour_passed=job["draw_id"] == 0,
+                delta_rates_hz=np.ones(18) * job["seed_idx"])
+    df = summarize_results(tmp_path, conn, {"vinegar": "^KCg"})["trials"]
+    scores = wiring_scores(df, cfg)
+    assert len(scores) == 3 and scores.score.eq(.5).all() and scores.valid.sum() == 2
+    with pytest.raises(ValueError, match="complete"):
+        wiring_scores(df, replace(cfg, n_draws=3))
+    with pytest.raises(ValueError, match="Native"):
+        wiring_scores(df.assign(valid=False), cfg)
