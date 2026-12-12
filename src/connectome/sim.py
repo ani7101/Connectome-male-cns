@@ -14,6 +14,8 @@ from connectome.types import Connectome, SimResult
 
 logger = logging.getLogger(__name__)
 DriveFn = Callable[[float, Connectome], np.ndarray]
+# Recurrent-input kernel; it enters sweep provenance so caches from another kernel are never mixed.
+SIM_KERNEL = "event-csc-1"
 
 
 @dataclass(frozen=True)
@@ -123,6 +125,35 @@ def _flush_bin(bin_idx: int, accum: np.ndarray, rows: list[np.ndarray], cols: li
     logger.debug("sim bin=%d spikes=%d active=%d", bin_idx, int(accum.sum()), int(nz.size))
 
 
+class _EventInput:
+    """Recurrent input W @ (spikes * gain) that touches only the columns of neurons that fired.
+
+    Summing each row over the fired columns in ascending column order repeats the additions
+    a CSR mat-vec makes (silent columns add exact zeros), so results match `W @ x` (exactly
+    without an inhibitory gain; to rounding with one, where a fused multiply-add in SciPy may
+    round once instead of twice) while a step costs O(synapses of spiking cells), not O(all).
+    """
+
+    def __init__(self, W: scipy.sparse.spmatrix, gain: np.ndarray | None):
+        csc = scipy.sparse.csc_matrix(W)
+        csc.sum_duplicates()
+        csc.sort_indices()
+        self.n = W.shape[0]
+        self.indptr, self.indices = csc.indptr.astype(np.int64), csc.indices
+        self.weights = csc.data.astype(np.float64)
+        if gain is not None:
+            self.weights = self.weights * np.repeat(gain, np.diff(self.indptr))
+
+    def __call__(self, fired_idx: np.ndarray) -> np.ndarray:
+        starts = self.indptr[fired_idx]
+        lens = self.indptr[fired_idx + 1] - starts
+        total = int(lens.sum())
+        if total == 0:
+            return np.zeros(self.n, dtype=np.float64)
+        pos = np.arange(total, dtype=np.int64) + np.repeat(starts - (np.cumsum(lens) - lens), lens)
+        return np.bincount(self.indices[pos], weights=self.weights[pos], minlength=self.n)
+
+
 def simulate(
     conn: Connectome,
     drive_fn: DriveFn | None = None,
@@ -156,8 +187,10 @@ def simulate(
     a_adapt, ref_steps = float(np.exp(-cfg.dt_ms / cfg.tau_adapt_ms)), int(round(cfg.t_ref_ms / cfg.dt_ms))
     bg_lam = cfg.bg_rate_hz * (cfg.dt_ms / 1000.0)
     inh_mult = None if cfg.inh_gain == 1.0 else np.where(conn.signs < 0, float(cfg.inh_gain), 1.0)
+    event_input = _EventInput(conn.W, inh_mult)
+    fired_idx = np.empty(0, dtype=np.int64)
     v, g, adapt = np.full(n, cfg.v_rest, dtype=np.float64), np.zeros(n, dtype=np.float64), np.zeros(n, dtype=np.float64)
-    ref, spk = np.zeros(n, dtype=np.int32), np.zeros(n, dtype=np.float64)
+    ref = np.zeros(n, dtype=np.int32)
     stim_spikes, bin_accum = np.zeros(n, dtype=np.int64), np.zeros(n, dtype=np.int32)
     rows, cols, vals = [], [], []
     cur_bin, total_spikes = 0, 0
@@ -171,7 +204,7 @@ def simulate(
         ext = _eval_drive(drive_fn, t_ms, conn, n, "drive_fn") if drive_fn is not None else 0.0
         if rhythm_drive is not None:
             ext = ext + _eval_drive(rhythm_drive, t_ms, conn, n, "rhythm_drive")
-        rec = cfg.w_scale * (conn.W @ (spk if inh_mult is None else spk * inh_mult))
+        rec = cfg.w_scale * event_input(fired_idx)
         bg = cfg.bg_amp * rng.poisson(bg_lam, size=n) if bg_lam > 0.0 and cfg.bg_amp != 0.0 else 0.0
         g = a_syn * g + rec + bg
         noise = cfg.noise_std * rng.normal(size=n) if cfg.noise_std > 0.0 else 0.0
@@ -180,17 +213,18 @@ def simulate(
             v = np.where(ref > 0, cfg.v_reset, v)
             ref = np.maximum(ref - 1, 0)
         fired = (v >= cfg.v_thresh) & (ref == 0)
-        spk = fired.astype(np.float64)
-        if fired.any():
-            v = np.where(fired, cfg.v_reset, v)
+        fired_idx = np.flatnonzero(fired)
+        if fired_idx.size:
+            v[fired_idx] = cfg.v_reset
             if ref_steps > 0:
-                ref = np.where(fired, ref_steps, ref)
-            total_spikes += int(fired.sum())
-            bin_accum += fired
+                ref[fired_idx] = ref_steps
+            total_spikes += fired_idx.size
+            bin_accum[fired_idx] += 1
             if t_ms >= cfg.onset_ms:
-                stim_spikes += fired
+                stim_spikes[fired_idx] += 1
         if cfg.adapt_inc != 0.0:
-            adapt = a_adapt * adapt + cfg.adapt_inc * spk
+            adapt *= a_adapt
+            adapt[fired_idx] += cfg.adapt_inc
 
     _flush_bin(cur_bin, bin_accum, rows, cols, vals)
     counts = scipy.sparse.csr_matrix(

@@ -20,7 +20,7 @@ from typing import Any
 import numpy as np
 
 from connectome.experiments import DEFAULT_SIM_CFG, EXPERIMENTS, ExperimentSpec, register_experiment, run_experiment
-from connectome.sim import RhythmDrive, SimConfig
+from connectome.sim import SIM_KERNEL, RhythmDrive, SimConfig
 from connectome.types import Connectome, FrozenDict, PairedSimResult
 from connectome.wiring import REWIRING_MODES, apply_lesion, rewire, wiring_fingerprint
 
@@ -207,6 +207,7 @@ def _sweep_provenance(cfg: SweepConfig, base_fp: str, meta_digest: str,
         "masks": {name: hashlib.sha256(cfg.lesion_masks[name].tobytes()).hexdigest()
                   for name in cfg.lesions if name != "intact"},
     }
+    design["sim_kernel"] = SIM_KERNEL  # Event-driven input; older archives are refused, not mixed.
     if cfg.rhythm is not None:  # Optional keys keep digests of earlier designs unchanged.
         design["rhythm"] = asdict(cfg.rhythm)
     if cfg.common_lesion_seeds:
@@ -452,10 +453,11 @@ def run_sweep(conn: Connectome, cfg: SweepConfig, shard_id: int = 0, num_shards:
                 _submit_batch(std_conn, std_fp, by_rung_draw["standard"][draw_id])
             del std_conn
 
-            # Rewire upcoming draws on workers while earlier draws simulate. Enough lookahead keeps
-            # every CPU busy when one rewire costs more than one draw's share of simulation time.
+            # Rewire upcoming draws on workers while earlier draws simulate. A MaleCNS rung 3-5 rewire
+            # (84-160 s) can be a fifth of a draw's work now that one simulation takes ~15 s, so keep
+            # about a quarter of the workers rewiring ahead; the order never changes any result.
             units = deque((rung, draw_id) for rung in sorted(hubs) for draw_id in sorted(by_rung_draw[rung]))
-            lookahead = 1 if not use_pool else math.ceil(n_workers / max(1, max_batch)) + 2
+            lookahead = 1 if not use_pool else math.ceil(n_workers / max(1, max_batch)) + 2 + n_workers // 4
             ahead: deque[tuple[str, int, Future]] = deque()
             while units or ahead:
                 while units and len(ahead) < lookahead:
