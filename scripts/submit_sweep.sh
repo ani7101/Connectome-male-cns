@@ -7,7 +7,8 @@
 #   fast      lesion 2x2x2 sweep, 99 draws per rung, 1 seed, 12 shards; it also yields the intact
 #             wiring test. Submits the gamma KC appendix job alongside. Needs --radius.
 #   appendix  simulated vs recorded gamma KC comparison only (one job).
-#   calibrate | wiring | dissociation | all   individual stages (25 shards by default).
+#   calibrate | wiring | dissociation | all   individual stages (25 shards, 112G by default;
+#             calibration alone keeps 64G because it never rewires).
 # Env: CPUS, MEM, TIME (array tasks), SUMMARY_CPUS, SUMMARY_MEM, SUMMARY_TIME (reducer),
 #      APPENDIX_CPUS, APPENDIX_MEM, APPENDIX_TIME, MAX_CONCURRENT (20 array tasks at once; set 1 if
 #      32 CPUs is your total allowance), SWEEP_OUTPUT (outputs/torch). Unset values take the defaults.
@@ -38,7 +39,8 @@ if [[ $design == rehearse || $design == fast ]]; then
   cpus=${CPUS:-32} mem=${MEM:-112G} time=${TIME:-02:00:00}
   sum_cpus=${SUMMARY_CPUS:-8} sum_mem=${SUMMARY_MEM:-64G} sum_time=${SUMMARY_TIME:-04:00:00}
 else
-  cpus=${CPUS:-32} mem=${MEM:-64G} time=${TIME:-08:00:00}
+  # Same runner and worker count as fast, so the same memory: concurrent rewires plus 32 simulators.
+  cpus=${CPUS:-32} mem=${MEM:-112G} time=${TIME:-08:00:00}
   sum_cpus=${SUMMARY_CPUS:-$cpus} sum_mem=${SUMMARY_MEM:-$mem} sum_time=${SUMMARY_TIME:-$time}
 fi
 for n in "$cpus" "$sum_cpus" "${APPENDIX_CPUS:-30}"; do
@@ -47,6 +49,7 @@ done
 batch=(sbatch --parsable --account="$account")
 array_res=(--cpus-per-task="$cpus" --mem="$mem" --time="$time")
 sum_res=(--cpus-per-task="$sum_cpus" --mem="$sum_mem" --time="$sum_time")
+cal_res=(--cpus-per-task="$cpus" --mem="${MEM:-64G}" --time="$time")  # Calibration never rewires.
 
 submit_design() {  # design dependency extra-args...
   local name=$1 dep=$2; shift 2
@@ -77,11 +80,11 @@ case "$design" in
     submit_appendix ;;
   appendix) submit_appendix ;;
   calibrate)
-    job=$("${batch[@]}" "${array_res[@]}" --job-name=connectome-calibrate scripts/torch_sweep.sbatch calibrate run "$@")
+    job=$("${batch[@]}" "${cal_res[@]}" --job-name=connectome-calibrate scripts/torch_sweep.sbatch calibrate run "$@")
     echo "calibrate job=${job%%;*}" ;;
   wiring|dissociation) submit_design "$design" "" "$@" ;;
   all)
-    cal=$("${batch[@]}" "${array_res[@]}" --job-name=connectome-calibrate scripts/torch_sweep.sbatch calibrate run)
+    cal=$("${batch[@]}" "${cal_res[@]}" --job-name=connectome-calibrate scripts/torch_sweep.sbatch calibrate run)
     cal=${cal%%;*}
     echo "calibrate job=$cal"
     submit_design wiring "$cal" "$@"

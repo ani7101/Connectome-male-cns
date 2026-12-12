@@ -114,7 +114,7 @@ This plan answers both questions with one sweep: about **135 CPU-hours**, down f
 
 | What changed | Why it is safe |
 |---|---|
-| One lesion sweep replaces the separate wiring sweep. Its intact jobs feed the original-versus-shuffled wiring test (`intact_wiring` in `report.json`). | The statistic, calibration guard and Holm correction are the same as in `run_pipeline.py`. |
+| One lesion sweep replaces the separate wiring sweep. Its intact jobs feed the original-versus-shuffled wiring test (`intact_wiring` in `report.json`). | The intact jobs are rescored on the registered readouts (vinegar: γ KC and MBON), not the lesion-free ones, so readout, statistic, calibration guard and Holm correction are the same as in `run_pipeline.py`. |
 | Tasks: vinegar and looming. Courtship is left out. | Courtship fails the response gate (0.17 Hz), so the wiring test would withhold it anyway. |
 | 1 seed per graph instead of 2. | The original and every shuffled graph go through the same procedure, so the rank test stays exact. Fewer seeds lowers power, not validity. The 8-seed native 2×2 already ran locally ([dissociation.md](dissociation.md)). |
 | 99 draws per rung instead of 100. | 99 is the smallest count for a Holm decision across five rungs (minimum p = 1/100). |
@@ -158,7 +158,7 @@ If the rehearsal shards run longer than 30 minutes, raise the limit (`TIME=04:00
 
 ### Individual stages
 
-The original stages remain available with 32-CPU, 64G, 25-shard defaults (`CPUS`, `MEM`, `TIME` and the SHARDS argument override them):
+The original stages remain available with 32-CPU, 112G, 25-shard defaults (calibration alone keeps 64G because it never rewires) (`CPUS`, `MEM`, `TIME` and the SHARDS argument override them):
 
 ```bash
 bash scripts/submit_sweep.sh "$account" calibrate

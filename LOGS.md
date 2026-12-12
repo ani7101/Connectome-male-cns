@@ -1016,3 +1016,9 @@ Final two jobs used about 35 seconds of user CPU each despite longer wall time. 
 - Memory reasoning: at most ⌈32/10⌉ + 2 = 6 rewires run at once (3.2 GB each), plus 32 simulating workers. The rehearsal's MaxRSS should confirm it.
 - Wall time after start: about 30 min with all 12 shards running at once, about 5 h with `MAX_CONCURRENT=1` if 32 CPUs is the total allowance. Total stays about 135 CPU-hours.
 - `python3 -m pytest -q` reported 158 passed. `bash -n` passed on both shell scripts.
+
+## 2026-12-12 — PR #6 review fixes: intact wiring readout and stage memory
+
+- **Intact wiring readout.** `intact_wiring` in `run_dissociation.py` scored the lesion tables, whose readouts drop every lesioned and control cell. For vinegar that left about 97 MBONs instead of the registered γ KC + MBON readout, so it was not the `run_pipeline.py` H1 test the docs described. `intact_wiring_test` now re-reads the intact archives on each task's registered readout (`EXPERIMENTS[t].readout_pattern`) and reports those cell counts as `readout_cells`. The lesion tables and DDI still use the lesion-free readouts. New test: `test_intact_wiring_scores_registered_readouts`.
+- **Stage memory.** `wiring`, `dissociation` and `all` ran the same 32-worker runner as `fast` (concurrent rewires at 3.2 GB each plus 32 simulators) with only 64G. Their array and reducer default is now 112G, as for `fast`, and the `torch_sweep.sbatch` header matches. Calibration keeps 64G because it never rewires. `test_two_day_profiles` checks both.
+- `python3 -m pytest -q` reported 159 passed. `bash -n` passed on both shell scripts.

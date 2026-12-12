@@ -124,7 +124,14 @@ def test_two_day_profiles(tmp_path):
     (tmp_path / "calls").unlink()
     subprocess.run([*submit, "dissociation"], cwd=tmp_path, env=env, check=True)
     calls = (tmp_path / "calls").read_text().splitlines()
-    assert "--cpus-per-task=32 --mem=64G" in calls[0] and "--array=0-24%20" in calls[0]
+    assert "--cpus-per-task=32 --mem=112G" in calls[0] and "--array=0-24%20" in calls[0]
+    assert "--cpus-per-task=32 --mem=112G" in calls[1]  # The reducer may rewire missing draws too.
+
+    (tmp_path / "calls").unlink()
+    subprocess.run([*submit, "all"], cwd=tmp_path, env=env, check=True)
+    calls = (tmp_path / "calls").read_text().splitlines()
+    assert "connectome-calibrate" in calls[0] and "--mem=64G" in calls[0]  # Calibration never rewires.
+    assert all("--mem=112G" in c for c in calls[1:]) and len(calls) == 5
     bad = subprocess.run([*submit, "fast", "--radius", "5000"], cwd=tmp_path, env=dict(env, CPUS="0"),
                          capture_output=True)
     assert bad.returncode == 2 and b"positive integers" in bad.stderr
