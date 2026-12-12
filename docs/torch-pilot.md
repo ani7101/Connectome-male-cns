@@ -104,24 +104,74 @@ Both local designs passed activity guards. Only the synthetic fixture cleared th
 
 ## Multi-CPU sweeps
 
-The pilot above runs one single-CPU job per pair. Calibration, the wiring sweep and the lesion dissociation instead use [submit_sweep.sh](../scripts/submit_sweep.sh) and [torch_sweep.sbatch](../scripts/torch_sweep.sbatch). Each array task runs one **contiguous block** of the job grid (`--shard-strategy block`) with `--n-jobs $SLURM_CPUS_PER_TASK` worker processes. A block touches only a few wiring draws, so each shard rewires little. A dependent reducer reruns the design without sharding, verifies every archive, fills any gap and reduces once. BLAS threads stay at one per worker.
+The pilot above runs one single-CPU job per pair. The sweeps below use [submit_sweep.sh](../scripts/submit_sweep.sh) and [torch_sweep.sbatch](../scripts/torch_sweep.sbatch). Each array task runs one **contiguous block** of the job grid (`--shard-strategy block`) with `--n-jobs $SLURM_CPUS_PER_TASK` worker processes. Workers rewire upcoming wiring draws while earlier draws simulate, so no CPU waits on the slow rung 3–5 rewiring. A dependent reducer reruns the design without sharding, verifies every archive, fills any gap and reduces once. BLAS threads stay at one per worker.
 
-Rerun `bash scripts/setup_torch.sh` in an existing directory to add scikit-learn 1.6.1, which the NMF step needs. Repackage with `python3 scripts/package_torch.py` to ship the new scripts, the recording excerpt and this guide.
+Rerun `bash scripts/setup_torch.sh` in an existing directory to add scikit-learn 1.6.1, which the NMF step needs. Repackage with `python3 scripts/package_torch.py` to ship the new scripts, the recording excerpt, the committed drive calibration and this guide.
+
+### Two-day plan (recommended)
+
+This plan answers both questions with one sweep: about **135 CPU-hours**, down from 280–400 for the separate stages. After the jobs start, it needs about 2 hours of wall time when 20 shards run at once. With only two shards at a time it needs about 6 hours. Either way, it finishes well inside two days with a day of queue waiting to spare.
+
+| What changed | Why it is safe |
+|---|---|
+| One lesion sweep replaces the separate wiring sweep. Its intact jobs feed the original-versus-shuffled wiring test (`intact_wiring` in `report.json`). | The statistic, calibration guard and Holm correction are the same as in `run_pipeline.py`. |
+| Tasks: vinegar and looming. Courtship is left out. | Courtship fails the response gate (0.17 Hz), so the wiring test would withhold it anyway. |
+| 1 seed per graph instead of 2. | The original and every shuffled graph go through the same procedure, so the rank test stays exact. Fewer seeds lowers power, not validity. The 8-seed native 2×2 already ran locally ([dissociation.md](dissociation.md)). |
+| 99 draws per rung instead of 100. | 99 is the smallest count for a Holm decision across five rungs (minimum p = 1/100). |
+| Calibration is reused from `config/malecns_drive_calibration.json`. | It was computed on the same four input files with the same code. |
+| The γ KC appendix runs as its own 20-CPU job instead of serially inside a reducer. | Trials are independent. The parallel result is identical to the serial one. |
+| Faster rung 3–5 rewiring: chunked random draws, no per-swap NumPy calls. One rewire takes 84 s (rung 3) to 160 s (rung 5) instead of about 5–8 minutes. | Same swap chain and constraints. The sampler version enters the sweep digest, so older caches are never mixed in. |
+
+All five rungs, the matched lesion controls, NMF and the appendix are kept.
+
+**Suggested order.** Fix the rung 5 radius from anatomy before running anything (see below). Also settle the activity guard for shuffled graphs ([open decision 6](../IMPLEMENTATION_PLAN.md)). In a local check, all four MaleCNS rung 3 draws failed it on two tiny regions. The rehearsal report shows how many draws per rung pass.
 
 ```bash
 account=REPLACE_WITH_ACCOUNT_COLUMN
-# 1. Calibrate per-task drive on the intact graph (one job, one task per CPU).
-bash scripts/submit_sweep.sh "$account" calibrate
-# 2. After it finishes, inspect outputs/torch/drive_calibration.json, then launch sweeps.
-#    Both read the calibration automatically. --radius is required for rung 5 (source coordinate units).
-bash scripts/submit_sweep.sh "$account" dissociation 50 --n-draws 100 --n-seeds 2 --radius R
-bash scripts/submit_sweep.sh "$account" wiring 50 --n-draws 100 --n-seeds 2 --radius R
-# Or chain all three; the sweeps wait for calibration to succeed.
-bash scripts/submit_sweep.sh "$account" all 50 --n-draws 100 --n-seeds 2 --radius R
+R=REPLACE_WITH_RADIUS            # source coordinate units, chosen before looking at results
+
+# 0. Rehearsal: 4 draws per rung, 1 seed, 2 shards x 20 CPUs -> outputs/torch-rehearsal.
+#    About 210 pairs, ~5 CPU-hours, ~30 min after start. Checks timing and memory at full scale.
+bash scripts/submit_sweep.sh "$account" rehearse --radius "$R"
+sacct -j ARRAY_JOB_ID --format=JobID,Elapsed,MaxRSS,State     # each shard should take < 1 h, MaxRSS < 64G
+
+# 1. Full run: 20 shards x 20 CPUs (2 h limit each), an 8-CPU reducer, and the appendix job.
+#    About 4,960 pairs, ~135 CPU-hours.
+bash scripts/submit_sweep.sh "$account" fast --radius "$R"
+
+# 2. Results
+#    outputs/torch/dissociation/report.json   intact_wiring (H1), readout + latent DDI rank tests, factorial table, NMF
+#    outputs/torch/appendix/appendix.json     simulated vs recorded gamma KC permutation test
 ```
 
-Environment overrides: `CPUS` (16), `MEM` (32G), `TIME` (08:00:00), `MAX_CONCURRENT` (20 array tasks), `SWEEP_OUTPUT` (outputs/torch). Results land in `outputs/torch/{wiring,dissociation}/report.json`. Job IDs are logged under `logs/`.
+If the rehearsal shards run longer than one hour, raise the limit (`TIME=04:00:00`) or use more shards (`fast 40 --radius "$R"`). If memory fails, set `MEM=96G`. To recalibrate drive on Torch first, run `bash scripts/submit_sweep.sh "$account" calibrate`. Later stages then prefer `outputs/torch/drive_calibration.json` over the committed file.
 
-**Sizing.** One MaleCNS pair took about 60 s of CPU locally (two 29 s simulations). The full dissociation grid has (1 + 5 × 100) graphs × 2 tasks × 5 lesion conditions × 2 seeds = 10,020 pairs, roughly 170 CPU-hours plus rewiring. Each shard also recomputes the intact baselines for its tasks and seeds (4 pairs here). With 50 shards × 16 CPUs, each shard handles about 200 pairs, roughly 15–30 minutes of simulation. Memory scales with workers, because every worker holds a copy of the graph. Request about 2 GiB per CPU. Raise `TIME` if rung 3–5 rewiring on the full graph is slow. Run a small rehearsal first, for example `dissociation 4 --rungs --n-seeds 2`, then check `sacct` for elapsed time and MaxRSS.
+**Sizing (measured on MaleCNS locally).**
+
+- One paired run costs 65–110 s of CPU, depending on contention.
+- One rung 3–5 rewire costs 84–160 s and peaks at 3.2 GB.
+- A pickled graph is 89 MB.
+- The fast grid has (1 + 5 × 99) graphs × 2 tasks × 5 lesion conditions × 1 seed = 4,960 pairs, so each of the 20 shards gets about 248 pairs, roughly 20–30 minutes on 20 CPUs.
+- Each shard also recomputes its intact baselines (2 pairs) and the hub of each rung it touches.
+
+### Individual stages
+
+The original stages remain available with 16-CPU defaults (`CPUS`, `MEM`, `TIME` override them):
+
+```bash
+bash scripts/submit_sweep.sh "$account" calibrate
+bash scripts/submit_sweep.sh "$account" dissociation 50 --n-draws 100 --n-seeds 2 --radius R
+bash scripts/submit_sweep.sh "$account" wiring 50 --n-draws 100 --n-seeds 2 --radius R --experiments looming_threat vinegar
+bash scripts/submit_sweep.sh "$account" appendix
+bash scripts/submit_sweep.sh "$account" all 50 --n-draws 100 --n-seeds 2 --radius R     # calibrate, then both sweeps
+```
+
+Environment overrides:
+- Array tasks: `CPUS`, `MEM`, `TIME`.
+- Reducer: `SUMMARY_CPUS`, `SUMMARY_MEM`, `SUMMARY_TIME`.
+- Appendix: `APPENDIX_CPUS`, `APPENDIX_MEM`, `APPENDIX_TIME`.
+- `MAX_CONCURRENT` (20 array tasks) and `SWEEP_OUTPUT` (`outputs/torch`).
+
+Job IDs are logged under `logs/`. The `wiring` stage stops at the response gate while courtship stays below 1 Hz, so pass `--experiments looming_threat vinegar` as shown.
 
 **Choosing the radius.** Specify the rung 5 radius from anatomy before looking at edge lengths. Pass `--rungs rung1_full_shuffle rung2_sign_shuffle rung3_degree_strength_swap rung4_region_swap` to `run_dissociation.py` to omit rung 5. The five-rung rank test is then skipped, while deficits, DDIs and the factorial table are still reported. `run_pipeline.py` always requires all five rungs.

@@ -285,7 +285,7 @@ The proposal draft ("Connectomes: Reliability and Rehabilitation") adds lesion d
 ### Infrastructure
 
 - **Runner:** `common_lesion_seeds` (paired deficits), `rhythm`, and `shard_strategy="block"` (contiguous shards that touch few wiring draws). New options enter sweep digests only when set, so existing caches and outputs stay valid.
-- **NYU Torch multi-CPU:** `scripts/torch_sweep.sbatch` runs each array shard across `--cpus-per-task` worker processes. `scripts/submit_sweep.sh ACCOUNT {calibrate|wiring|dissociation|all} SHARDS ...` submits shards plus a dependent reducer, and `all` chains calibration first. `setup_torch.sh` installs scikit-learn 1.6.1. Guide: `docs/torch-pilot.md#multi-cpu-sweeps`.
+- **NYU Torch multi-CPU:** `scripts/torch_sweep.sbatch` runs each array shard across `--cpus-per-task` worker processes. `scripts/submit_sweep.sh ACCOUNT {rehearse|fast|appendix|calibrate|wiring|dissociation|all} [SHARDS] ...` submits shards plus a dependent reducer. `fast` is the two-day plan, and `all` chains calibration first. Workers rewire draws ahead of their simulations. `setup_torch.sh` installs scikit-learn 1.6.1. Guide: `docs/torch-pilot.md#multi-cpu-sweeps`.
 - **Results:** `results.iter_archives` is the single verified archive reader, shared by readout tables and the NMF loader.
 
 ### Wave plan
@@ -295,12 +295,13 @@ The proposal draft ("Connectomes: Reliability and Rehabilitation") adds lesion d
 | 7 | Calibration, extended tasks, rhythm, runner options | `experiments.py`, `sim.py`, `runner.py`, `results.py`, tests, `scripts/calibrate_drive.py` | `pytest` |
 | 8 | Dissociation and NMF latent modules plus CLIs | `dissociation.py`, `latent.py`, `scripts/run_dissociation.py`, `scripts/run_pipeline.py`, tests | `pytest` and synthetic 2×2×2 smoke |
 | 9 | Torch multi-CPU and docs | `scripts/torch_sweep.sbatch`, `scripts/submit_sweep.sh`, packaging, `docs/dissociation.md`, README, PROGRESS, LOGS | `pytest`, stubbed `sbatch` routing |
-| 10 (in progress) | MaleCNS runs | calibrated native gate → native 2×2 (≥ 8 seeds) → Torch 2×2×2 (100 draws/rung) → rhythm vs no rhythm | report JSONs, LOGS entry |
+| 10 (in progress) | MaleCNS runs | calibrated native gate → native 2×2 (8 seeds, done) → Torch two-day plan: `rehearse`, then `fast` (one 2×2×2 lesion sweep, 99 draws/rung, 1 seed, intact jobs reused for the wiring test, parallel γ KC appendix; ~135 CPU-h) → rhythm vs no rhythm (optional, doubles the sweep) | report JSONs, LOGS entry |
 
 ### Open decisions for the authors
 
 1. **Embodiment:** amend the proposal or lift the MuJoCo exclusion (G3).
 2. **Lesion A definition:** γ KC outgoing scored on MBONs (default) versus MBON-only with a readout downstream of MBONs (closer to the proposal text, which needs a downstream reward readout).
+6. **Activity guard on shuffled graphs (decide before the Torch run):** every MaleCNS rung 3 draw failed `rush_hour_check` only on two tiny regions, `vnc_efferent` (94 cells, 3.7× native) and `efferent_descending` (4 cells, 3.4×), while global activity was 0.93× native. Invalid draws count as exceedances, so a rung where most draws fail cannot reject. Options: keep the guard (conservative), check only global activity for rewired graphs (rungs 1–3 do not preserve regions), or check regions above a size fixed a priori.
 5. **Courtship readout:** DNa02 and pIP10 stay silent under LC10a and pC1 drive. Choose a literature-backed readout reachable from LC10a, or keep courtship out of the gate.
 3. **Rung 5 radius** for MaleCNS, fixed from anatomy before inference.
 4. **Task battery size:** 9 verified tasks today. Reaching 10–20 needs more literature-backed input → readout pairs (e.g. grooming, sugar feeding) that exist under MaleCNS labels.

@@ -20,7 +20,7 @@ See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for full module contracts, 
 | **Wave 7** | Proposal alignment I: drive calibration, extended tasks, rhythm, runner options | **DONE** | `experiments.py`, `sim.py`, `runner.py`, `results.py`, `scripts/calibrate_drive.py` + tests | Branch `feat/lesion-nmf-dissociation` · `9d23457` experiments · `d6a82dc` rhythm · `95feac8` runner · `53b9460` results · `d079aff` presentation nit |
 | **Wave 8** | Proposal alignment II: lesion double dissociation (2×2, 2×2×2) and NMF latent tests | **DONE** | `dissociation.py` (Layer 4D), `latent.py` (Layer 4E), `scripts/run_dissociation.py`, `run_pipeline.py --nmf` + tests | `0eee207` dissociation · `02acc57` latent · `074ddcd` CLI · review fixes `0102129` (disjoint readouts, classical crossover), `cfc1a24` (separability floor) · synthetic 2×2×2 smoke: 630 jobs, native DDI 0.00 Hz, no crossover, NMF k = 4 (91.1%) |
 | **Wave 9** | NYU Torch multi-CPU sweeps and documentation | **DONE** | `scripts/torch_sweep.sbatch`, `scripts/submit_sweep.sh`, `setup_torch.sh`, `package_torch.py`, `docs/dissociation.md`, README, plan, logs | `b679a01` hpc · `87bd149` parallel baselines · **155/155 passing** (29 new tests) |
-| **Wave 10** | MaleCNS runs: calibrated native gate → native 2×2 → Torch 2×2×2 → rhythm comparison | **IN PROGRESS** (calibration done: looming 15.7 Hz, vinegar 2.35 Hz, courtship 0.17 Hz, so the gate fails on courtship · native 2×2 with 8 seeds: single dissociation (B abolishes looming, A raises MBON vinegar response), no crossover · next: Torch 2×2×2) | `outputs/malecns/`, `outputs/torch/` | See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md#phase-2--alignment-with-the-neurips-proposal-draft-feat-lesion-nmf-dissociation) open decisions |
+| **Wave 10** | MaleCNS runs: calibrated native gate → native 2×2 → Torch 2×2×2 → rhythm comparison | **IN PROGRESS** (calibration done: looming 15.7 Hz, vinegar 2.35 Hz, courtship 0.17 Hz, so the gate fails on courtship · native 2×2 with 8 seeds: single dissociation (B abolishes looming, A raises MBON vinegar response), no crossover · two-day Torch plan ready: one 99-draw, 1-seed lesion sweep that also yields the intact wiring test, ~135 CPU-h · next: choose radius, rehearse, run) | `outputs/malecns/`, `outputs/torch/` | See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md#phase-2--alignment-with-the-neurips-proposal-draft-feat-lesion-nmf-dissociation) open decisions |
 
 > [!NOTE]
 > `Project-proposal.pdf` and `response.txt` are intentionally left untracked in the repository root. Never modify or commit files inside `reference/`.
@@ -58,7 +58,8 @@ See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for full module contracts, 
 python3 scripts/calibrate_drive.py --data-dir reference/connectome-exploration/site/public/data --n-jobs 9 --out outputs/malecns/drive_calibration.json
 python3 scripts/run_dissociation.py --synthetic --n-draws 4 --n-seeds 2 --n-jobs 4 --extra-tasks female_fly   # 2x2x2 smoke
 python3 scripts/run_pipeline.py --synthetic --n-draws 4 --n-seeds 2 --nmf                                       # wiring null + NMF separability
-bash scripts/submit_sweep.sh ACCOUNT all 50 --n-draws 100 --n-seeds 2 --radius R                               # Torch, 16 CPUs per shard
+bash scripts/submit_sweep.sh ACCOUNT rehearse --radius R                                                     # Torch rehearsal, 2 shards
+bash scripts/submit_sweep.sh ACCOUNT fast --radius R                                                         # Torch two-day plan, ~135 CPU-h
 ```
 
 ### 4. Copy-Pasteable Starter Prompts for `/swarm`
