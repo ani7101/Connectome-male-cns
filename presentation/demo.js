@@ -1,6 +1,6 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const times = traces.time_s, start = times[0], end = times.at(-1);
+let times = traces.time_s, start = times[0], end = times.at(-1);
 let time = start, playing = false, previous, selected = 0;
 const records = [traces.fly_trace, ...traces.individual];
 const plots = [
@@ -53,9 +53,13 @@ const air=Array.from({length:38},(_,i)=>{
   return particle;
 });
 function render(){
-  const odor=time>=0;
-  $("phase").classList.toggle("odor",odor);
-  $("phase").lastElementChild.textContent=odor?"Vinegar pulse":"Baseline";
+  const paired=task!=="imaging";
+  const control=paired && arm==="blank";
+  const active=time>=0 && !control;
+  const odor=active && (!paired || task==="vinegar");
+  $("phase").classList.toggle("odor",active);
+  $("phase").lastElementChild.textContent=control?"Blank control":!active?"Baseline":
+    paired?$("armName").textContent:"Vinegar pulse";
   $("air").setAttribute("fill",odor?"#ffb76a":"#97e9ff");
   air.forEach((particle,i)=>{
     const f=((time-start)*4+i*.618)%1;
@@ -67,6 +71,7 @@ function render(){
   $("clock").textContent=(time<-.005?"−":time>.005?"+":"")+Math.abs(time).toFixed(2)+" s";
   $("scrub").value=Math.round(time*1e6);
   $("scrub").setAttribute("aria-valuetext",$("clock").textContent);
+  if(paired) return showRates(active);
   const i=Math.max(1,times.findIndex(t=>t>=time));
   const fraction=(time-times[i-1])/(times[i]-times[i-1]);
   for(const p of plots){
@@ -104,7 +109,7 @@ $("scrub").oninput=e=>seek(e.target.value/1e6);
 $("labels").onclick=()=>{
   const visible=$("labels").getAttribute("aria-pressed")==="true";
   $("labels").setAttribute("aria-pressed",!visible);
-  $("guides").style.display=visible?"none":"";
+  $("screenLabels").style.display=$("guides").style.display=visible?"none":"";
 };
 $("about").onclick=()=>{setPlaying(false);$("methods").showModal()};
 $("expand").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
@@ -121,4 +126,7 @@ document.addEventListener("keydown",e=>{
     seek(e.code==="ArrowRight"?(times.find(t=>t>time)??end):([...times].reverse().find(t=>t<time)??start));
   }
 });
-choose(0);
+for(const button of $("experiments").children){
+  button.onclick=()=>experiment(button.dataset.task);
+}
+experiment("imaging");

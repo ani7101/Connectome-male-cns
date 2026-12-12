@@ -11,9 +11,10 @@ def main():
     html = (SITE / "index.html").read_text()
     css = (SITE / "style.css").read_text()
     html = html.replace('<link rel="stylesheet" href="style.css">', f"<style>{css}</style>")
-    png = b64encode((SITE / "rig.png").read_bytes()).decode("ascii")
-    html = html.replace('src="rig.png"', f'src="data:image/png;base64,{png}"')
-    for name in ("traces.js", "demo.js"):
+    for image in ("rig.png", "screen.png"):
+        png = b64encode((SITE / image).read_bytes()).decode("ascii")
+        html = html.replace(f'src="{image}"', f'src="data:image/png;base64,{png}"')
+    for name in ("traces.js", "conditions.js", "paired.js", "demo.js"):
         code = (SITE / name).read_text()
         html = html.replace(f'<script src="{name}"></script>', f"<script>{code}</script>")
     target = ROOT / "outputs/FlyScope.html"

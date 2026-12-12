@@ -78,3 +78,31 @@ dialog h3{font-size:16px;margin:20px 0 0;color:var(--mint)}
 dialog p{font-size:14px;color:#bccbd9}
 @media(max-width:1050px),(max-height:680px){main,nav{width:94%}.grid{grid-template-columns:1.36fr 1fr;gap:12px}.panel{gap:10px;padding:14px}.legend{font-size:12px}.transport{margin-top:12px;padding:14px}.heading{margin:15px 0}.scene{background:#04131e}}
 @media(max-width:840px){.grid{grid-template-columns:1fr}.panel{min-height:395px}.transport{position:sticky;bottom:6px;z-index:4;box-shadow:0 0 20px #0008;flex-wrap:wrap;gap:10px}.track{order:-1;flex-basis:100%}.sub,.divider,footer span+span{display:none}.heading p{font-size:13px}.heading{gap:10px}#labels{flex-direction:column;font-size:12px;white-space:nowrap}nav{gap:10px}#phase{font-size:11px;padding:5px 8px}.caption{font-size:12px}.caption b{font-size:18px}small{font-size:10px}#play{width:37px;height:37px}.buttons{gap:5px}.brand{font-size:19px}h1{font-size:27px}.legend strong{font-size:14px}}
+[hidden]{display:none!important}
+#experiments,#arms{display:flex;gap:4px}
+#experiments button,#arms button{font-size:14px;padding:9px 13px;color:#b3c2d2}
+#experiments [aria-pressed=true],#arms [aria-pressed=true]{color:var(--mint);background:#173535}
+#paired{grid-template-rows:auto auto auto minmax(140px,1fr) auto}
+#arms{background:#080f17;padding:4px;border-radius:10px}
+#arms button{flex:1;padding:8px 3px;font-size:13px}
+.readouts{display:grid;gap:10px}
+.control .sim,#paired:not(.control) .real{opacity:.78}
+.difference{padding-top:12px;border-top:1px solid var(--line);color:#bbc8d4;display:flex;align-items:center;justify-content:space-between;font-size:14px}
+.difference strong{font-size:18px;color:var(--violet)}
+.track{--split:50%}
+.phases span:first-child{width:var(--split)}
+.phases span:last-child{width:calc(100% - var(--split))}
+input{background:linear-gradient(90deg,#527470 var(--split),var(--orange) var(--split))}
+#onset{position:absolute;left:var(--split);transform:translateX(-50%)}
+@media(max-width:940px){
+  nav{height:auto;flex-wrap:wrap;gap:8px;padding:10px 0}
+  .divider{display:none}
+  #experiments{order:3;width:100%}
+  #experiments button{font-size:13px;padding:8px 3px;flex:1}
+}
+@media(max-width:600px){
+  #onset{font-size:0;left:var(--split)}
+  #onset:after{content:"0 s";font-size:12px}
+  .phases span:first-child{text-align:left}
+  #arms button{font-size:12px}
+}

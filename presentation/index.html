@@ -7,7 +7,12 @@
 <body>
 <header><nav>
 <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7"><ellipse cx="13" cy="16" rx="6" ry="14" transform="rotate(-39 13 16)"/><ellipse cx="27" cy="16" rx="6" ry="14" transform="rotate(39 27 16)"/><path d="M20 10v26M12 32l8-8 8 8"/></g><circle cx="20" cy="10" r="3" fill="currentColor"/></svg>FlyScope</div>
-<span class="divider"></span><span class="sub">Connectome lab</span>
+<span class="divider"></span><div id="experiments" role="group" aria-label="Experiment">
+<button data-task="imaging">Fly recordings</button>
+<button data-task="vinegar">Vinegar</button>
+<button data-task="looming_threat">Looming threat</button>
+<button data-task="female_fly">Courtship</button>
+</div>
 <button id="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></svg>Methods</button>
 <button id="expand" aria-label="Toggle fullscreen" title="Fullscreen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
 </nav></header>
@@ -17,8 +22,22 @@
 <button id="labels" aria-pressed="true"><span class="switch"></span>Rig labels</button></div>
 <div class="grid">
 <section class="scene" aria-label="Illustration of a head-fixed male fruit fly on a spherical treadmill">
-<img src="rig.png" alt="A male fruit fly beneath a microscope objective, facing an odor tube with its feet on a speckled ball.">
+<img id="rig" src="rig.png" alt="A male fruit fly beneath a microscope objective, facing an odor tube with its feet on a speckled ball.">
+<div id="display" hidden>
+<img src="screen.png" alt="A male fruit fly facing a visual display on a laboratory platform.">
 <svg viewBox="0 0 720 480" class="overlay" aria-hidden="true">
+<circle id="disk" cx="175" cy="222" r="0" fill="#0a1219"/>
+<g id="target" fill="#101923">
+<ellipse cx="-9" cy="0" rx="18" ry="9"/><circle cx="10" cy="-2" r="8"/><circle cx="19" cy="-5" r="5"/>
+<path d="M12 -6 Q-10 -33 -34 -21 Q-24 -8 12 -3Z" opacity=".76"/>
+<path d="M12 1L21 8L25 17M6 2L4 11L0 16M0 0L-14 10L-21 17M22 -7L26 -12" fill="none" stroke="#101923" stroke-width="2"/>
+</g>
+<g id="screenLabels" fill="white" font-size="16">
+<path d="M322 96H350L378 66H419M429 232L482 161H530" stroke="white" fill="none"/>
+<circle cx="322" cy="96" r="4"/><circle cx="429" cy="232" r="4"/>
+<text x="429" y="71">Visual display</text><text x="540" y="166">Compound eye</text>
+</g></svg></div>
+<svg id="odorRig" viewBox="0 0 720 480" class="overlay" aria-hidden="true">
 <defs><radialGradient id="glow"><stop stop-color="#62ffca" stop-opacity=".8"/><stop offset="1" stop-color="#62ffca" stop-opacity="0"/></radialGradient></defs>
 <g id="air"></g>
 <g id="scan"><ellipse cx="276" cy="167" rx="36" ry="19" fill="url(#glow)"/><path d="M257 152L276 173L293 152" fill="#78ffdb" opacity=".42"/></g>
@@ -31,7 +50,15 @@
 <div id="phase"><i></i><span>Baseline</span></div>
 <div class="caption"><b>♂</b><em>Drosophila melanogaster</em><small>Rig illustration</small></div>
 </section>
-<section class="panel">
+<section id="paired" class="panel" hidden>
+<div class="panelhead"><h2>Model response</h2><span>100 paired trials</span></div>
+<div id="arms" role="group" aria-label="Displayed condition"></div>
+<div class="readouts"><div class="legend real"><i></i>Blank <strong id="blankRate"></strong> Hz</div>
+<div class="legend sim"><i></i><span id="armName"></span><strong id="stimRate"></strong> Hz</div></div>
+<div id="comparison" class="chart"></div>
+<div class="difference">Mean vs. blank after onset <strong id="delta"></strong></div>
+</section>
+<section class="panel" id="imaging">
 <div class="panelhead"><h2>Neural activity</h2><span>γ2–γ5</span></div>
 <div id="tabs" role="group" aria-label="Recorded fly selection"></div>
 <div class="series real"><div class="legend"><i></i>Recorded <span id="subject">3 flies</span><strong id="realValue"></strong> ΔF/F₀</div><div id="recorded" class="chart"></div></div>
@@ -42,7 +69,7 @@
 <div class="buttons"><button id="play" aria-label="Play" title="Play or pause (Space)"><svg viewBox="0 0 24 24"><path id="symbol" d="M7 4L20 12L7 20Z"/></svg></button>
 <button id="reset" aria-label="Restart" title="Restart (R)"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 6"/></svg></button></div>
 <div class="track"><div class="phases"><span>Control air</span><span>Apple cider vinegar</span></div>
-<input type="range" min="-882353" max="882353" step="1" value="-882353" id="scrub" aria-label="Time relative to odor onset">
+<input type="range" min="-882353" max="882353" step="1" value="-882353" id="scrub" aria-label="Time relative to onset">
 <div class="ticks"><span>−0.88 s</span><button id="onset">0 s · Odor onset</button><span>+0.88 s</span></div></div>
 <output id="clock">−0.88 s</output>
 <select id="speed" aria-label="Playback speed"><option value=".1" selected>0.1×</option><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1">1×</option></select>
@@ -51,11 +78,17 @@
 </main>
 <dialog id="methods" aria-labelledby="methodTitle"><form method="dialog"><button aria-label="Close">×</button></form>
 <h2 id="methodTitle">Reading the experiment</h2>
-<h3>The preparation</h3><p>In Aragon et al. (2022), head-fixed male fruit flies received a three-second pulse of apple cider vinegar at the antennae. The illustration adapts the walking setup in Figure 6. The traces come from the separate Figure 5 imaging experiment. The generated rig, airflow particles and scan light are schematic. No walking or tracking data are shown.</p>
+<div id="modelMethods" hidden>
+<h3>Matched controls</h3><p>Each task replays 100 paired trials on the same 150-neuron synthetic graph. Each blank has the same noise seed as its stimulus and receives no task drive. Both traces stay visible while the buttons change the scene. The chart shows mean firing in 50 ms bins. Mean change uses the entire 750 ms after onset, regardless of the cursor.</p>
+<h3>Vinegar</h3><p>Olfactory receptor neurons receive a constant input. The readout combines γ Kenyon cells and mushroom body output neurons. Fly recordings opens a separate comparison with published fluorescence.</p>
+<h3>Looming threat</h3><p>The expanding disk illustrates a rising input to LPLC2 from 30% toward full strength. The plot tracks escape descending neurons. The blank keeps the display empty.</p>
+<h3>Courtship</h3><p>A moving silhouette illustrates a female visual target. Visual drive to LC10a and arousal drive to pC1 can be tested separately or together against blank. Arousal alone leaves the display empty. The readout pools DN_approach, DNa02 and pIP10 where present.</p>
+<p>All scenes are illustrations. The model receives neural inputs directly. No visual tracking, escape, mating behavior or MaleCNS activity was measured in these replays.</p></div>
+<div id="recordMethods"><h3>The preparation</h3><p>In Aragon et al. (2022), head-fixed male fruit flies received a three-second pulse of apple cider vinegar at the antennae. The illustration adapts the walking setup in Figure 6. The traces come from the separate Figure 5 imaging experiment. The generated rig, airflow particles and scan light are schematic. No walking or tracking data are shown.</p>
 <h3>Recorded fluorescence</h3><p>Two-photon measurements of GCaMP6s fluorescence in mushroom body Kenyon cells. Each fly’s trace averages γ2–γ5 and represents 4–5 trials. Mean gives each of three flies equal weight. Try Fly 2 to see how the response differs across animals.</p>
 <h3>Simulated firing</h3><p>The Layer 5 synthetic network has 150 neurons. Its trace averages 60 vinegar trials after calcium filtering and alignment. The model uses filtered Hz and the recording uses relative fluorescence. Compare timing and direction across the two axes. This replay contains no MaleCNS predictions.</p>
 <h3>What the comparison shows</h3><p>The model rises steadily after onset. The recorded mean dips before rising. The mean traces correlate at r = 0.335. With only three flies, the comparison is sensitive to individual animals. The displayed window covers 13 samples around onset, ending before the pulse ends. The moving cursor interpolates linearly between samples.</p>
 <p><a href="https://elifesciences.org/articles/69094#fig5" target="_blank" rel="noopener">Aragon et al., eLife 11:e69094 ↗</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a><br>Figure 5 source data, excerpted and averaged by compartment.</p>
-</dialog>
-<script src="traces.js"></script><script src="demo.js"></script>
+</div></dialog>
+<script src="traces.js"></script><script src="conditions.js"></script><script src="paired.js"></script><script src="demo.js"></script>
 </body></html>
