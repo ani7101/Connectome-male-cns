@@ -172,7 +172,8 @@ def main():
     conn = make_synthetic_connectome(150, seed=args.seed) if args.synthetic else load_binary_connectome(args.data_dir)
     tasks = tuple(dict.fromkeys((args.task_x, args.task_y, *args.extra_tasks)))
     readout_cells = np.logical_or.reduce([select_population(conn, EXPERIMENTS[t].readout_pattern) for t in tasks])
-    masks = build_lesion_masks(conn, {"A": args.lesion_a, "B": args.lesion_b}, seed=args.seed, protect=readout_cells)
+    masks, matching = build_lesion_masks(conn, {"A": args.lesion_a, "B": args.lesion_b},
+                                         seed=args.seed, protect=readout_cells, return_info=True)
     # Score every condition on the same lesion-free readout, so no lesion silences its own readout.
     readouts = lesion_free_readouts(conn, {t: EXPERIMENTS[t].readout_pattern for t in tasks}, masks)
     cfg = SweepConfig(rungs=("standard", *rungs), n_draws=args.n_draws if rungs else 1, experiments=tasks,
@@ -206,6 +207,7 @@ def main():
     del tables
     intact = intact_wiring_test(conn, cfg, smoke=args.n_draws < 99, tables=registered)
     report = {"graph": conn.meta["source"], "n_neurons": len(conn.neuron_ids), "tasks": list(tasks),
+              "control_matching": matching,
               "lesions": {k: int(v.sum()) for k, v in masks.items()}, "lesion_mode": args.lesion_mode,
               "readout_cells": {t: int(m.sum()) for t, m in readouts.items()},
               "rungs": list(cfg.rungs), "n_draws": cfg.n_draws, "n_seeds": cfg.n_seeds,
@@ -252,6 +254,13 @@ def main():
                 if not intact.get("calibration", {}).get(mode, {}).get("passed") or (
                         intact.get("tests", {}).get(mode, {}).get("unique_wirings", 0) < 2):
                     row["reject"] = None
+    if any(info["degree_bin_mismatches"] or info["region_mismatches"] for info in matching.values()):
+        for section in (report["readout"], report["nmf"]["latent"]):
+            section["withheld"] = "Control strata mismatched; deficits are descriptive"
+            section["native_seed_test"]["p"] = None
+            for mode in RUNGS:
+                if mode in (section["wiring_test"] or {}):
+                    section["wiring_test"][mode]["reject"] = None
     path = cfg.out_dir / "report.json"
     path.write_text(json.dumps(json.loads(pd.Series(report).to_json(double_precision=15)), indent=2) + "\n")
     native = report["readout"]["native"] or {}

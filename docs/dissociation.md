@@ -11,6 +11,8 @@ This page covers the proposal's lesion experiments (2×2 lesion × task), their 
 | Control lesion | `A_ctrl`, `B_ctrl`: same size, matched region and degree strata, disjoint from all lesion targets and readout cells | `make_matched_random_mask(exclude=...)` |
 | Wiring | original · rungs 1–5 constrained rewires | lesions applied after rewiring (`rewire → apply_lesion → run_experiment`) |
 
+Check `control_matching` for each target. Some small graphs have too few eligible controls in an exact stratum. A region or degree-bin mismatch makes readout and latent lesion effects descriptive. The CLI retains the deficits and crossover pattern for inspection, sets native sign-flip p to null and withholds DDI rejection decisions.
+
 **Readouts never contain lesioned cells.** Each task is scored on its registered readout minus every lesion and control cell, and this lesion-free readout is the same in all conditions. For vinegar the readout is therefore the MBONs downstream of the lesioned γ Kenyon cells. Without this exclusion, an `incoming` or `both` lesion would silence the cells it is scored on, and an `outgoing` lesion would be diluted by lesioned cells that keep firing. The CLI refuses designs that leave a readout empty. For an MBON-only lesion, pass `--lesion-a '^MBON'` and pick a task whose readout lies downstream of the MBONs.
 
 **Lesion B removes the stimulated looming inputs' outputs.** It is a positive control for the threat pathway, so a threat deficit is expected by construction. The informative part is the absence of a reward deficit and the comparison with shuffled wirings.

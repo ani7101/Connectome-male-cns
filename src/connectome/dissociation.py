@@ -39,12 +39,13 @@ _KEYS = ["rung", "draw_id", "experiment", "seed_idx"]
 
 def build_lesion_masks(conn: Connectome, selectors: Mapping[str, str] | None = None, *,
                        controls: bool = True, combined: bool = False, seed: int = 0,
-                       protect: np.ndarray | None = None) -> dict[str, np.ndarray]:
+                       protect: np.ndarray | None = None, return_info: bool = False):
     """Return named lesion masks, optional matched controls `<name>_ctrl` and `AB` union.
 
     Controls never draw from `protect` (pass the union of readout cells) or from any lesion target.
     """
     selectors = dict(DEFAULT_LESIONS if selectors is None else selectors)
+    matches = {}
     masks: dict[str, np.ndarray] = {}
     for i, (name, pattern) in enumerate(selectors.items()):
         if name == "intact" or name.endswith(CTRL):
@@ -59,13 +60,14 @@ def build_lesion_masks(conn: Connectome, selectors: Mapping[str, str] | None = N
         if controls:
             ctrl, info = make_matched_random_mask(conn, mask, seed=seed + 7919 * (i + 1), return_info=True,
                                                   exclude=blocked & ~mask)
+            matches[name] = info
             masks[name + CTRL] = ctrl
             logger.info("Lesion %s: %d cells, matched control info=%s", name, int(mask.sum()), info)
     if combined:
         if not {"A", "B"} <= set(masks):
             raise ValueError("Combined lesion needs labels A and B")
         masks["AB"] = masks["A"] | masks["B"]
-    return masks
+    return (masks, matches) if return_info else masks
 
 
 def lesion_free_readouts(conn: Connectome, readouts: Mapping[str, str],

@@ -53,6 +53,9 @@ def test_dissociation_cli_native_2x2(tmp_path):
     native = report["readout"]["native"]
     assert native["valid"] and native["n_seeds"] == 2 and np.isfinite(native["ddi"])
     assert report["readout"]["wiring_test"] is None
+    assert report["control_matching"]["A"]["degree_bin_mismatches"] > 0
+    assert report["readout"]["native_seed_test"]["p"] is None
+    assert report["nmf"]["latent"]["native_seed_test"]["p"] is None
     assert len(report["readout"]["factorial"]) == 8  # original x 4 lesions x 2 tasks
     assert report["nmf"]["k"] == 2 and report["nmf"]["excluded_driven_cells"] > 0
     assert report["readout_cells"]["vinegar"] > 0 and report["readout_cells"]["looming_threat"] > 0
