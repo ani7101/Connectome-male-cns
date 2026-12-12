@@ -80,3 +80,14 @@ def test_load_response_matrix_from_sweep(tmp_path):
     assert data["X"].shape[0] == 8 and (data["X"] >= 0).all()
     assert set(data["meta"].lesion) == {"intact", "A"}
     assert not any(f.startswith(("LPLC2", "ORN_vinegar")) for f in data["features"])
+
+
+def test_separability_marks_unresponsive_graph_invalid():
+    rows, Z = [], []
+    for draw, scale in ((0, 1.0), (1, 1.0), (2, 1e-6)):  # draw 2: task y barely responds
+        for e, vec in (("x", [1.0, 0.0]), ("y", [0.0, 1.0])):
+            rows.append(dict(rung="r", draw_id=draw, experiment=e, lesion="intact", seed_idx=0, valid=True))
+            Z.append(np.array(vec) * (scale if e == "y" else 1.0) + (0.0 if draw < 2 else np.array([0, 0])))
+    sep = task_separability(np.vstack(Z), pd.DataFrame(rows))
+    assert sep.loc[("r", 0)].valid and sep.loc[("r", 1)].valid
+    assert not sep.loc[("r", 2)].valid and not sep.loc[("r", 2)].responsive

@@ -115,24 +115,33 @@ def participation_ratio(Z: np.ndarray) -> float:
     return float(eig.sum() ** 2 / np.square(eig).sum()) if eig.sum() > 0 else 0.0
 
 
-def task_separability(Z: np.ndarray, meta: pd.DataFrame) -> pd.DataFrame:
+def task_separability(Z: np.ndarray, meta: pd.DataFrame, min_rel_norm: float = 0.1) -> pd.DataFrame:
     """Per intact graph: mean pairwise cosine distance between task centroids in latent space.
 
     High values mean distinct behaviours recruit distinct latent components (separate regions
-    of a shared manifold). A graph is valid only if all its intact jobs passed the guards.
+    of a shared manifold). Cosine ignores response size, so a near-silent task would get an
+    arbitrary direction and could score the maximum. A graph is therefore invalid when any
+    task centroid is below `min_rel_norm` times the median task-centroid norm pooled over
+    all intact graphs (a symmetric rule), or when any intact job failed the guards. Invalid
+    graphs count as exceedances in the rank test.
     """
     m = meta.reset_index(drop=True)
-    rows = []
+    graphs = []
     for (rung, draw), grp in m.loc[m.lesion == "intact"].groupby(["rung", "draw_id"]):
         cents = np.vstack([Z[g.index].mean(axis=0) for _, g in grp.groupby("experiment")])
         if len(cents) < 2:
             raise ValueError("Task separability needs at least two tasks")
-        norms = np.linalg.norm(cents, axis=1)
+        graphs.append((rung, draw, grp, cents, np.linalg.norm(cents, axis=1)))
+    floor = min_rel_norm * float(np.median(np.concatenate([g[4] for g in graphs])))
+    rows = []
+    for rung, draw, grp, cents, norms in graphs:
         unit = np.divide(cents, norms[:, None], out=np.zeros_like(cents), where=norms[:, None] > 0)
         cos = unit @ unit.T
         iu = np.triu_indices(len(cents), 1)
+        responsive = bool(norms.min() > floor)
         rows.append({"rung": rung, "draw_id": draw, "score": float(np.mean(1.0 - cos[iu])),
-                     "valid": bool(grp.valid.all()), "pr": participation_ratio(Z[grp.index])})
+                     "valid": bool(grp.valid.all()) and responsive, "responsive": responsive,
+                     "min_norm": float(norms.min()), "pr": participation_ratio(Z[grp.index])})
     return pd.DataFrame(rows).set_index(["rung", "draw_id"]).sort_index()
 
 
