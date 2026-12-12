@@ -55,7 +55,7 @@ python3 scripts/run_dissociation.py --data-dir DATA --rungs --n-seeds 8 --n-jobs
   --drive-calibration outputs/malecns/drive_calibration.json --out-dir outputs/malecns/diss-native
 ```
 
-On NYU Torch, use `bash scripts/submit_sweep.sh ACCOUNT fast --radius R` (99 draws per rung, 1 seed, 12 shards × 32 CPUs). See [the two-day plan](torch-pilot.md#two-day-plan-recommended). With all five rungs present, `report.json` also carries `intact_wiring`: the original-versus-shuffled test on the intact jobs, scored on each task's registered readout (for vinegar, γ KC and MBON), not on the lesion-free readouts the lesion tables use. It uses the readout, statistic and calibration guard of `run_pipeline.py`, so no separate wiring sweep is needed for these tasks.
+On NYU Torch, use `bash scripts/submit_sweep.sh ACCOUNT fast --radius R` (99 draws per rung, 1 seed, courtship as a third task, 12 shards × 32 CPUs). See [the two-day plan](torch-pilot.md#two-day-plan-recommended). With all five rungs present, `report.json` also carries `intact_wiring`: the original-versus-shuffled test on the intact jobs, scored on each task's registered readout (for vinegar, γ KC and MBON), not on the lesion-free readouts the lesion tables use. It uses the readout, statistic and calibration guard of `run_pipeline.py`, so no separate wiring sweep is needed for these tasks.
 
 Outputs: `report.json` (native DDI, sign-flip test, factorial table, wiring tests, NMF summary), `deficits.csv`, `ddi_readout.csv`, `ddi_latent.csv`, `latent.csv`, `nmf_components.csv`, `trials.csv`.
 

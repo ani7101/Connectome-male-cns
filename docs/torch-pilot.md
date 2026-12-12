@@ -110,12 +110,12 @@ Rerun `bash scripts/setup_torch.sh` in an existing directory to add scikit-learn
 
 ### Two-day plan (recommended)
 
-This plan answers both questions with one sweep: about **135 CPU-hours**, down from 280–400 for the separate stages. Every job asks for at most **32 CPUs**. After the jobs start, it needs about 30 minutes of wall time when all 12 shards run at once. If 32 CPUs is your total allowance, so only one shard runs at a time, it needs about 5 hours. Either way, it finishes well inside two days with a day of queue waiting to spare.
+This plan answers both questions with one sweep over all three tasks: about **200 CPU-hours**, down from 280–400 for the separate stages. Every job asks for at most **32 CPUs**. After the jobs start, it needs about 40 minutes of wall time when all 12 shards run at once. If 32 CPUs is your total allowance, so only one shard runs at a time, it needs about 7 hours. Either way, it finishes well inside two days with a day of queue waiting to spare.
 
 | What changed | Why it is safe |
 |---|---|
 | One lesion sweep replaces the separate wiring sweep. Its intact jobs feed the original-versus-shuffled wiring test (`intact_wiring` in `report.json`). | The intact jobs are rescored on the registered readouts (vinegar: γ KC and MBON), not the lesion-free ones, so readout, statistic, calibration guard and Holm correction are the same as in `run_pipeline.py`. |
-| Tasks: vinegar and looming. Courtship is left out. | Courtship fails the response gate (0.17 Hz), so the wiring test would withhold it anyway. |
+| All three tasks run. Vinegar (reward) and looming (threat) form the 2×2 lesion design; courtship (`female_fly`) runs every wiring and lesion condition as a third task. | The intact wiring test keeps the original equal-weight three-task statistic, and the NMF separability test covers all three tasks. Courtship was 0.17 Hz locally, below the 1 Hz readiness gate, so check `native` courtship in the report before interpreting it. |
 | 1 seed per graph instead of 2. | The original and every shuffled graph go through the same procedure, so the rank test stays exact. Fewer seeds lowers power, not validity. The 8-seed native 2×2 already ran locally ([dissociation.md](dissociation.md)). |
 | 99 draws per rung instead of 100. | 99 is the smallest count for a Holm decision across five rungs (minimum p = 1/100). |
 | Calibration is reused from `config/malecns_drive_calibration.json`. | It was computed on the same four input files with the same code. |
@@ -137,7 +137,7 @@ sacct -j ARRAY_JOB_ID --format=JobID,Elapsed,MaxRSS,State     # each shard shoul
 
 # 1. Full run: 12 shards x 32 CPUs (2 h limit each), an 8-CPU reducer, and a 30-CPU appendix job.
 #    If 32 CPUs is your total allowance, add MAX_CONCURRENT=1 in front so shards run one at a time.
-#    About 4,960 pairs, ~135 CPU-hours.
+#    About 7,440 pairs over three tasks, ~200 CPU-hours.
 bash scripts/submit_sweep.sh "$account" fast --radius "$R"
 
 # 2. Results
@@ -152,7 +152,7 @@ If the rehearsal shards run longer than 30 minutes, raise the limit (`TIME=04:00
 - One paired run costs 65–110 s of CPU, depending on contention.
 - One rung 3–5 rewire costs 84–160 s and peaks at 3.2 GB.
 - A pickled graph is 89 MB.
-- The fast grid has (1 + 5 × 99) graphs × 2 tasks × 5 lesion conditions × 1 seed = 4,960 pairs, so each of the 12 shards gets about 413 pairs, roughly 20–30 minutes on 32 CPUs.
+- The fast grid has (1 + 5 × 99) graphs × 3 tasks × 5 lesion conditions × 1 seed = 7,440 pairs, so each of the 12 shards gets about 620 pairs, roughly 30–40 minutes on 32 CPUs. Dropping courtship (`--extra-tasks` with no value overrides it) brings this back to 4,960 pairs and about 135 CPU-hours.
 - Memory per 32-CPU shard: up to 6 rewires at once (3.2 GB each) plus 32 simulating workers. 112G leaves headroom; the rehearsal's MaxRSS confirms it.
 - Each shard also recomputes its intact baselines (2 pairs) and the hub of each rung it touches.
 

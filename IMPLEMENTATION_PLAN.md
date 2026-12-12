@@ -295,7 +295,7 @@ The proposal draft ("Connectomes: Reliability and Rehabilitation") adds lesion d
 | 7 | Calibration, extended tasks, rhythm, runner options | `experiments.py`, `sim.py`, `runner.py`, `results.py`, tests, `scripts/calibrate_drive.py` | `pytest` |
 | 8 | Dissociation and NMF latent modules plus CLIs | `dissociation.py`, `latent.py`, `scripts/run_dissociation.py`, `scripts/run_pipeline.py`, tests | `pytest` and synthetic 2×2×2 smoke |
 | 9 | Torch multi-CPU and docs | `scripts/torch_sweep.sbatch`, `scripts/submit_sweep.sh`, packaging, `docs/dissociation.md`, README, PROGRESS, LOGS | `pytest`, stubbed `sbatch` routing |
-| 10 (in progress) | MaleCNS runs | calibrated native gate → native 2×2 (8 seeds, done) → Torch two-day plan: `rehearse`, then `fast` (one 2×2×2 lesion sweep, 99 draws/rung, 1 seed, intact jobs reused for the wiring test, parallel γ KC appendix; ~135 CPU-h) → rhythm vs no rhythm (optional, doubles the sweep) | report JSONs, LOGS entry |
+| 10 (in progress) | MaleCNS runs | calibrated native gate → native 2×2 (8 seeds, done) → Torch two-day plan: `rehearse`, then `fast` (one 2×2×2 lesion sweep, 99 draws/rung, 1 seed, courtship as a third task, intact jobs reused for the three-task wiring test, parallel γ KC appendix; ~200 CPU-h) → rhythm vs no rhythm (optional, doubles the sweep) | report JSONs, LOGS entry |
 
 ### Open decisions for the authors
 

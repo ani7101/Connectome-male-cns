@@ -4,8 +4,9 @@
 #   bash scripts/submit_sweep.sh ACCOUNT DESIGN [SHARDS] [extra CLI args...]
 # DESIGN (see docs/torch-pilot.md, "Two-day plan"):
 #   rehearse  fast sweep at 4 draws per rung on 2 shards -> outputs/torch-rehearsal (about 15 min). Needs --radius.
-#   fast      lesion 2x2x2 sweep, 99 draws per rung, 1 seed, 12 shards; it also yields the intact
-#             wiring test. Submits the gamma KC appendix job alongside. Needs --radius.
+#   fast      lesion 2x2x2 sweep, 99 draws per rung, 1 seed, 12 shards, with courtship (female_fly)
+#             as a third task; it also yields the three-task intact wiring test. Submits the gamma KC
+#             appendix job alongside. Needs --radius.
 #   appendix  simulated vs recorded gamma KC comparison only (one job).
 #   calibrate | wiring | dissociation | all   individual stages (25 shards, 112G by default;
 #             calibration alone keeps 64G because it never rewires).
@@ -35,7 +36,7 @@ if [[ $design == rehearse || $design == fast ]]; then
   [[ " $* " == *" --radius "* ]] || { echo "$design needs --radius (rung 5 spatial swap radius)" >&2; exit 2; }
   # Sized from measured MaleCNS costs: ~75 s CPU per paired run, 84-160 s per rung 3-5 rewire,
   # 3.2 GB peak per rewiring worker (at most ceil(workers/10)+2 rewires run at once).
-  # One 32-CPU shard of the fast design (~410 pairs) finishes in about 20-30 min.
+  # One 32-CPU shard of the fast design (~620 pairs over three tasks) finishes in about 30-40 min.
   cpus=${CPUS:-32} mem=${MEM:-112G} time=${TIME:-02:00:00}
   sum_cpus=${SUMMARY_CPUS:-8} sum_mem=${SUMMARY_MEM:-64G} sum_time=${SUMMARY_TIME:-04:00:00}
 else
@@ -74,9 +75,9 @@ submit_appendix() {  # 60 independent 2 s vinegar trials; 30 CPUs run them in tw
 case "$design" in
   rehearse)
     export SWEEP_OUTPUT=${SWEEP_OUTPUT:-outputs/torch-rehearsal}
-    submit_design dissociation "" --n-draws 4 --n-seeds 1 "$@" ;;
+    submit_design dissociation "" --n-draws 4 --n-seeds 1 --extra-tasks female_fly "$@" ;;
   fast)
-    submit_design dissociation "" --n-draws 99 --n-seeds 1 "$@"
+    submit_design dissociation "" --n-draws 99 --n-seeds 1 --extra-tasks female_fly "$@"
     submit_appendix ;;
   appendix) submit_appendix ;;
   calibrate)

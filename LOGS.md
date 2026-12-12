@@ -1022,3 +1022,11 @@ Final two jobs used about 35 seconds of user CPU each despite longer wall time. 
 - **Intact wiring readout.** `intact_wiring` in `run_dissociation.py` scored the lesion tables, whose readouts drop every lesioned and control cell. For vinegar that left about 97 MBONs instead of the registered γ KC + MBON readout, so it was not the `run_pipeline.py` H1 test the docs described. `intact_wiring_test` now re-reads the intact archives on each task's registered readout (`EXPERIMENTS[t].readout_pattern`) and reports those cell counts as `readout_cells`. The lesion tables and DDI still use the lesion-free readouts. New test: `test_intact_wiring_scores_registered_readouts`.
 - **Stage memory.** `wiring`, `dissociation` and `all` ran the same 32-worker runner as `fast` (concurrent rewires at 3.2 GB each plus 32 simulators) with only 64G. Their array and reducer default is now 112G, as for `fast`, and the `torch_sweep.sbatch` header matches. Calibration keeps 64G because it never rewires. `test_two_day_profiles` checks both.
 - `python3 -m pytest -q` reported 159 passed. `bash -n` passed on both shell scripts.
+
+## 2026-12-12 — Courtship back in the Torch plan
+
+- Request: keep the female fly (courtship) task in the Torch run.
+- `rehearse` and `fast` now pass `--extra-tasks female_fly`. Vinegar and looming remain the 2×2 lesion tasks; courtship runs every wiring and lesion condition as a third task, so the intact wiring test uses the original equal-weight three-task statistic and NMF separability covers three tasks. A later `--extra-tasks` argument overrides the default.
+- Grid: 496 graphs × 3 tasks × 5 lesion conditions × 1 seed = 7,440 pairs, about 200 CPU-hours. 12 shards × 32 CPUs, about 620 pairs and 30–40 min per shard (2 h limit).
+- Courtship was 0.17 Hz locally (below the 1 Hz gate). The review fix `d77756a` changed the intact wiring readout, not the courtship pathway, so check the native courtship response in the report before interpreting it.
+- Synthetic smoke (`--n-draws 4 --n-seeds 1 --extra-tasks female_fly`): three tasks in `intact_wiring`, readout cells 33/8/8. `python3 -m pytest -q` reported 159 passed. `bash -n` passed.
