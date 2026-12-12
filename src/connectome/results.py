@@ -75,12 +75,13 @@ def iter_archives(root, conn):
 def _read_trials(root, conn, masks):
     fp = wiring_fingerprint(conn)
     rows, wirings = [], set()
+    indices = {name: np.flatnonzero(mask) for name, mask in masks.items()}
     for job, wired, valid, delta in iter_archives(root, conn):
         wirings.add((job["rung"], job["draw_id"]))
-        for name, mask in masks.items():
-            rows.append({**job, "roi": name, "n_cells": int(mask.sum()),
+        for name, idx in indices.items():
+            rows.append({**job, "roi": name, "n_cells": int(idx.size),
                          "wired_fingerprint": wired, "valid": valid,
-                         "delta_rates_hz": float(delta[mask].mean(dtype=np.float64))})
+                         "delta_rates_hz": float(delta[idx].mean(dtype=np.float64))})
     if not rows:
         raise FileNotFoundError(f"No completed sweep jobs in {root}")
     trials = pd.DataFrame(rows)

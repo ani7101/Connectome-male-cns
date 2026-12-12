@@ -59,6 +59,23 @@ def test_dissociation_cli_native_2x2(tmp_path):
     assert (tmp_path / "deficits.csv").exists() and (tmp_path / "latent.csv").exists()
 
 
+def test_dissociation_full_design_carries_wiring_report(tmp_path):
+    cli = [sys.executable, str(ROOT / "scripts/run_dissociation.py")]
+    subprocess.run([*cli, "--synthetic", "--n-draws", "4", "--n-seeds", "1", "--n-jobs", "4",
+                    "--extra-tasks", "female_fly", "--nmf-components", "2", "--out-dir", str(tmp_path),
+                    "--appendix-out", str(tmp_path / "appendix.json")],
+                   check=True, cwd=tmp_path, capture_output=True)
+    report = json.loads((tmp_path / "report.json").read_text())
+    wiring = report["wiring_report"]
+    assert json.loads((tmp_path / "appendix.json").read_text()) == wiring["appendix"]
+    assert set(wiring["native_readouts_hz"]) == {"vinegar", "looming_threat", "female_fly"}
+    assert wiring["response_gate"] and set(wiring["wiring"]) == set(report["intact_wiring"]["tests"])
+    assert {"appendix", "spectra", "variance", "integration"} <= set(wiring)
+    assert (tmp_path / "wiring/trials.csv").exists() and (tmp_path / "trials.csv").exists()
+    trials = pd.read_csv(tmp_path / "wiring/trials.csv")
+    assert set(trials.lesion) == {"intact"}
+
+
 def test_intact_wiring_scores_registered_readouts(tmp_path, monkeypatch):
     """The intact wiring test re-reads archives on registered readouts, not lesion-free ones."""
     import importlib.util
@@ -88,3 +105,20 @@ def test_intact_wiring_scores_registered_readouts(tmp_path, monkeypatch):
     assert seen["roi_map"] == {t: EXPERIMENTS[t].readout_pattern for t in cfg.experiments}
     partial = SimpleNamespace(rungs=("standard", RUNGS[0]), experiments=("vinegar",), out_dir=tmp_path)
     assert module.intact_wiring_test(None, partial, smoke=True) is None
+
+
+def test_failed_seed_withholds_native_sign_flip(tmp_path):
+    import importlib.util
+    from types import SimpleNamespace
+
+    spec = importlib.util.spec_from_file_location("run_dissociation", ROOT / "scripts/run_dissociation.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    data = pd.DataFrame([
+        dict(rung="standard", draw_id=0, experiment=t, lesion=l, seed_idx=s, deficit=float(l == "A"),
+             valid=(s == 0 or l != "B_ctrl"))
+        for s in range(2) for t in ("x", "y") for l in ("A", "B", "A_ctrl", "B_ctrl")
+    ])
+    args = SimpleNamespace(task_x="x", task_y="y", n_draws=4, n_seeds=2, seed=0, out_dir=tmp_path)
+    result = module.dissociate(data, args, "test")
+    assert result["native_seed_test"]["p"] is None and not result["native"]["valid"]

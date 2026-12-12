@@ -23,7 +23,7 @@ from connectome.hypothesis import RUNGS, holm_adjust, known_null_calibration, te
 from connectome.results import summarize_results, wiring_scores
 from connectome.runner import SweepConfig, run_sweep
 from connectome.sim import RhythmDrive
-from connectome.spectral import activation_spectrum, graph_spectrum
+from connectome.spectral import activation_spectrum, spectral_radii
 
 
 _TRIAL = {}
@@ -90,15 +90,19 @@ def latent_test(conn, cfg, args, smoke):
     sep.to_csv(cfg.out_dir / "latent_separability.csv")
     out = {"k": nmf["k"], "explained": nmf["explained"], "excluded_driven_cells": int(driven.sum()),
            "native": sep.loc[("standard", 0)].to_dict()}
-    if set(RUNGS) <= set(sep.index.get_level_values("rung")):
+    if not out["native"]["valid"]:
+        out["wiring"] = {"withheld": "Native separability invalid"}
+    elif set(RUNGS) <= set(sep.index.get_level_values("rung")):
         out["wiring"] = test_wiring_null(sep.loc[("standard", 0)].score, {r: sep.loc[r].score for r in RUNGS},
                                          {r: sep.loc[r].valid.to_numpy() for r in RUNGS}, smoke=smoke)
     return out
 
 
-def analyze(conn, cfg, args):
-    selectors = {name: EXPERIMENTS[name].readout_pattern for name in cfg.experiments}
-    tables = summarize_results(cfg.out_dir, conn, selectors)
+def analyze(conn, cfg, args, tables=None, appendix_result=None, calibration=None):
+    """Intact wiring report. `tables` lets run_dissociation.py reuse its intact jobs."""
+    if tables is None:
+        selectors = {name: EXPERIMENTS[name].readout_pattern for name in cfg.experiments}
+        tables = summarize_results(cfg.out_dir, conn, selectors)
     for name in ("trials", "activations"):
         tables[name].to_csv(cfg.out_dir / f"{name}.csv", index=False)
     trials = tables["trials"]
@@ -113,7 +117,8 @@ def analyze(conn, cfg, args):
         return report
     scores = wiring_scores(trials, cfg)
     scores.to_csv(cfg.out_dir / "scores.csv")
-    calibration = known_null_calibration(seed=cfg.base_seed)
+    if calibration is None:
+        calibration = known_null_calibration(seed=cfg.base_seed)
     smoke = cfg.n_draws < 99
     tests = test_wiring_null(scores.loc[("standard", 0), "score"], {r: scores.loc[r].score for r in RUNGS},
                              {r: scores.loc[r].valid for r in RUNGS}, smoke=smoke)
@@ -124,13 +129,13 @@ def analyze(conn, cfg, args):
     report.update(wiring=tests, calibration=calibration, radius=args.radius, wiring_smoke=smoke)
     report["variance"] = {r: variation_across_experiments(df, "delta_rates_hz")
                           for r, df in trials[trials.roi == "whole_brain"].groupby("rung") if df.valid.any()}
-    report["appendix"] = appendix(conn, args.recordings, cfg.base_seed, cfg.n_jobs)
+    report["appendix"] = appendix_result or appendix(conn, args.recordings, cfg.base_seed, cfg.n_jobs)
     if not smoke and all(row["reject"] is not None for row in tests.values()):
         family = {mode: row["p"] for mode, row in tests.items()}
         report["joint_holm"] = holm_adjust({**family, "appendix": report["appendix"]["permutation_p"]})
     if args.nmf and len(cfg.experiments) > 1:
         report["latent"] = latent_test(conn, cfg, args, smoke)
-    graph = graph_spectrum(conn, k=5, seed=cfg.base_seed)
+    graph = spectral_radii(conn, seed=cfg.base_seed)
     activity = activation_spectrum(run_experiment(conn, "vinegar", seed=cfg.base_seed))
     report["spectra"] = {key: graph[key] for key in ("spectral_radius", "er_spectral_radius", "converged")}
     report["spectra"].update({key: activity[key] for key in ("participation_ratio", "n_above_mp")})
