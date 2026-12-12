@@ -133,6 +133,20 @@ def _algebraic_connectivity(mat: scipy.sparse.csr_matrix | np.ndarray, seed: int
         return float(max(0.0, np.linalg.eigvalsh(lap.toarray())[1])), True
 
 
+def spectral_radii(conn: Connectome, seed: int = 0) -> dict:
+    """Compute only the two reported radii, avoiding SVD and Laplacian factorization."""
+    def radius(matrix):
+        if matrix.shape[0] <= 66:
+            return float(np.max(np.abs(np.linalg.eigvals(matrix.toarray().astype(float))), initial=0)), True
+        values, ok = _arpack_top(matrix.astype(float), 1, seed, False)
+        return (float(np.abs(values[0])) if ok else float("nan")), ok
+
+    rho, ok = radius(conn.W)
+    er, er_ok = radius(erdos_renyi_baseline(conn, seed).W)
+    logger.info("Reported radii original=%g ER=%g", rho, er)
+    return {"spectral_radius": rho, "er_spectral_radius": er, "converged": ok and er_ok}
+
+
 def graph_spectrum(W: Connectome | scipy.sparse.spmatrix | np.ndarray, k: int = 50, seed: int = 0) -> dict[str, Any]:
     """Compute top-k eigenspectrum, singular values, algebraic connectivity, and RMT baselines."""
     if isinstance(k, bool) or int(k) < 1 or int(k) != k:

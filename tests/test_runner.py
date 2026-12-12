@@ -520,3 +520,25 @@ def test_rhythm_and_pairing_enter_provenance_only_when_set(tmp_path: Path) -> No
     assert len(records) == 1 and records[0]["rush_hour_evaluated"]
     again = run_sweep(conn, cfg)
     assert again[0]["skipped"]
+
+
+def test_pipelined_rewires_match_serial_and_version_swap_sampler(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Draws rewired on workers ahead of their simulations give the serial results exactly."""
+    conn = make_synthetic_connectome(60, seed=0)
+    common = dict(rungs=("standard", "rung1_full_shuffle", "rung3_degree_strength_swap"), n_draws=4,
+                  experiments=("vinegar",), lesions=("intact",), n_seeds=1, base_seed=2,
+                  rewire_kwargs={"n_swaps": 30}, sim_cfg=_FAST_SIM)
+    serial = run_sweep(conn, SweepConfig(**common, out_dir=tmp_path / "serial", n_jobs=1))
+    pooled = run_sweep(conn, SweepConfig(**common, out_dir=tmp_path / "pooled", n_jobs=3))
+    assert [r["wired_fingerprint"] for r in serial] == [r["wired_fingerprint"] for r in pooled]
+    assert len({r["wired_fingerprint"] for r in pooled}) == 1 + 4 + 4
+    for a, b in zip(serial, pooled):
+        with np.load(a["out_path"]) as za, np.load(b["out_path"]) as zb:
+            np.testing.assert_array_equal(za["delta_rates_hz"], zb["delta_rates_hz"])
+            assert za["sweep_digest"].item() == zb["sweep_digest"].item()
+    specs = {"vinegar": runner_mod.EXPERIMENTS["vinegar"]}
+    fp, md = wiring_fingerprint(conn), runner_mod.connectome_meta_digest(conn)
+    # Caches from the earlier per-swap sampler must not resume into a swap-rung sweep.
+    versioned = runner_mod._sweep_provenance(SweepConfig(**common), fp, md, specs)
+    monkeypatch.setattr(runner_mod, "_SWAP_RUNGS", ())
+    assert versioned["sweep_digest"] != runner_mod._sweep_provenance(SweepConfig(**common), fp, md, specs)["sweep_digest"]

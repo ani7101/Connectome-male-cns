@@ -84,7 +84,9 @@ function render(){
 }
 let frame;
 function tick(now){
-  time=Math.min(end,time+(now-previous)*Number($("speed").value)/1000);
+  // rAF passes the frame's start time, which can precede the performance.now() taken on Play.
+  // A negative first step pushed time below start, so paired views indexed bin -1 and threw.
+  time=Math.min(end,Math.max(start,time+Math.max(0,now-previous)*Number($("speed").value)/1000));
   previous=now;
   render();
   if(time>=end) setPlaying(false);
@@ -114,11 +116,19 @@ $("labels").onclick=()=>{
 $("about").onclick=()=>{setPlaying(false);$("methods").showModal()};
 $("expand").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
 if(!document.fullscreenEnabled) $("expand").style.display="none";
+// Space always plays or pauses, as in media players; Enter still activates a focused button.
+// A clicked tab keeps focus and turns :focus-visible on the next key press, so deferring to
+// it made Space re-click the tab, which stops and resets playback. Swallowing the keyup
+// cancels the browser's native Space activation of the focused button.
+let spaceHandled=false;
+document.addEventListener("keyup",e=>{
+  if(e.code==="Space"&&spaceHandled){e.preventDefault();spaceHandled=false;}
+});
 document.addEventListener("keydown",e=>{
   if($("methods").open||e.altKey||e.metaKey||e.ctrlKey||e.target.tagName==="SELECT")return;
   if(e.code==="Space"){
-    if(e.target.tagName==="BUTTON"&&e.target.matches(":focus-visible"))return;
-    e.preventDefault();setPlaying(!playing);
+    e.preventDefault();
+    if(!e.repeat){spaceHandled=true;setPlaying(!playing);}
   } else if(e.code==="KeyR")seek(start);
   else if(e.code==="KeyF")$("expand").click();
   else if(e.code==="ArrowRight"||e.code==="ArrowLeft"){

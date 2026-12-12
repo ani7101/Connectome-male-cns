@@ -11,6 +11,8 @@ This page covers the proposal's lesion experiments (2×2 lesion × task), their 
 | Control lesion | `A_ctrl`, `B_ctrl`: same size, matched region and degree strata, disjoint from all lesion targets and readout cells | `make_matched_random_mask(exclude=...)` |
 | Wiring | original · rungs 1–5 constrained rewires | lesions applied after rewiring (`rewire → apply_lesion → run_experiment`) |
 
+Check `control_matching` for each target. Some small graphs have too few eligible controls in an exact stratum. A region or degree-bin mismatch makes readout and latent lesion effects descriptive. The CLI retains the deficits and crossover pattern for inspection, sets native sign-flip p to null and withholds DDI rejection decisions.
+
 **Readouts never contain lesioned cells.** Each task is scored on its registered readout minus every lesion and control cell, and this lesion-free readout is the same in all conditions. For vinegar the readout is therefore the MBONs downstream of the lesioned γ Kenyon cells. Without this exclusion, an `incoming` or `both` lesion would silence the cells it is scored on, and an `outgoing` lesion would be diluted by lesioned cells that keep firing. The CLI refuses designs that leave a readout empty. For an MBON-only lesion, pass `--lesion-a '^MBON'` and pick a task whose readout lies downstream of the MBONs.
 
 **Lesion B removes the stimulated looming inputs' outputs.** It is a positive control for the threat pathway, so a threat deficit is expected by construction. The informative part is the absence of a reward deficit and the comparison with shuffled wirings.
@@ -38,7 +40,7 @@ Readout means discard most of the network. The latent step keeps whole-network s
 3. Fit one NMF basis on every valid job of the design. Every graph contributes the same job grid, so the basis is a symmetric function of the original graph and its surrogates, and conditional ranks remain exchangeable. Without `--nmf-components`, the smallest *k* explaining 90% of ‖X‖² is chosen (`--nmf-explained`, `--nmf-max`).
 4. Two tests then run on the latent loadings:
    - **Latent DDI.** Replace the readout deficit by the latent distance ‖z_intact − z_lesion‖ and reuse steps 1–3 of the statistics.
-   - **Task separability.** For each intact graph, take the mean pairwise cosine distance between task centroids. This asks whether distinct behaviours occupy distinct regions of a shared manifold (research question 1). Cosine ignores magnitude, so a graph is invalid if any task centroid falls below 10% of the median centroid norm pooled over all graphs. Invalid graphs count as exceedances, so an unresponsive surrogate cannot win. Its rank test uses the same rungs. The participation ratio of the latent loadings is reported as an intrinsic dimension.
+   - **Task separability.** For each intact graph, take the mean pairwise cosine distance between task centroids. This asks whether distinct behaviours occupy distinct regions of a shared manifold (research question 1). Cosine ignores magnitude, so a graph is invalid if any task centroid falls below 10% of the median centroid norm pooled over graphs with passing intact guards. Invalid graphs count as exceedances, so an unresponsive surrogate cannot win. Its rank test uses the same rungs. The participation ratio of the latent loadings is reported as an intrinsic dimension.
 
 `nmf_components.csv` lists the top cell types per component and `latent.csv` the loadings per job. `run_pipeline.py --nmf` adds the separability test to the intact wiring analysis.
 
@@ -55,7 +57,7 @@ python3 scripts/run_dissociation.py --data-dir DATA --rungs --n-seeds 8 --n-jobs
   --drive-calibration outputs/malecns/drive_calibration.json --out-dir outputs/malecns/diss-native
 ```
 
-On NYU Torch, use `bash scripts/submit_sweep.sh ACCOUNT dissociation SHARDS --n-draws 100 --n-seeds 2 --radius R`. See [the Torch guide](torch-pilot.md#multi-cpu-sweeps).
+On NYU Torch, use `bash scripts/submit_sweep.sh ACCOUNT full --radius R` (100 draws per rung, 2 seeds, vinegar, looming and courtship, 12 shards × 32 CPUs). See [the full design on Torch](torch-pilot.md#full-design-on-torch-recommended). With all five rungs present, `report.json` also carries `intact_wiring`, the original-versus-shuffled test on the intact jobs scored on each task's registered readout, and `wiring_report`, the response-gated `run_pipeline.py` report (response gate, integration, variance, wiring test, appendix, joint Holm, spectra, `--optimize` search) built from the same jobs. No separate wiring sweep is needed.
 
 Outputs: `report.json` (native DDI, sign-flip test, factorial table, wiring tests, NMF summary), `deficits.csv`, `ddi_readout.csv`, `ddi_latent.csv`, `latent.csv`, `nmf_components.csv`, `trials.csv`.
 
@@ -70,7 +72,7 @@ Calibrated drive (vinegar ×6, looming ×4), `outgoing` lesions, 8 paired seeds,
 | B LPLC2 + LC4 | 0.10 (−0.02, 0.24) | 14.50 (13.33, 15.83) |
 | B control | 0.12 (−0.17, 0.44) | −0.57 (−2.00, 1.05) |
 
-Lesion B is a selective, complete threat deficit. Lesion A is not a reward deficit. Removing γ KC output increases MBON firing in this model. The DDI of 12.6 Hz (sign-flip p = 1/64 over the 6 valid seeds) reflects lesion B alone, and the crossover fails. The result supports a single dissociation, and the proposal's predicted double dissociation is not reproduced with this lesion A and readout. Seeds measure simulation noise on one graph. The 2×2×2 comparison against shuffled wirings needs the Torch sweep.
+Lesion B is a selective, complete threat deficit. Lesion A is not a reward deficit. Removing γ KC output increases MBON firing in this model. The DDI of 12.6 Hz over six valid seeds is descriptive. The updated reducer withholds the native p-value whenever any required seed fails. These incomplete data cannot establish a crossover. The result supports a single dissociation, and the proposal's predicted double dissociation is not reproduced with this lesion A and readout. Seeds measure simulation noise on one graph. The 2×2×2 comparison against shuffled wirings needs the Torch sweep.
 
 ## Limits
 

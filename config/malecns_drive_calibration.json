@@ -1,0 +1,539 @@
+{
+  "graph": "reference/connectome-exploration/site/public/data",
+  "target_input_hz": 40.0,
+  "drive_amps": {
+    "looming_threat": 34.0,
+    "vinegar": 30.0,
+    "female_fly": 39.0,
+    "lc4_escape": 26.0,
+    "co2_avoidance": 15.0,
+    "reward_dan": 7.5,
+    "punishment_dan": 5.0,
+    "courtship_song": 52.0,
+    "backward_walk": 52.0
+  },
+  "tasks": {
+    "looming_threat": {
+      "experiment": "looming_threat",
+      "target_input_hz": 40.0,
+      "reached": true,
+      "drive_amp": 34.0,
+      "gain": 4.0,
+      "grid": [
+        {
+          "gain": 1.0,
+          "drive_amp": 8.5,
+          "input_rate_hz": 3.6036036014556885,
+          "readout_delta_hz": 0.0,
+          "guard_passed": true
+        },
+        {
+          "gain": 1.5,
+          "drive_amp": 12.75,
+          "input_rate_hz": 6.753152847290039,
+          "readout_delta_hz": 0.0,
+          "guard_passed": true
+        },
+        {
+          "gain": 2.0,
+          "drive_amp": 17.0,
+          "input_rate_hz": 12.129729270935059,
+          "readout_delta_hz": 0.0,
+          "guard_passed": true
+        },
+        {
+          "gain": 3.0,
+          "drive_amp": 25.5,
+          "input_rate_hz": 30.46486473083496,
+          "readout_delta_hz": 0.0,
+          "guard_passed": true
+        },
+        {
+          "gain": 4.0,
+          "drive_amp": 34.0,
+          "input_rate_hz": 56.29549026489258,
+          "readout_delta_hz": 26.0,
+          "guard_passed": true
+        },
+        {
+          "gain": 6.0,
+          "drive_amp": 51.0,
+          "input_rate_hz": 112.36756896972656,
+          "readout_delta_hz": 152.66665649414062,
+          "guard_passed": true
+        },
+        {
+          "gain": 8.0,
+          "drive_amp": 68.0,
+          "input_rate_hz": 156.82882690429688,
+          "readout_delta_hz": 228.0,
+          "guard_passed": true
+        }
+      ]
+    },
+    "vinegar": {
+      "experiment": "vinegar",
+      "target_input_hz": 40.0,
+      "reached": true,
+      "drive_amp": 30.0,
+      "gain": 6.0,
+      "grid": [
+        {
+          "gain": 1.0,
+          "drive_amp": 5.0,
+          "input_rate_hz": 1.6985139846801758,
+          "readout_delta_hz": 0.050785910338163376,
+          "guard_passed": true
+        },
+        {
+          "gain": 1.5,
+          "drive_amp": 7.5,
+          "input_rate_hz": 3.3121018409729004,
+          "readout_delta_hz": 0.21281741559505463,
+          "guard_passed": true
+        },
+        {
+          "gain": 2.0,
+          "drive_amp": 10.0,
+          "input_rate_hz": 6.046708583831787,
+          "readout_delta_hz": 0.47561463713645935,
+          "guard_passed": true
+        },
+        {
+          "gain": 3.0,
+          "drive_amp": 15.0,
+          "input_rate_hz": 15.125264167785645,
+          "readout_delta_hz": 0.9536476731300354,
+          "guard_passed": true
+        },
+        {
+          "gain": 4.0,
+          "drive_amp": 20.0,
+          "input_rate_hz": 31.12526512145996,
+          "readout_delta_hz": 1.5598548650741577,
+          "guard_passed": true
+        },
+        {
+          "gain": 6.0,
+          "drive_amp": 30.0,
+          "input_rate_hz": 77.12101745605469,
+          "readout_delta_hz": 2.440951108932495,
+          "guard_passed": true
+        },
+        {
+          "gain": 8.0,
+          "drive_amp": 40.0,
+          "input_rate_hz": 121.13801574707031,
+          "readout_delta_hz": 2.8198306560516357,
+          "guard_passed": true
+        }
+      ]
+    },
+    "female_fly": {
+      "experiment": "female_fly",
+      "target_input_hz": 40.0,
+      "reached": true,
+      "drive_amp": 39.0,
+      "gain": 6.0,
+      "grid": [
+        {
+          "gain": 1.0,
+          "drive_amp": 6.5,
+          "input_rate_hz": 6.012121200561523,
+          "readout_delta_hz": 0.3333333432674408,
+          "guard_passed": true
+        },
+        {
+          "gain": 1.5,
+          "drive_amp": 9.75,
+          "input_rate_hz": 8.969696044921875,
+          "readout_delta_hz": 0.3333333432674408,
+          "guard_passed": true
+        },
+        {
+          "gain": 2.0,
+          "drive_amp": 13.0,
+          "input_rate_hz": 12.489696502685547,
+          "readout_delta_hz": 0.0,
+          "guard_passed": true
+        },
+        {
+          "gain": 3.0,
+          "drive_amp": 19.5,
+          "input_rate_hz": 21.575756072998047,
+          "readout_delta_hz": 0.0,
+          "guard_passed": true
+        },
+        {
+          "gain": 4.0,
+          "drive_amp": 26.0,
+          "input_rate_hz": 33.41090774536133,
+          "readout_delta_hz": 0.0,
+          "guard_passed": true
+        },
+        {
+          "gain": 6.0,
+          "drive_amp": 39.0,
+          "input_rate_hz": 60.29090881347656,
+          "readout_delta_hz": 0.0,
+          "guard_passed": true
+        },
+        {
+          "gain": 8.0,
+          "drive_amp": 52.0,
+          "input_rate_hz": 95.97575378417969,
+          "readout_delta_hz": 0.0,
+          "guard_passed": true
+        }
+      ]
+    },
+    "lc4_escape": {
+      "experiment": "lc4_escape",
+      "target_input_hz": 40.0,
+      "reached": true,
+      "drive_amp": 26.0,
+      "gain": 4.0,
+      "grid": [
+        {
+          "gain": 1.0,
+          "drive_amp": 6.5,
+          "input_rate_hz": 1.566137433052063,
+          "readout_delta_hz": 0.0,
+          "guard_passed": true
+        },
+        {
+          "gain": 1.5,
+          "drive_amp": 9.75,
+          "input_rate_hz": 3.5661377906799316,
+          "readout_delta_hz": 0.0,
+          "guard_passed": true
+        },
+        {
+          "gain": 2.0,
+          "drive_amp": 13.0,
+          "input_rate_hz": 8.656085014343262,
+          "readout_delta_hz": 0.0,
+          "guard_passed": true
+        },
+        {
+          "gain": 3.0,
+          "drive_amp": 19.5,
+          "input_rate_hz": 26.75132179260254,
+          "readout_delta_hz": 39.777774810791016,
+          "guard_passed": true
+        },
+        {
+          "gain": 4.0,
+          "drive_amp": 26.0,
+          "input_rate_hz": 51.67195510864258,
+          "readout_delta_hz": 97.77777862548828,
+          "guard_passed": true
+        },
+        {
+          "gain": 6.0,
+          "drive_amp": 39.0,
+          "input_rate_hz": 120.70899200439453,
+          "readout_delta_hz": 277.3333435058594,
+          "guard_passed": true
+        },
+        {
+          "gain": 8.0,
+          "drive_amp": 52.0,
+          "input_rate_hz": 167.74603271484375,
+          "readout_delta_hz": 353.3333435058594,
+          "guard_passed": true
+        }
+      ]
+    },
+    "co2_avoidance": {
+      "experiment": "co2_avoidance",
+      "target_input_hz": 40.0,
+      "reached": true,
+      "drive_amp": 15.0,
+      "gain": 3.0,
+      "grid": [
+        {
+          "gain": 1.0,
+          "drive_amp": 5.0,
+          "input_rate_hz": 9.066666603088379,
+          "readout_delta_hz": -0.6666669845581055,
+          "guard_passed": true
+        },
+        {
+          "gain": 1.5,
+          "drive_amp": 7.5,
+          "input_rate_hz": 14.715149879455566,
+          "readout_delta_hz": -1.430511474609375e-06,
+          "guard_passed": true
+        },
+        {
+          "gain": 2.0,
+          "drive_amp": 10.0,
+          "input_rate_hz": 22.206064224243164,
+          "readout_delta_hz": 1.6666679382324219,
+          "guard_passed": true
+        },
+        {
+          "gain": 3.0,
+          "drive_amp": 15.0,
+          "input_rate_hz": 41.21212387084961,
+          "readout_delta_hz": 10.666667938232422,
+          "guard_passed": true
+        },
+        {
+          "gain": 4.0,
+          "drive_amp": 20.0,
+          "input_rate_hz": 64.8484878540039,
+          "readout_delta_hz": 18.666667938232422,
+          "guard_passed": true
+        },
+        {
+          "gain": 6.0,
+          "drive_amp": 30.0,
+          "input_rate_hz": 107.66059875488281,
+          "readout_delta_hz": 30.0,
+          "guard_passed": true
+        },
+        {
+          "gain": 8.0,
+          "drive_amp": 40.0,
+          "input_rate_hz": 143.78182983398438,
+          "readout_delta_hz": 40.0,
+          "guard_passed": true
+        }
+      ]
+    },
+    "reward_dan": {
+      "experiment": "reward_dan",
+      "target_input_hz": 40.0,
+      "reached": true,
+      "drive_amp": 7.5,
+      "gain": 1.5,
+      "grid": [
+        {
+          "gain": 1.0,
+          "drive_amp": 5.0,
+          "input_rate_hz": 33.51055145263672,
+          "readout_delta_hz": 0.6597937345504761,
+          "guard_passed": true
+        },
+        {
+          "gain": 1.5,
+          "drive_amp": 7.5,
+          "input_rate_hz": 43.78480911254883,
+          "readout_delta_hz": 1.072164535522461,
+          "guard_passed": true
+        },
+        {
+          "gain": 2.0,
+          "drive_amp": 10.0,
+          "input_rate_hz": 54.37130355834961,
+          "readout_delta_hz": 0.9072164297103882,
+          "guard_passed": true
+        },
+        {
+          "gain": 3.0,
+          "drive_amp": 15.0,
+          "input_rate_hz": 75.44725036621094,
+          "readout_delta_hz": 1.3195879459381104,
+          "guard_passed": true
+        },
+        {
+          "gain": 4.0,
+          "drive_amp": 20.0,
+          "input_rate_hz": 95.85653686523438,
+          "readout_delta_hz": 2.7766318321228027,
+          "guard_passed": true
+        },
+        {
+          "gain": 6.0,
+          "drive_amp": 30.0,
+          "input_rate_hz": 132.45147705078125,
+          "readout_delta_hz": 7.079038143157959,
+          "guard_passed": true
+        },
+        {
+          "gain": 8.0,
+          "drive_amp": 40.0,
+          "input_rate_hz": 163.08016967773438,
+          "readout_delta_hz": 10.666666030883789,
+          "guard_passed": true
+        }
+      ]
+    },
+    "punishment_dan": {
+      "experiment": "punishment_dan",
+      "target_input_hz": 40.0,
+      "reached": true,
+      "drive_amp": 5.0,
+      "gain": 1.0,
+      "grid": [
+        {
+          "gain": 1.0,
+          "drive_amp": 5.0,
+          "input_rate_hz": 229.58334350585938,
+          "readout_delta_hz": 0.7697588801383972,
+          "guard_passed": true
+        },
+        {
+          "gain": 1.5,
+          "drive_amp": 7.5,
+          "input_rate_hz": 233.8333282470703,
+          "readout_delta_hz": 1.2508585453033447,
+          "guard_passed": true
+        },
+        {
+          "gain": 2.0,
+          "drive_amp": 10.0,
+          "input_rate_hz": 237.8333282470703,
+          "readout_delta_hz": 1.388316035270691,
+          "guard_passed": true
+        },
+        {
+          "gain": 3.0,
+          "drive_amp": 15.0,
+          "input_rate_hz": 247.0,
+          "readout_delta_hz": 1.580756425857544,
+          "guard_passed": true
+        },
+        {
+          "gain": 4.0,
+          "drive_amp": 20.0,
+          "input_rate_hz": 253.41665649414062,
+          "readout_delta_hz": 2.061854839324951,
+          "guard_passed": true
+        },
+        {
+          "gain": 6.0,
+          "drive_amp": 30.0,
+          "input_rate_hz": 268.33331298828125,
+          "readout_delta_hz": 3.120274066925049,
+          "guard_passed": true
+        },
+        {
+          "gain": 8.0,
+          "drive_amp": 40.0,
+          "input_rate_hz": 280.25,
+          "readout_delta_hz": 3.56013822555542,
+          "guard_passed": true
+        }
+      ]
+    },
+    "courtship_song": {
+      "experiment": "courtship_song",
+      "target_input_hz": 40.0,
+      "reached": false,
+      "drive_amp": 52.0,
+      "gain": 8.0,
+      "grid": [
+        {
+          "gain": 1.0,
+          "drive_amp": 6.5,
+          "input_rate_hz": 0.0,
+          "readout_delta_hz": 0.0,
+          "guard_passed": true
+        },
+        {
+          "gain": 1.5,
+          "drive_amp": 9.75,
+          "input_rate_hz": 0.0,
+          "readout_delta_hz": 0.0,
+          "guard_passed": true
+        },
+        {
+          "gain": 2.0,
+          "drive_amp": 13.0,
+          "input_rate_hz": 0.0,
+          "readout_delta_hz": 0.0,
+          "guard_passed": true
+        },
+        {
+          "gain": 3.0,
+          "drive_amp": 19.5,
+          "input_rate_hz": 0.0,
+          "readout_delta_hz": 0.0,
+          "guard_passed": true
+        },
+        {
+          "gain": 4.0,
+          "drive_amp": 26.0,
+          "input_rate_hz": 2.6666667461395264,
+          "readout_delta_hz": 1.616161584854126,
+          "guard_passed": true
+        },
+        {
+          "gain": 6.0,
+          "drive_amp": 39.0,
+          "input_rate_hz": 9.333333969116211,
+          "readout_delta_hz": 5.131312847137451,
+          "guard_passed": true
+        },
+        {
+          "gain": 8.0,
+          "drive_amp": 52.0,
+          "input_rate_hz": 26.66666603088379,
+          "readout_delta_hz": 13.696969032287598,
+          "guard_passed": true
+        }
+      ]
+    },
+    "backward_walk": {
+      "experiment": "backward_walk",
+      "target_input_hz": 40.0,
+      "reached": true,
+      "drive_amp": 52.0,
+      "gain": 8.0,
+      "grid": [
+        {
+          "gain": 1.0,
+          "drive_amp": 6.5,
+          "input_rate_hz": 0.0,
+          "readout_delta_hz": 0.0,
+          "guard_passed": true
+        },
+        {
+          "gain": 1.5,
+          "drive_amp": 9.75,
+          "input_rate_hz": 0.0,
+          "readout_delta_hz": 0.0,
+          "guard_passed": true
+        },
+        {
+          "gain": 2.0,
+          "drive_amp": 13.0,
+          "input_rate_hz": 0.0,
+          "readout_delta_hz": 0.0,
+          "guard_passed": true
+        },
+        {
+          "gain": 3.0,
+          "drive_amp": 19.5,
+          "input_rate_hz": 0.3333333432674408,
+          "readout_delta_hz": 0.0,
+          "guard_passed": true
+        },
+        {
+          "gain": 4.0,
+          "drive_amp": 26.0,
+          "input_rate_hz": 1.0,
+          "readout_delta_hz": 0.0,
+          "guard_passed": true
+        },
+        {
+          "gain": 6.0,
+          "drive_amp": 39.0,
+          "input_rate_hz": 11.000000953674316,
+          "readout_delta_hz": 0.0,
+          "guard_passed": true
+        },
+        {
+          "gain": 8.0,
+          "drive_amp": 52.0,
+          "input_rate_hz": 55.33333206176758,
+          "readout_delta_hz": 0.8888888955116272,
+          "guard_passed": true
+        }
+      ]
+    }
+  }
+}

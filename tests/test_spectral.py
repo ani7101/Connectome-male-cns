@@ -315,3 +315,13 @@ def test_large_sparse_spectrum_rejects_unsupported_k(offset):
     n = spectral_mod.MAX_DENSE_N + 1
     with pytest.raises(ValueError, match="Sparse eigensolver requires"):
         graph_spectrum(scipy.sparse.eye(n), k=n + offset)
+
+
+def test_report_radii_match_full_spectrum_without_laplacian(monkeypatch):
+    conn = make_synthetic_connectome(100, seed=3)
+    expected = graph_spectrum(conn, k=5, seed=3)
+    monkeypatch.setattr(spectral_mod, "_algebraic_connectivity", lambda *_: pytest.fail("unneeded solve"))
+    got = spectral_mod.spectral_radii(conn, seed=3)
+    assert got["converged"]
+    for name in ("spectral_radius", "er_spectral_radius"):
+        assert got[name] == pytest.approx(expected[name], rel=1e-5)

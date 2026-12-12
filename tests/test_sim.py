@@ -272,6 +272,26 @@ def test_onset_boundary_consistency_with_float_dt() -> None:
     assert res_post.rates_hz[0] == pytest.approx(1000.0 / cfg.dt_ms)
 
 
+def test_event_driven_input_matches_csr_matvec_exactly() -> None:
+    import scipy.sparse
+    from connectome.sim import _EventInput
+
+    rng = np.random.default_rng(7)
+    W = scipy.sparse.random(300, 300, density=0.05, format="csr", random_state=8, dtype=np.float32)
+    W.data -= 0.5
+    gain = np.where(rng.random(300) < 0.3, 1.1, 1.0)
+    for g in (None, gain):
+        event = _EventInput(W, g)
+        for p in (0.0, 0.01, 0.2, 1.0):
+            fired = rng.random(300) < p
+            x = fired.astype(np.float64) if g is None else fired * g
+            got, want = event(np.flatnonzero(fired)), W @ x
+            if g is None:
+                assert np.array_equal(got, want)
+            else:
+                assert np.allclose(got, want, rtol=0, atol=1e-12)
+
+
 def test_rush_hour_check_global_and_per_region() -> None:
     conn = _make_sim_connectome(6, seed=4)
     n = len(conn.neuron_ids)
