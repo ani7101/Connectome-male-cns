@@ -1040,3 +1040,11 @@ Final two jobs used about 35 seconds of user CPU each despite longer wall time. 
 - Ran `python3 -m pytest -v` on the feature branch (162 baseline, 166 after changes in 85.30 s). An isolated integration tree used master plus the feature diff, CPython 3.12.7 with NumPy 1.26.4 and Numba 0.61.2 for master's wiring package. The unmodified local system Python lacks Numba.
 - Extracted Torch package and ran `python3 scripts/run_dissociation.py --synthetic --rungs --n-seeds 2 --extra-tasks female_fly --nmf-components 2` (30 jobs, k=2, explained 0.947). Found imperfect control strata in the small synthetic fixture. Added report diagnostics and withheld native p-values and graph-level lesion decisions on mismatches. Verified the seed-0 MaleCNS masks directly: A 1,557/1,557 and B 311/311 exact, zero overlaps and zero degree or region mismatches. `python3 scripts/package_torch.py` and `cd outputs && shasum -a 256 -c connectome-torch-100.tar.gz.sha256` passed, 35,785,527 bytes, SHA-256 7e97508db18a8e804535d890c93a30131802e83b3442bda1f065dd69093ba932.
 - Final integration check via `bash /private/tmp/verify-connectome-merge.sh` running `python3 -m pytest -v` reported 239 passed in 42.68 s. No changes to the shuffled guard cutoffs. Prespecify the spatial radius and check guard failures in rehearsal before using the full allocation.
+
+## 2026-12-12 — Verification of the merged full design (after PR #6)
+
+- Request: keep the whole experiment design, optimize, and record the session in PROGRESS.md.
+- Merged simulator versus the pre-optimization kernel (`1813cb1`): identical spike counts and rates on synthetic, rung 1 and rung 3 graphs, and on MaleCNS for vinegar, looming and courtship (seed 3). MaleCNS pair 30.4–31.3 s → 9.7–10.1 s.
+- MaleCNS matched controls: lesion A and B controls have 0 region and 0 degree-bin mismatches, so the new control-quality guard does not withhold lesion inference.
+- MaleCNS rung 3 sweep (3 tasks, 5 lesion conditions, 4 draws, 1 seed, 4 workers): 720 s wall, 2,455 CPU-s for 78 pairs (~31 CPU-s per pair all-in), peak 2.9 GB. All rung 3 draws failed the activity guard, as before; native courtship 0.0 Hz on its 4-cell readout.
+- `python3 -m pytest -q`: 166 passed, 3 skipped. PROGRESS.md records the PRs, commits, measurements and open decisions.
