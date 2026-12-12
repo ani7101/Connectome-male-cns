@@ -471,3 +471,52 @@ def test_default_rungs_run_without_radius(tmp_path):
     assert len(records) == 5
     with pytest.raises(ValueError, match="sweep provenance"):
         run_sweep(make_synthetic_connectome(18), SweepConfig(**{**vars(cfg), "n_seeds": 2}))
+
+
+def test_block_sharding_partitions_contiguously_and_keeps_seeds(tmp_path: Path) -> None:
+    masks = {"A": np.zeros(150, dtype=bool)}
+    masks["A"][:5] = True
+    cfg = SweepConfig(rungs=("standard", "rung1_full_shuffle"), n_draws=3, experiments=("vinegar", "looming_threat"),
+                      lesions=("intact", "A"), lesion_masks=masks, n_seeds=2, out_dir=tmp_path)
+    full = iter_jobs(cfg)
+    shards = [iter_jobs(cfg, s, 4, strategy="block") for s in range(4)]
+    flat = [j for shard in shards for j in shard]
+    assert [j.job_index for j in flat] == [j.job_index for j in full]
+    assert [j.seed for j in flat] == [j.seed for j in full]
+    for shard in shards:
+        idx = [j.job_index for j in shard]
+        assert idx == list(range(idx[0], idx[-1] + 1))
+    assert len({(j.rung, j.draw_id) for j in shards[0]}) <= 2
+    with pytest.raises(ValueError):
+        iter_jobs(cfg, 0, 2, strategy="nope")
+
+
+def test_common_lesion_seeds_pair_lesions_with_intact(tmp_path: Path) -> None:
+    masks = {"A": np.zeros(150, dtype=bool), "B": np.ones(150, dtype=bool)}
+    base = dict(rungs=("standard",), experiments=("vinegar",), lesions=("intact", "A", "B"),
+                lesion_masks=masks, n_seeds=2, out_dir=tmp_path)
+    paired = iter_jobs(SweepConfig(**base, common_lesion_seeds=True))
+    for seed_idx in range(2):
+        assert len({j.seed for j in paired if j.seed_idx == seed_idx}) == 1
+    unpaired = iter_jobs(SweepConfig(**base))
+    assert len({j.seed for j in unpaired if j.seed_idx == 0}) == 3
+
+
+def test_rhythm_and_pairing_enter_provenance_only_when_set(tmp_path: Path) -> None:
+    from connectome.runner import DEFAULT_EXPERIMENTS, _sweep_provenance
+    from connectome.sim import RhythmDrive
+    conn = make_synthetic_connectome(150, seed=0)
+    specs = {name: EXPERIMENTS[name] for name in DEFAULT_EXPERIMENTS}
+    digest = lambda cfg: _sweep_provenance(cfg, "fp", "meta", specs)["sweep_digest"]
+    plain = SweepConfig(rungs=("standard",), out_dir=tmp_path)
+    assert digest(plain) == digest(SweepConfig(rungs=("standard",), out_dir=tmp_path / "other"))
+    assert digest(plain) != digest(SweepConfig(rungs=("standard",), out_dir=tmp_path, rhythm=RhythmDrive()))
+    assert digest(plain) != digest(SweepConfig(rungs=("standard",), out_dir=tmp_path, common_lesion_seeds=True))
+    with pytest.raises(TypeError):
+        SweepConfig(rungs=("standard",), out_dir=tmp_path, rhythm=lambda t, c: 0.0)
+    cfg = SweepConfig(rungs=("standard",), experiments=("vinegar",), out_dir=tmp_path / "r",
+                      rhythm=RhythmDrive(8.0, 3.0), sim_cfg=_FAST_SIM)
+    records = run_sweep(conn, cfg)
+    assert len(records) == 1 and records[0]["rush_hour_evaluated"]
+    again = run_sweep(conn, cfg)
+    assert again[0]["skipped"]

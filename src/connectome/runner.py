@@ -18,7 +18,7 @@ from typing import Any
 import numpy as np
 
 from connectome.experiments import DEFAULT_SIM_CFG, EXPERIMENTS, ExperimentSpec, register_experiment, run_experiment
-from connectome.sim import SimConfig
+from connectome.sim import RhythmDrive, SimConfig
 from connectome.types import Connectome, FrozenDict, PairedSimResult
 from connectome.wiring import REWIRING_MODES, apply_lesion, rewire, wiring_fingerprint
 
@@ -29,6 +29,7 @@ DEFAULT_RUNGS: tuple[str, ...] = (
 )
 DEFAULT_EXPERIMENTS: tuple[str, ...] = ("looming_threat", "vinegar", "female_fly")
 _LESION_MODES = frozenset({"outgoing", "incoming", "both"})
+_SHARD_STRATEGIES = frozenset({"stride", "block"})
 
 
 def _validate_label(value: str, name: str) -> str:
@@ -77,6 +78,8 @@ class SweepConfig:
     lesion_mode: str = "outgoing"
     rewire_kwargs: Mapping[str, Any] | None = None
     overwrite: bool = False
+    rhythm: RhythmDrive | None = None
+    common_lesion_seeds: bool = False
 
     def __post_init__(self) -> None:
         rungs = _coerce_tuple(self.rungs, "rungs", REWIRING_MODES)
@@ -91,6 +94,9 @@ class SweepConfig:
             raise ValueError(f"SweepConfig.lesion_mode must be in {sorted(_LESION_MODES)}, got {self.lesion_mode!r}")
         if self.sim_cfg is not None and not isinstance(self.sim_cfg, SimConfig):
             raise TypeError(f"SweepConfig.sim_cfg must be SimConfig or None, got {type(self.sim_cfg).__name__}")
+        if self.rhythm is not None and not isinstance(self.rhythm, RhythmDrive):
+            raise TypeError(f"SweepConfig.rhythm must be RhythmDrive or None, got {type(self.rhythm).__name__}")
+        object.__setattr__(self, "common_lesion_seeds", bool(self.common_lesion_seeds))
 
         frozen_masks: FrozenDict | None = None
         if self.lesion_masks is not None:
@@ -132,18 +138,35 @@ class SweepJob:
     out_path: Path
 
 
-def iter_jobs(cfg: SweepConfig, shard_id: int = 0, num_shards: int = 1) -> list[SweepJob]:
-    """Enumerate the deterministic job grid for a Slurm shard (`job_index % num_shards == shard_id`)."""
+def _job_count(cfg: SweepConfig) -> int:
+    draws = sum(1 if rung == "standard" else cfg.n_draws for rung in cfg.rungs)
+    return draws * len(cfg.experiments) * len(cfg.lesions) * cfg.n_seeds
+
+
+def iter_jobs(cfg: SweepConfig, shard_id: int = 0, num_shards: int = 1, strategy: str = "stride") -> list[SweepJob]:
+    """Enumerate the deterministic job grid for a Slurm shard.
+
+    `stride` keeps `job_index % num_shards == shard_id`. `block` assigns contiguous index
+    ranges, so each shard touches few wiring draws and rewires far less on large graphs.
+    Seeds never depend on sharding. With `cfg.common_lesion_seeds` every lesion of a
+    (wiring, task, replicate) reuses the intact seed, giving paired deficits.
+    """
     if num_shards < 1 or not (0 <= shard_id < num_shards):
         raise ValueError(f"Require num_shards >= 1 and 0 <= shard_id < num_shards, got {shard_id}/{num_shards}")
+    if strategy not in _SHARD_STRATEGIES:
+        raise ValueError(f"Unknown shard strategy {strategy!r}; expected one of {sorted(_SHARD_STRATEGIES)}")
+    total = _job_count(cfg)
+    lo, hi = (shard_id * total) // num_shards, ((shard_id + 1) * total) // num_shards
+    mine = (lambda i: i % num_shards == shard_id) if strategy == "stride" else (lambda i: lo <= i < hi)
     jobs, idx = [], 0
     for rung in cfg.rungs:
         for draw_id in (0,) if rung == "standard" else range(cfg.n_draws):
             for experiment in cfg.experiments:
                 for lesion in cfg.lesions:
                     for seed_idx in range(cfg.n_seeds):
-                        if idx % num_shards == shard_id:
-                            seed = _derive_seed(cfg.base_seed, rung, draw_id, experiment, lesion, seed_idx)
+                        if mine(idx):
+                            seed_lesion = "intact" if cfg.common_lesion_seeds else lesion
+                            seed = _derive_seed(cfg.base_seed, rung, draw_id, experiment, seed_lesion, seed_idx)
                             out_path = cfg.out_dir / rung / f"draw_{draw_id:04d}" / experiment / lesion / f"seed_{seed_idx:04d}.npz"
                             jobs.append(SweepJob(idx, rung, draw_id, experiment, lesion, seed_idx, seed, out_path))
                         idx += 1
@@ -181,6 +204,10 @@ def _sweep_provenance(cfg: SweepConfig, base_fp: str, meta_digest: str,
         "masks": {name: hashlib.sha256(cfg.lesion_masks[name].tobytes()).hexdigest()
                   for name in cfg.lesions if name != "intact"},
     }
+    if cfg.rhythm is not None:  # Optional keys keep digests of earlier designs unchanged.
+        design["rhythm"] = asdict(cfg.rhythm)
+    if cfg.common_lesion_seeds:
+        design["common_lesion_seeds"] = True
     digest = hashlib.sha256(_canonical_json(design).encode()).hexdigest()
     logger.info("Sweep digest=%s neuron metadata=%s", digest[:12], meta_digest[:12])
     return {"sweep_digest": digest, "connectome_meta_digest": meta_digest}
@@ -198,6 +225,7 @@ def _job_input_digest(
     job_seed: int,
     base_seed: int,
     rewire_kw: Mapping[str, Any],
+    rhythm: RhythmDrive | None = None,
 ) -> str:
     """Compute a deterministic SHA-256 digest over all result-changing inputs for one job."""
     h = hashlib.sha256()
@@ -209,6 +237,8 @@ def _job_input_digest(
     h.update(b"intact" if lesion_mask is None else b"mask:" + np.ascontiguousarray(lesion_mask).tobytes())
     h.update(f"|{rung}|{int(draw_id)}|{int(job_seed)}|{int(base_seed)}|".encode("utf-8"))
     h.update(_canonical_json(sorted(rewire_kw.items())).encode("utf-8"))
+    if rhythm is not None:
+        h.update(b"|rhythm|" + _canonical_json(asdict(rhythm)).encode("utf-8"))
     return h.hexdigest()
 
 
@@ -269,9 +299,10 @@ def _write_npz_atomic(out_path: Path, payload: dict[str, Any]) -> None:
         raise
 
 
-def _execute_job(task: tuple[Connectome, str, SweepJob, ExperimentSpec, SimConfig | None, np.ndarray | None, str, PairedSimResult | None, str, PairedSimResult | None, str, dict[str, str]]) -> dict[str, Any]:
+def _execute_job(task: tuple) -> dict[str, Any]:
     """Top-level picklable worker executing `rewire -> apply_lesion -> run_experiment` and atomic write."""
-    wired_conn, wired_fp, job, spec, sim_cfg, lesion_mask, lesion_mode, baseline, base_fp, precomputed, job_input_digest, provenance = task
+    (wired_conn, wired_fp, job, spec, sim_cfg, lesion_mask, lesion_mode, baseline, base_fp, precomputed,
+     job_input_digest, provenance, rhythm) = task
     if precomputed is not None:
         res, lesioned_fp = precomputed, wired_fp
     else:
@@ -279,7 +310,8 @@ def _execute_job(task: tuple[Connectome, str, SweepJob, ExperimentSpec, SimConfi
             register_experiment(spec)
         sim_conn = apply_lesion(wired_conn, lesion_mask, mode=lesion_mode) if lesion_mask is not None else wired_conn
         lesioned_fp = wiring_fingerprint(sim_conn) if lesion_mask is not None else wired_fp
-        res = run_experiment(sim_conn, job.experiment, seed=job.seed, sim_cfg=sim_cfg, baseline=baseline)
+        res = run_experiment(sim_conn, job.experiment, seed=job.seed, sim_cfg=sim_cfg, baseline=baseline,
+                             rhythm_drive=rhythm)
     rh = res.stimulus.meta.get("rush_hour", {})
     rh_passed, rh_evaluated = bool(rh.get("passed", False)), bool(rh.get("evaluated", False))
     meta = {
@@ -307,10 +339,11 @@ def _execute_job(task: tuple[Connectome, str, SweepJob, ExperimentSpec, SimConfi
     return _build_record(job, False, base_fp, wired_fp, lesioned_fp, rh_passed, rh_evaluated, job_input_digest)
 
 
-def run_sweep(conn: Connectome, cfg: SweepConfig, shard_id: int = 0, num_shards: int = 1) -> list[dict[str, Any]]:
+def run_sweep(conn: Connectome, cfg: SweepConfig, shard_id: int = 0, num_shards: int = 1,
+              shard_strategy: str = "stride") -> list[dict[str, Any]]:
     """Run or resume a sharded 10^x wiring sweep (`rewire -> apply_lesion -> run_experiment`)."""
     t0 = time.perf_counter()
-    jobs = iter_jobs(cfg, shard_id=shard_id, num_shards=num_shards)
+    jobs = iter_jobs(cfg, shard_id=shard_id, num_shards=num_shards, strategy=shard_strategy)
     rewire_kw = dict(cfg.rewire_kwargs) if cfg.rewire_kwargs else {}
     if "rung5_spatial_swap" in cfg.rungs and rewire_kw.get("radius") is None:
         raise ValueError("rung5_spatial_swap requires an explicit 'radius' in SweepConfig.rewire_kwargs")
@@ -329,7 +362,7 @@ def run_sweep(conn: Connectome, cfg: SweepConfig, shard_id: int = 0, num_shards:
         mask = None if job.lesion == "intact" else cfg.lesion_masks[job.lesion]
         digest = _job_input_digest(
             base_fp, meta_digest, cfg.sim_cfg, specs[job.experiment], cfg.lesion_mode,
-            mask, job.rung, job.draw_id, job.seed, cfg.base_seed, rewire_kw,
+            mask, job.rung, job.draw_id, job.seed, cfg.base_seed, rewire_kw, cfg.rhythm,
         )
         if not cfg.overwrite and (cached := _load_cached_job(job, base_fp, cfg.lesion_mode, digest, provenance)) is not None:
             records[pos] = cached
@@ -345,7 +378,8 @@ def run_sweep(conn: Connectome, cfg: SweepConfig, shard_id: int = 0, num_shards:
             key = (job.experiment, job.seed_idx)
             if key not in baselines:
                 b_seed = _derive_seed(cfg.base_seed, "standard", 0, job.experiment, "intact", job.seed_idx)
-                baselines[key] = run_experiment(std_conn, job.experiment, seed=b_seed, sim_cfg=cfg.sim_cfg)
+                baselines[key] = run_experiment(std_conn, job.experiment, seed=b_seed, sim_cfg=cfg.sim_cfg,
+                                                rhythm_drive=cfg.rhythm)
 
         by_rung_draw: dict[str, dict[int, list[tuple[int, SweepJob, str]]]] = {}
         for item in pending:
@@ -363,7 +397,8 @@ def run_sweep(conn: Connectome, cfg: SweepConfig, shard_id: int = 0, num_shards:
                     is_std_intact = job.rung == "standard" and job.lesion == "intact"
                     base = None if is_std_intact else baselines[(job.experiment, job.seed_idx)]
                     pre = baselines[(job.experiment, job.seed_idx)] if is_std_intact else None
-                    tasks.append((wired_conn, wired_fp, job, specs[job.experiment], cfg.sim_cfg, mask, cfg.lesion_mode, base, base_fp, pre, digest, provenance))
+                    tasks.append((wired_conn, wired_fp, job, specs[job.experiment], cfg.sim_cfg, mask, cfg.lesion_mode,
+                                  base, base_fp, pre, digest, provenance, cfg.rhythm))
                 results = list(pool.map(_execute_job, tasks)) if pool is not None else [_execute_job(t) for t in tasks]
                 for (pos, _, _), rec in zip(batch, results):
                     records[pos] = rec
