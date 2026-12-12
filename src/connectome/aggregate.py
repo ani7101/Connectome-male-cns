@@ -16,6 +16,54 @@ def _trials(values: ArrayLike) -> np.ndarray:
     return data
 
 
+def _bootstrap_means(x, n_boot, rng):
+    # Bound temporary resamples even for large sweeps.
+    batch = max(1, 262144 // x.size)
+    means = np.empty(n_boot)
+    for start in range(0, n_boot, batch):
+        chunk = means[start:start + batch]
+        chunk[:] = rng.choice(x, size=(chunk.size, x.size)).mean(axis=1)
+    return means
+
+
+def integrate_readouts(native: pd.DataFrame, experiments, n_seeds: int, seed: int = 0) -> dict:
+    """Combine one intact, matched readout per task and seed on a fixed graph.
+
+    Resample paired deltas independently within each fixed task. Withhold
+    the composite if any guard fails and intervals for singleton designs.
+    """
+    tasks = sorted(experiments)
+    expected = pd.MultiIndex.from_product([tasks, range(n_seeds)])
+    rows = native.set_index(["experiment", "seed_idx"]).sort_index()
+    if expected.empty or not expected.is_unique or not rows.index.equals(expected):
+        raise ValueError("Expected one readout per experiment and seed index")
+    if not pd.api.types.is_bool_dtype(rows.valid) or rows.valid.isna().any():
+        raise ValueError("Expected boolean guard outcomes")
+    rng = np.random.default_rng(seed)
+    n_boot = 2000
+    draws = np.zeros(n_boot)
+    summaries = {}
+    for task in tasks:
+        group = rows.loc[task]
+        values = _trials(group.delta_rates_hz)
+        failed = int((~group.valid).sum())
+        stats = {"n": n_seeds, "failed": failed, "mean_hz": None, "ci95_hz": None}
+        if not failed:
+            stats["mean_hz"] = float(values.mean())
+            if n_seeds > 1:
+                sample = _bootstrap_means(values, n_boot, rng)
+                stats["ci95_hz"] = np.percentile(sample, [2.5, 97.5]).tolist()
+                draws += sample
+        summaries[task] = stats
+    result = {"tasks": summaries, "mean_hz": None, "ci95_hz": None}
+    if rows.valid.all():
+        result["mean_hz"] = float(np.mean([v["mean_hz"] for v in summaries.values()]))
+        if n_seeds > 1:
+            result["ci95_hz"] = np.percentile(draws / len(tasks), [2.5, 97.5]).tolist()
+    logger.info("Integrated tasks=%s seeds=%d mean_hz=%s", tasks, n_seeds, result["mean_hz"])
+    return result
+
+
 def aggregate_trials(values: ArrayLike, n_boot: int = 2000, seed: int = 0) -> dict[str, float | int]:
     """Summarize independent trials with a percentile bootstrap 95% CI for the mean.
 
@@ -30,15 +78,7 @@ def aggregate_trials(values: ArrayLike, n_boot: int = 2000, seed: int = 0) -> di
     n, mean = x.size, float(x.mean())
     sd = float(x.std(ddof=1)) if n > 1 else float("nan")
     q1, median, q3 = np.percentile(x, [25, 50, 75])
-    low = high = mean
-    if n > 1:
-        # Bound temporary resamples even for large sweeps.
-        batch = max(1, 262144 // n)
-        means = np.empty(n_boot)
-        for start in range(0, n_boot, batch):
-            chunk = means[start:start + batch]
-            chunk[:] = rng.choice(x, size=(chunk.size, n)).mean(axis=1)
-        low, high = np.percentile(means, [2.5, 97.5])
+    low, high = np.percentile(_bootstrap_means(x, n_boot, rng), [2.5, 97.5])
     logger.debug("Trial summary n=%d mean=%g sd=%g bootstrap=%d seed=%d CI=(%g,%g)",
                  n, mean, sd, n_boot, seed, low, high)
     return {

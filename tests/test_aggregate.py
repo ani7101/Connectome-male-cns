@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from connectome.aggregate import aggregate_trials, variation_across_experiments
+from connectome.aggregate import aggregate_trials, integrate_readouts, variation_across_experiments
 
 
 def test_trial_summary_matches_direct_bootstrap_and_preserves_input():
@@ -72,3 +72,23 @@ def test_variance_guard_and_lesion_direction():
     frame.loc[1, "lesion_mode"] = "incoming"
     with pytest.raises(ValueError, match="lesion_mode"):
         variation_across_experiments(frame, "value")
+
+
+def test_fixed_task_bootstrap_and_guard_policy():
+    frame = pd.DataFrame({"experiment": ["a", "a", "b", "b"], "seed_idx": [0, 1, 0, 1],
+                          "valid": True, "delta_rates_hz": [0., 2., 10., 14.]})
+    result = integrate_readouts(frame, ["a", "b"], 2)
+    assert result == integrate_readouts(frame.iloc[::-1], ["b", "a"], 2)
+    assert result["mean_hz"] == 6.5
+    rng = np.random.default_rng(0)
+    means = [rng.choice(x, (2000, 2)).mean(axis=1) for x in ([0., 2.], [10., 14.])]
+    np.testing.assert_allclose(result["ci95_hz"], np.percentile(np.mean(means, axis=0), [2.5, 97.5]))
+    for bad in (frame.iloc[:-1], pd.concat([frame, frame.iloc[:1]]), frame.assign(seed_idx=1)):
+        with pytest.raises(ValueError, match="one readout"):
+            integrate_readouts(bad, ["a", "b"], 2)
+    frame.loc[1, "valid"] = False
+    failed = integrate_readouts(frame, ["a", "b"], 2)
+    assert failed["mean_hz"] is failed["ci95_hz"] is None
+    assert failed["tasks"]["a"]["failed"] == 1
+    assert failed["tasks"]["a"]["mean_hz"] is None
+    assert failed["tasks"]["b"]["mean_hz"] == 12.
