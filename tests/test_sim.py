@@ -366,3 +366,22 @@ def test_rhythm_drive_is_picklable_region_restricted_and_neutral_at_zero_amp() -
     assert not np.array_equal(plain.rates_hz, strong.rates_hz)
     with pytest.raises(ValueError):
         RhythmDrive(freq_hz=0.0)
+
+
+def test_region_floor_skips_only_small_regions() -> None:
+    """A tiny region past the ratio bound fails by default and is skipped below the floor."""
+    from connectome.sim import region_index, rush_hour_check_rates
+
+    labels = np.array(["big"] * 300 + ["tiny"] * 4)
+    base = np.ones(labels.size)
+    rates = base.copy()
+    rates[300:] = 3.0  # 3x in a 4-cell region; whole brain stays near 1x
+    default = rush_hour_check_rates(rates, base, labels)
+    assert not default["passed"] and "region_blowup:tiny" in default["reason"]
+    floored = rush_hour_check_rates(rates, base, labels, min_region_cells=200)
+    assert floored["passed"] and set(floored["region_ratios"]) == {"big"}
+    assert rush_hour_check_rates(rates, base, region_index(labels)) == default
+    rates[:300] = 3.0  # A large region past the bound still fails under the floor.
+    assert not rush_hour_check_rates(rates, base, labels, min_region_cells=200)["passed"]
+    with pytest.raises(ValueError):
+        rush_hour_check_rates(rates, base, labels, min_region_cells=-1)
