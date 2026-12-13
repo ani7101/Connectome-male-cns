@@ -47,7 +47,7 @@ def graph_test(per_graph, column="ddi", smoke=True):
     return test_wiring_null(float(native[column]), scores, flags, smoke=smoke)
 
 
-def intact_wiring_test(conn, cfg, smoke, tables=None):
+def intact_wiring_test(conn, cfg, smoke, tables=None, calibration_seed=None):
     """Original vs shuffled wiring on the registered readouts, reusing the sweep's intact jobs.
 
     The lesion tables score lesion-free readouts (for vinegar, MBONs without the gamma KCs).
@@ -67,7 +67,7 @@ def intact_wiring_test(conn, cfg, smoke, tables=None):
     scores.to_csv(cfg.out_dir / "scores.csv")
     tests = test_wiring_null(scores.loc[("standard", 0), "score"], {r: scores.loc[r].score for r in RUNGS},
                              {r: scores.loc[r].valid for r in RUNGS}, smoke=smoke)
-    calibration = known_null_calibration(seed=cfg.base_seed)
+    calibration = known_null_calibration(seed=cfg.base_seed if calibration_seed is None else calibration_seed)
     for mode, row in tests.items():
         row["unique_wirings"] = int(scores.loc[mode].wiring.nunique())
         if not calibration[mode]["passed"] or row["unique_wirings"] < 2:
@@ -153,6 +153,8 @@ def main():
                         help="Re-evaluate the activity guard from archived rates, skipping regions with fewer cells")
     parser.add_argument("--h1-tasks", nargs="+",
                         help="Tasks for the intact wiring test and its response gate (default: all tasks)")
+    parser.add_argument("--calibration-seed", type=int,
+                        help="Seed of the known-null calibration (default: --seed)")
     parser.add_argument("--appendix-out", type=Path, help="Run the recording comparison once even if the intact gate fails")
     parser.add_argument("--optimize", action="store_true",
                         help="Add run_pipeline.py's exploratory efficient-wiring search to the wiring report")
@@ -218,7 +220,8 @@ def main():
             registered[key] = part
     del tables
     h1_cfg = replace(cfg, experiments=h1_tasks)  # Analysis view only; the sweep digest is unchanged.
-    intact = intact_wiring_test(conn, h1_cfg, smoke=args.n_draws < 99, tables=registered)
+    intact = intact_wiring_test(conn, h1_cfg, smoke=args.n_draws < 99, tables=registered,
+                                calibration_seed=args.calibration_seed)
     report = {"graph": conn.meta["source"], "n_neurons": len(conn.neuron_ids), "tasks": list(tasks),
               "control_matching": matching,
               "lesions": {k: int(v.sum()) for k, v in masks.items()}, "lesion_mode": args.lesion_mode,
@@ -230,6 +233,7 @@ def main():
               "guard_policy": {"min_region_cells": min_cells,
                                "source": "archived flags" if min_cells is None else "re-evaluated from archived rates"},
               "h1_tasks": list(h1_tasks),
+              "calibration_seed": args.seed if args.calibration_seed is None else args.calibration_seed,
               "intact_wiring": intact,
               "wiring_report": wiring_report(conn, h1_cfg, args, registered, (intact or {}).get("calibration"))}
     if registered is not None and not report["wiring_report"].get("response_gate", False):
