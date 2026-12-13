@@ -149,6 +149,10 @@ def main():
     parser.add_argument("--group-by", default="cell_types", choices=["cell_types", "regions", "neurons"])
     parser.add_argument("--rhythm-hz", type=float)
     parser.add_argument("--rhythm-amp", type=float, default=1.0)
+    parser.add_argument("--guard-min-region-cells", type=int,
+                        help="Re-evaluate the activity guard from archived rates, skipping regions with fewer cells")
+    parser.add_argument("--h1-tasks", nargs="+",
+                        help="Tasks for the intact wiring test and its response gate (default: all tasks)")
     parser.add_argument("--appendix-out", type=Path, help="Run the recording comparison once even if the intact gate fails")
     parser.add_argument("--optimize", action="store_true",
                         help="Add run_pipeline.py's exploratory efficient-wiring search to the wiring report")
@@ -171,6 +175,12 @@ def main():
         apply_drive_calibration(json.loads(args.drive_calibration.read_text())["drive_amps"])
     conn = make_synthetic_connectome(150, seed=args.seed) if args.synthetic else load_binary_connectome(args.data_dir)
     tasks = tuple(dict.fromkeys((args.task_x, args.task_y, *args.extra_tasks)))
+    h1_tasks = tuple(dict.fromkeys(args.h1_tasks)) if args.h1_tasks else tasks
+    if not set(h1_tasks) <= set(tasks):
+        parser.error(f"--h1-tasks must be a subset of the sweep tasks {list(tasks)}")
+    if args.guard_min_region_cells is not None and args.guard_min_region_cells < 0:
+        parser.error("--guard-min-region-cells must be nonnegative")
+    min_cells = args.guard_min_region_cells
     readout_cells = np.logical_or.reduce([select_population(conn, EXPERIMENTS[t].readout_pattern) for t in tasks])
     masks, matching = build_lesion_masks(conn, {"A": args.lesion_a, "B": args.lesion_b},
                                          seed=args.seed, protect=readout_cells, return_info=True)
@@ -189,9 +199,9 @@ def main():
 
     # Read the population summaries once. Keep both definitions of a readout when
     # the lesion-free mask differs from the original registered population.
-    aliases = {f"registered_{t}": t for t in tasks} if set(RUNGS) <= set(cfg.rungs) else {}
+    aliases = {f"registered_{t}": t for t in h1_tasks} if set(RUNGS) <= set(cfg.rungs) else {}
     selectors = {alias: EXPERIMENTS[t].readout_pattern for alias, t in aliases.items()}
-    tables = summarize_results(cfg.out_dir, conn, {**readouts, **selectors})
+    tables = summarize_results(cfg.out_dir, conn, {**readouts, **selectors}, min_region_cells=min_cells)
     trials = tables["trials"]
     trials = trials.loc[~trials.roi.isin(aliases)]
     trials.to_csv(cfg.out_dir / "trials.csv", index=False)
@@ -201,11 +211,14 @@ def main():
     if aliases:
         registered = {}
         for key in ("trials", "activations"):
-            part = tables[key].loc[~tables[key].roi.isin(tasks) & (tables[key].lesion == "intact")].copy()
+            # Registered readouts plus whole-brain and gamma KC rows, for the H1 tasks only.
+            part = tables[key].loc[~tables[key].roi.isin(tasks) & tables[key].experiment.isin(h1_tasks)
+                                   & (tables[key].lesion == "intact")].copy()
             part["roi"] = part.roi.replace(aliases)
             registered[key] = part
     del tables
-    intact = intact_wiring_test(conn, cfg, smoke=args.n_draws < 99, tables=registered)
+    h1_cfg = replace(cfg, experiments=h1_tasks)  # Analysis view only; the sweep digest is unchanged.
+    intact = intact_wiring_test(conn, h1_cfg, smoke=args.n_draws < 99, tables=registered)
     report = {"graph": conn.meta["source"], "n_neurons": len(conn.neuron_ids), "tasks": list(tasks),
               "control_matching": matching,
               "lesions": {k: int(v.sum()) for k, v in masks.items()}, "lesion_mode": args.lesion_mode,
@@ -214,8 +227,11 @@ def main():
               "rhythm": None if cfg.rhythm is None else {"hz": cfg.rhythm.freq_hz, "amp": cfg.rhythm.amp},
               "drive_amps": {t: EXPERIMENTS[t].drive_amp for t in tasks},
               "readout": dissociate(deficits, args, "readout"),
+              "guard_policy": {"min_region_cells": min_cells,
+                               "source": "archived flags" if min_cells is None else "re-evaluated from archived rates"},
+              "h1_tasks": list(h1_tasks),
               "intact_wiring": intact,
-              "wiring_report": wiring_report(conn, cfg, args, registered, (intact or {}).get("calibration"))}
+              "wiring_report": wiring_report(conn, h1_cfg, args, registered, (intact or {}).get("calibration"))}
     if registered is not None and not report["wiring_report"].get("response_gate", False):
         intact = report["intact_wiring"]
         intact["withheld"] = "Intact response gate failed or unavailable; ranks are descriptive"
@@ -232,7 +248,7 @@ def main():
         spec = EXPERIMENTS[t]
         for pattern in filter(None, (spec.input_pattern, spec.mod_pattern)):
             driven |= select_population(conn, pattern)
-    data = load_response_matrix(cfg.out_dir, conn, args.group_by, exclude=driven)
+    data = load_response_matrix(cfg.out_dir, conn, args.group_by, exclude=driven, min_region_cells=min_cells)
     meta, X = data["meta"], data["X"]
     # Process pools have exited. Only this reducer uses the additional BLAS threads.
     with threadpool_limits(limits=min(cfg.n_jobs, 8), user_api="blas"):

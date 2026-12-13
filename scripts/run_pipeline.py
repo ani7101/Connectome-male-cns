@@ -81,7 +81,8 @@ def latent_test(conn, cfg, args, smoke):
     for name in cfg.experiments:
         for pattern in filter(None, (EXPERIMENTS[name].input_pattern, EXPERIMENTS[name].mod_pattern)):
             driven |= select_population(conn, pattern)
-    data = load_response_matrix(cfg.out_dir, conn, args.group_by, exclude=driven)
+    data = load_response_matrix(cfg.out_dir, conn, args.group_by, exclude=driven,
+                                min_region_cells=getattr(args, "guard_min_region_cells", None))
     meta, X = data["meta"], data["X"]
     nmf = fit_nmf(X[meta.valid.to_numpy()], n_components=args.nmf_components, seed=cfg.base_seed)
     Z = nmf["model"].transform(X)
@@ -102,7 +103,8 @@ def analyze(conn, cfg, args, tables=None, appendix_result=None, calibration=None
     """Intact wiring report. `tables` lets run_dissociation.py reuse its intact jobs."""
     if tables is None:
         selectors = {name: EXPERIMENTS[name].readout_pattern for name in cfg.experiments}
-        tables = summarize_results(cfg.out_dir, conn, selectors)
+        tables = summarize_results(cfg.out_dir, conn, selectors,
+                                   min_region_cells=getattr(args, "guard_min_region_cells", None))
     for name in ("trials", "activations"):
         tables[name].to_csv(cfg.out_dir / f"{name}.csv", index=False)
     trials = tables["trials"]
@@ -158,6 +160,8 @@ def main():
     parser.add_argument("--appendix-only", action="store_true",
                         help="Only the simulated vs recorded gamma KC comparison (60 trials over --n-jobs)")
     parser.add_argument("--optimize", action="store_true", help="Include a small exploratory ES run")
+    parser.add_argument("--guard-min-region-cells", type=int,
+                        help="Re-evaluate the activity guard from archived rates, skipping regions with fewer cells")
     parser.add_argument("--radius", type=float)
     parser.add_argument("--n-draws", type=int, default=4)
     parser.add_argument("--n-seeds", type=int, default=2)

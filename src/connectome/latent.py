@@ -60,11 +60,11 @@ def split_sign(features: np.ndarray, names: np.ndarray) -> tuple[np.ndarray, np.
 
 
 def load_response_matrix(run_dir, conn: Connectome, group_by: str = "cell_types",
-                         exclude: np.ndarray | None = None) -> dict[str, Any]:
+                         exclude: np.ndarray | None = None, min_region_cells: int | None = None) -> dict[str, Any]:
     """Read verified archives into job metadata and a pooled, sign-split nonnegative matrix."""
     pool, names = pooling_matrix(conn, group_by, exclude)
     meta, feats = [], []
-    for job, wired, valid, delta in iter_archives(run_dir, conn):
+    for job, wired, valid, delta in iter_archives(run_dir, conn, min_region_cells):
         meta.append({**{k: job[k] for k in _JOB}, "valid": valid, "wired_fingerprint": wired})
         feats.append(pool.T @ delta.astype(np.float64))
     if not meta:

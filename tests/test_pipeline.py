@@ -125,3 +125,32 @@ def test_failed_seed_withholds_native_sign_flip(tmp_path):
     args = SimpleNamespace(task_x="x", task_y="y", n_draws=4, n_seeds=2, seed=0, out_dir=tmp_path)
     result = module.dissociate(data, args, "test")
     assert result["native_seed_test"]["p"] is None and not result["native"]["valid"]
+
+
+def test_guard_reevaluation_and_h1_tasks(tmp_path):
+    """Re-evaluating with no region floor reproduces the archived flags; --h1-tasks narrows H1."""
+    from connectome.data import make_synthetic_connectome
+    from connectome.results import iter_archives
+
+    cli = [sys.executable, str(ROOT / "scripts/run_dissociation.py"), "--synthetic", "--n-draws", "4",
+           "--n-seeds", "1", "--n-jobs", "4", "--extra-tasks", "female_fly", "--nmf-components", "2",
+           "--out-dir", str(tmp_path)]
+    subprocess.run(cli, check=True, cwd=tmp_path, capture_output=True)
+    base = json.loads((tmp_path / "report.json").read_text())
+    conn = make_synthetic_connectome(150, seed=0)
+    archived = [v for _, _, v, _ in iter_archives(tmp_path, conn)]
+    assert [v for _, _, v, _ in iter_archives(tmp_path, conn, 0)] == archived
+    loose = [v for _, _, v, _ in iter_archives(tmp_path, conn, 10**6)]
+    assert all(b for a, b in zip(archived, loose) if a) and sum(loose) >= sum(archived)
+
+    subprocess.run([*cli, "--guard-min-region-cells", "0", "--h1-tasks", "looming_threat", "vinegar"],
+                   check=True, cwd=tmp_path, capture_output=True)
+    report = json.loads((tmp_path / "report.json").read_text())
+    assert report["guard_failures"] == base["guard_failures"]
+    assert report["guard_policy"] == {"min_region_cells": 0, "source": "re-evaluated from archived rates"}
+    assert base["guard_policy"]["min_region_cells"] is None and base["h1_tasks"] == base["tasks"]
+    assert report["h1_tasks"] == ["looming_threat", "vinegar"]
+    assert set(report["wiring_report"]["native_readouts_hz"]) == {"looming_threat", "vinegar"}
+    assert "female_fly" in report["tasks"] and report["nmf"]["k"] == 2
+    bad = subprocess.run([*cli, "--h1-tasks", "co2_avoidance"], cwd=tmp_path, capture_output=True, text=True)
+    assert bad.returncode == 2 and "subset" in bad.stderr

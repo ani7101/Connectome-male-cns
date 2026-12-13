@@ -11,6 +11,7 @@ import pandas as pd
 from connectome.aggregate import aggregate_trials
 from connectome.data import select_population
 from connectome.runner import connectome_meta_digest
+from connectome.sim import region_index, rush_hour_check_rates
 from connectome.types import Connectome
 from connectome.wiring import wiring_fingerprint
 
@@ -40,11 +41,38 @@ def _populations(conn, roi_map):
     return masks
 
 
-def iter_archives(root, conn):
+def _native_rates(root):
+    """Stimulus and blank rates of each native intact archive, keyed by (task, replicate)."""
+    out = {}
+    for path in sorted(Path(root).glob("standard/draw_*/*/intact/seed_*.npz")):
+        with np.load(path, allow_pickle=False) as z:
+            job = json.loads(z["job_spec"].item())
+            out[(job["experiment"], job["seed_idx"])] = (np.asarray(z["stim_rates_hz"]), np.asarray(z["blank_rates_hz"]))
+    return out
+
+
+def _guard(job, z, native, index, min_region_cells):
+    """Re-evaluate the activity guard on archived rates, as `experiments._run_rush_hour_guard` does."""
+    stim, blank = np.asarray(z["stim_rates_hz"]), np.asarray(z["blank_rates_hz"])
+    if job["rung"] == "standard" and job["lesion"] == "intact":  # Native intact runs check stimulus against blank.
+        return rush_hour_check_rates(stim, blank, index, min_region_cells=min_region_cells)["passed"]
+    if (key := (job["experiment"], job["seed_idx"])) not in native:
+        raise ValueError(f"Missing native intact archive for {key}; cannot re-evaluate the guard")
+    base_stim, base_blank = native[key]
+    return bool(rush_hour_check_rates(stim, base_stim, index, min_region_cells=min_region_cells)["passed"]
+                and rush_hour_check_rates(blank, base_blank, index, min_region_cells=min_region_cells)["passed"])
+
+
+def iter_archives(root, conn, min_region_cells=None):
     """Yield `(job, wired_fingerprint, valid, delta_rates_hz)` per verified sweep archive.
 
     Checks base fingerprint, neuron metadata, a single sweep digest and consistent wirings.
+    `valid` is the archived guard flag. With `min_region_cells`, the guard is re-evaluated
+    from the archived stimulus and blank rates, skipping regions with fewer cells.
     """
+    native = index = None
+    if min_region_cells is not None:
+        native, index = _native_rates(root), region_index(conn.regions)
     fp = wiring_fingerprint(conn)
     metadata = connectome_meta_digest(conn)
     sweep, wirings = None, {}
@@ -66,17 +94,19 @@ def iter_archives(root, conn):
             if wirings.setdefault(key, wired) != wired:
                 raise ValueError(f"Inconsistent wiring for {key}")
             valid = bool(z["rush_hour_evaluated"].item() and z["rush_hour_passed"].item())
+            if native is not None:
+                valid = bool(z["rush_hour_evaluated"].item()) and _guard(job, z, native, index, min_region_cells)
             delta = z["delta_rates_hz"]
             if delta.shape != conn.neuron_ids.shape or not np.isfinite(delta).all():
                 raise ValueError(f"Invalid delta_rates_hz at {path}")
             yield job, wired, valid, np.asarray(delta)
 
 
-def _read_trials(root, conn, masks):
+def _read_trials(root, conn, masks, min_region_cells=None):
     fp = wiring_fingerprint(conn)
     rows, wirings = [], set()
     indices = {name: np.flatnonzero(mask) for name, mask in masks.items()}
-    for job, wired, valid, delta in iter_archives(root, conn):
+    for job, wired, valid, delta in iter_archives(root, conn, min_region_cells):
         wirings.add((job["rung"], job["draw_id"]))
         for name, idx in indices.items():
             rows.append({**job, "roi": name, "n_cells": int(idx.size),
@@ -106,7 +136,7 @@ def _summary(frame, value):
 def summarize_results(
     run_dir: str | Path, conn: Connectome,
     roi_map: Mapping[str, str | np.ndarray] | None = None,
-    *, interactions: Mapping[str, tuple[str, str]] | None = None,
+    *, interactions: Mapping[str, tuple[str, str]] | None = None, min_region_cells: int | None = None,
 ) -> dict[str, pd.DataFrame]:
     """Summarize delta Hz for whole brain, gamma KC and additional regex or mask ROIs.
 
@@ -116,7 +146,7 @@ def summarize_results(
     to two constituents, default AB -> (A, B), and use complete deficit triples.
     Summary n counts seeds for standard and draw means for shuffled rungs.
     """
-    trials = _read_trials(Path(run_dir), conn, _populations(conn, roi_map or {}))
+    trials = _read_trials(Path(run_dir), conn, _populations(conn, roi_map or {}), min_region_cells)
     good = trials.loc[trials.valid]
     intact = good.loc[good.lesion == "intact", _PAIR + ["delta_rates_hz"]]
     lesions = good.loc[good.lesion != "intact"]
