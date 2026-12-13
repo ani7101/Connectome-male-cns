@@ -178,8 +178,12 @@ def margin_swap(raster, seed=0, max_attempts=None):
     return out, accepted
 
 
-def known_null_calibration(graphs=100, seed=0):
-    """Probe each kernel on independent 20-node graphs with a continuous edge score."""
+def known_null_calibration(graphs=500, seed=0, max_attempts=None):
+    """Probe each kernel on independent 20-node graphs with a continuous edge score.
+
+    Defaults follow the pre-registered rule: 500 graphs and the production swap budget
+    (`max_attempts=None`, 10 x edges per rewire). An integer caps swap attempts per rewire.
+    """
     from scipy.sparse import csr_matrix
 
     rng = np.random.default_rng(seed)
@@ -200,5 +204,6 @@ def known_null_calibration(graphs=100, seed=0):
         return np.sum(g.W.toarray() * probe)
 
     return {mode: calibrate_shuffle((network(mode) for _ in range(graphs)), mode, metric,
-                                   n_draws=19, seed=int(rng.integers(2**32)), radius=.8, max_attempts=100)
+                                   n_draws=19, seed=int(rng.integers(2**32)), radius=.8,
+                                   **({} if max_attempts is None else {"max_attempts": max_attempts}))
             for mode in RUNGS}

@@ -595,3 +595,39 @@ def test_empty_wiring_diagnostics_zero_turnover() -> None:
         regions=np.empty(0, dtype=str), cell_types=np.empty(0, dtype=str),
     )
     assert wiring_diagnostics(c0, c0)["edge_turnover_fraction"] == 0.0
+
+
+@pytest.mark.parametrize("mode,kwargs", [("rung3_degree_strength_swap", {}), ("rung4_region_swap", {}),
+                                         ("rung5_spatial_swap", {"radius": 0.7})])
+def test_swap_kernel_detailed_balance(mode: str, kwargs: dict) -> None:
+    """One-swap moves x -> y and y -> x are equally likely, so the chain is reversible.
+
+    Besag-Clifford exchangeability (make_exchangeable_draws) relies on this property.
+    """
+    from collections import Counter
+
+    rng = np.random.default_rng(3)
+    n = 7
+    edges = rng.random((n, n)) < 0.45
+    np.fill_diagonal(edges, False)
+    signs = np.array([1, 1, -1, 1, -1, 1, 1])
+    x = Connectome(scipy.sparse.csr_matrix(edges * signs), np.arange(n), signs.astype(np.int8),
+                   np.array(list("AABABBA")), np.full(n, "cell"), coords=rng.random((n, 3)))
+    fx, k = wiring_fingerprint(x), 3000
+
+    def one_step(g):
+        counts, graphs = Counter(), {}
+        for s in range(k):
+            out = rewire(g, mode, seed=s, max_attempts=1, **kwargs)
+            f = wiring_fingerprint(out)
+            counts[f] += 1
+            graphs.setdefault(f, out)
+        return counts, graphs
+
+    forward, graphs = one_step(x)
+    moves = sorted((f for f in forward if f != fx), key=lambda f: -forward[f])[:3]
+    assert moves, "the kernel never moved"
+    for f in moves:
+        back = one_step(graphs[f])[0][fx]
+        assert back > 0
+        assert abs(forward[f] - back) <= 4 * np.sqrt(forward[f] + back)
