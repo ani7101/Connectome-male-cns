@@ -1048,3 +1048,31 @@ Final two jobs used about 35 seconds of user CPU each despite longer wall time. 
 - MaleCNS matched controls: lesion A and B controls have 0 region and 0 degree-bin mismatches, so the new control-quality guard does not withhold lesion inference.
 - MaleCNS rung 3 sweep (3 tasks, 5 lesion conditions, 4 draws, 1 seed, 4 workers): 720 s wall, 2,455 CPU-s for 78 pairs (~31 CPU-s per pair all-in), peak 2.9 GB. All rung 3 draws failed the activity guard, as before; native courtship 0.0 Hz on its 4-cell readout.
 - `python3 -m pytest -q`: 166 passed, 3 skipped. PROGRESS.md records the PRs, commits, measurements and open decisions.
+
+## 2026-12-13 — Pre-registered guard, two-task H1, calibration and 12 native seeds (`feat/guard-h1-calibration`)
+
+- Request: fix the four blockers from the full run (R = 20,000): every H1 draw invalid, rung 3 and rung 5 calibration failures, courtship below the response gate, and only 1 of 2 valid native seeds.
+- `8090cb1` pre-registered the rules in IMPLEMENTATION_PLAN.md before any re-analysed p-value: the activity guard skips superclass regions under 200 cells; H1 uses looming + vinegar (courtship stays descriptive); calibration uses the production swap budget with 500 graphs; 12 native seeds.
+- Why the guard failed: native and rungs 3–5 failed only in regions of 1–94 cells; rungs 1–2 over-excite `visual_projection` (9,201 cells) and `cb_sensory` (4,868 cells), 1.37–1.50× overall.
+- Calibration diagnosis, 50 fresh seeds × 100 graphs per rung (no MaleCNS data): rung 3 failed 0/50, rung 5 1/50 at budget 100 and at the production budget (10 × edges); pooled rank bins were uniform. `test_swap_kernel_detailed_balance` passes for rungs 3–5. The seed-0 failures were chance, so `wiring.py` is unchanged and nothing was re-simulated.
+- `05ce9ec` `rush_hour_check_rates` with `min_region_cells`; `3945ebe` `iter_archives(min_region_cells=)` re-evaluates the guard from archived rates against native intact runs of the same task and seed, plus `--guard-min-region-cells` and `--h1-tasks`; `b940aa2` `known_null_calibration(graphs=500)` at the production budget.
+- Reproduction check: recomputing with `min_region_cells=0` reproduced the archived flags for all 15,030 runs (3 / 3000 / 3000 / 2594 / 2562 / 2225 failures).
+- Native run, 12 seeds (180 pairs): 0/180 guard failures, 12/12 valid seeds. DDI 11.79 Hz, sign-flip p = 0.000244, no crossover. Deficits: B looming 13.1 Hz, A vinegar −3.98, A looming −2.67, B vinegar ≈ 0. Latent DDI 5.98 (p = 0.000244), separability 0.994. A single dissociation driven by lesion B.
+- Re-analysis of the 100-draw run (the previous report was kept):
+  - Guard failures with the 200-cell floor: native 0/30, rung 1 3000/3000, rung 2 3000/3000, rungs 3–5 0/3000.
+  - Calibration (500 graphs, 19 draws): all five rungs pass (uniformity p 0.40–0.92, false-positive rate 3.8–6.8%).
+  - H1, two tasks (native 9.01 Hz; looming 15.67, vinegar 2.35 on 2 and 1,654 readout cells): rung 3 p = 0.119 (Holm 0.356), rung 4 p = 0.0198 (Holm 0.079), rung 5 p = 0.0099 (Holm 0.0495, reject). Rungs 1–2 have no valid draws.
+  - Lesion DDI vs shuffles (native 20.87 Hz on 2 seeds, both valid): rung 3 p = 0.139, rung 4 p = 0.0297 (Holm 0.119), rung 5 p = 0.0099 (Holm 0.0495, reject).
+  - NMF (k = 12, 81.4%): latent DDI 1.03 is not above any rung (p 0.26–0.72). Separability 0.986 exceeds rung 3 (p = 0.0099, Holm 0.0495, reject) but not rungs 4–5.
+  - Appendix unchanged: simulation differs from the 3 recorded flies (permutation p = 0.0066, shape r = 0.28).
+- With 100 draws the smallest p is 1/101, so a Holm rejection needs zero exceedances; the rung 5 rejections sit exactly on that floor.
+- `python3 -m pytest -q`: 244 passed.
+
+## 2026-12-13 — 1,000 draws per rung
+
+- Request: more draws so p-values can go below the 1/101 floor. Same settings as the re-analysis (R = 20,000, 200-cell guard floor, H1 = looming + vinegar). All five rungs ran because the wiring tests require them: 150,030 pairs.
+- Guard failures: native 0/30, rungs 1–2 30000/30000, rung 3 0, rung 4 3/30000, rung 5 0. Calibration is unchanged (it does not depend on the draw count): all five rungs pass.
+- H1 (native 9.01 Hz), Holm: rung 3 0.225 (74/1000 shuffles ≥ native), **rung 4 0.040 (9/1000), rung 5 0.005 (0/1000)**.
+- Lesion DDI (native 20.87 Hz), Holm: rung 3 0.237 (78/1000), rung 4 0.064 (15/1000), **rung 5 0.005 (0/1000)**.
+- NMF (k = 12, 81.3%): separability 0.988 beats rung 3 (Holm 0.005) but not rungs 4–5 (0.136, 0.659). Latent DDI is 0.05 versus 1.03 in the 100-draw fit, because the NMF basis is refitted on each sweep; it beats no rung (p ≈ 0.72–0.75).
+- Appendix unchanged (permutation p = 0.0066).
