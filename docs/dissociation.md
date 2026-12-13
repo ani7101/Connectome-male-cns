@@ -31,6 +31,8 @@ The DDI also rises when a lesion *enhances* the other task, so it cannot stand a
 2. **2×2×2 with shuffled wiring.** Each graph contributes one DDI. The original DDI is ranked among the draws of each rung with the same Besag–Clifford test and five-rung Holm correction as the wiring null ([hypotheses](hypotheses.md)). Failed guards count as exceedances. With 99 or more draws per rung the test can reject. Smaller runs report ranks only. A large original DDI relative to the shuffles supports the claim that biological wiring underlies the specialization.
 3. **Factorial table.** Mean deficit and bootstrap interval for each wiring × lesion × task cell. Shuffled rungs average seeds within each draw first.
 
+The MaleCNS re-analysis applies the activity guard with a 200-cell minimum region size and tests H1 on looming and vinegar. Those rules and the calibration and seed rules were fixed beforehand ([pre-registered rules](../IMPLEMENTATION_PLAN.md#pre-registered-analysis-rules-for-the-malecns-re-analysis-2026-12-13)).
+
 ## NMF before testing
 
 Readout means discard most of the network. The latent step keeps whole-network structure with few variables:
