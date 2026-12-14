@@ -1,0 +1,24 @@
+{
+  "command": "reweight",
+  "main_run": {
+    "seed": 20261213,
+    "radius": 20000.0,
+    "n_seeds": 2,
+    "h1_tasks": [
+      "looming_threat",
+      "vinegar"
+    ]
+  },
+  "source": {
+    "synthetic": false,
+    "data_dir": "input",
+    "calibration": "config/malecns_drive_calibration.json",
+    "duration_ms": null
+  },
+  "elapsed_min": 21.756318867206573,
+  "model": "pilot_top1",
+  "deviation": 0.09370713704523836,
+  "draws": 199,
+  "runs": 1194,
+  "passed": 1194
+}

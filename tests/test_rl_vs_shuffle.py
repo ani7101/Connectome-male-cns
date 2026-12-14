@@ -68,6 +68,10 @@ def test_task_performance():
     assert out.P[0] == pytest.approx((1 + 1 + female_miss) / 3)
     assert out.credit_looming_threat[1] == pytest.approx(1 - np.log2(30.5 / 15.5))  # above 1.5x
     assert out.credit_female_fly[1] == 1.0 and out.P[2] < out.P[0] < out.P[1]
+    # efficiency = share of the target reached: 0 Hz female reaches 0.5/3.5 of its 3 Hz floor
+    assert out.eff_female_fly[0] == pytest.approx(0.5 / 3.5) and out.eff_vinegar[1] == 1.0
+    assert out.eff_looming_threat[1] == pytest.approx(15.5 / 30.5)  # overshoot counts as a miss
+    assert out.E[0] == pytest.approx((2 + 0.5 / 3.5) / 3) and out.eff_looming_threat[2] == 2.0 ** -4  # floor
 
 
 def _fake_main_run(folder: Path, n_draws: int = 99, seed: int = 7) -> dict:
@@ -122,6 +126,11 @@ def test_compare_ordering(tmp_path):
                        passed=True, reason="ok", wiring="w", run_valid=True)
                   for d in range(3) for t in rvs.UNTRAINED for i in range(2)]).to_csv(out / f"shuffles_{RUNG3}.csv",
                                                                                          index=False)
+    rng = np.random.default_rng(3)  # random weight changes: below RL on every task except vinegar
+    pd.DataFrame([dict(draw_id=d, task=t, seed_idx=i, seed=0, n_readout=2, passed=True, reason="ok", deviation=0.1,
+                       delta_hz={"looming_threat": rng.uniform(8, 12), "vinegar": rng.uniform(2.0, 3.0),
+                                 "female_fly": rng.uniform(0, 1)}[t])
+                  for d in range(99) for t in rvs.TRAINED for i in range(2)]).to_csv(out / "reweight_rl.csv", index=False)
     result = rvs.compare(SimpleNamespace(out_dir=out, primary="rl"), rvs.read_main_run(tmp_path / "main"))
     order = pd.read_csv(out / "ordering.csv").set_index(["metric", "rung"])
     assert max(abs(v) for v in result["native_reproduces_main_run"].values()) < 1e-12
@@ -130,6 +139,17 @@ def test_compare_ordering(tmp_path):
     assert order.loc[("vinegar", RUNG3), "verdict"] == "native < RL, native not above random"
     rn = pd.read_csv(out / "random_vs_native.csv").set_index(["metric", "rung"])
     assert rn.loc[("H1", "rung1_full_shuffle"), "p"] == 1.0 and rn.loc[("H1", "rung5_spatial_swap"), "p"] == 0.01
+    nr = pd.read_csv(out / "native_vs_rl.csv").set_index("metric")
+    assert nr.loc["E", "p_holm"] == pytest.approx(4 / 256) and np.isnan(nr.loc["H1", "p_holm"])
+    w = pd.read_csv(out / "rl_vs_random_weights.csv").set_index("metric")
+    assert w.loc["female_fly", "p"] == 0.01 and w.loc["female_fly", "p_holm"] <= 0.05
+    assert w.loc["vinegar", "exceedances"] > 0 and not w.loc["vinegar", "reject"]
+    sc = pd.read_csv(out / "efficiency_scale.csv").set_index(["condition", "task"])
+    assert sc.loc[("rung1_full_shuffle", "overall"), "center"] == 0.0
+    assert sc.loc[("rung1_full_shuffle", "overall"), "interval"] == "every draw fails the activity check"
+    assert sc.loc[("rl", "overall"), "center"] > sc.loc[("native", "overall"), "center"] \
+        > sc.loc[("rung5_spatial_swap", "overall"), "center"]
+    assert {"random_weights", "native", "rl"} <= set(sc.index.get_level_values(0))
     un = pd.read_csv(out / "untrained.csv")
     assert set(un.condition) == {"RL", "random"}
     assert un[un.condition == "RL"].retention.round(6).eq(0.5).all() and not un[un.condition == "RL"].in_keep_band.any()
@@ -169,6 +189,9 @@ def test_evaluate_and_shuffles_cli(tmp_path):
     graphs = pd.read_csv(tmp_path / "out" / "graphs.csv")
     assert len(graphs) == 2 * 2 * 7 and set(graphs.model) == {"native", "toy"}
     assert graphs[graphs.model == "native"].passed.all()
+    subprocess.run([*script, "reweight", *common, "--models", str(model), "--n-draws", "2"], check=True)
+    rw = pd.read_csv(tmp_path / "out" / "reweight_toy.csv")
+    assert len(rw) == 2 * 3 * 2 and rw.deviation.round(6).nunique() == 1
     subprocess.run([*script, "shuffles", *common, "--rung", RUNG3, "--draws", "0", "2"], check=True)
     sh = pd.read_csv(tmp_path / "out" / f"shuffles_{RUNG3}.csv")
     assert len(sh) == 2 * 4 * 2 and set(sh.wiring) == set(fps.values())

@@ -1,0 +1,45 @@
+condition,task,center,lo,hi,mean,interval,n,invalid_share
+rung1_full_shuffle,looming_threat,0.0,0.0,0.0,0.0,every draw fails the activity check,5000,1.0
+rung1_full_shuffle,vinegar,0.0,0.0,0.0,0.0,every draw fails the activity check,5000,1.0
+rung1_full_shuffle,female_fly,0.0,0.0,0.0,0.0,every draw fails the activity check,5000,1.0
+rung1_full_shuffle,overall,0.0,0.0,0.0,0.0,every draw fails the activity check,5000,1.0
+rung2_sign_shuffle,looming_threat,0.0,0.0,0.0,0.0,every draw fails the activity check,5000,1.0
+rung2_sign_shuffle,vinegar,0.0,0.0,0.0,0.0,every draw fails the activity check,5000,1.0
+rung2_sign_shuffle,female_fly,0.0,0.0,0.0,0.0,every draw fails the activity check,5000,1.0
+rung2_sign_shuffle,overall,0.0,0.0,0.0,0.0,every draw fails the activity check,5000,1.0
+rung3_degree_strength_swap,looming_threat,0.0625,0.0625,0.36236523692349687,0.24409090858312543,"median, 25-75% of draws",5000,0.0
+rung3_degree_strength_swap,vinegar,0.2581818183743614,0.24398601481007443,0.27405593456784005,0.2593625735856811,"median, 25-75% of draws",5000,0.0
+rung3_degree_strength_swap,female_fly,0.14285714285714285,0.14285714285714285,0.14285714285714285,0.18488161343592724,"median, 25-75% of draws",5000,0.0
+rung3_degree_strength_swap,overall,0.16859224252833105,0.15467615525708556,0.28348041287927445,0.22944503186824458,"median, 25-75% of draws",5000,0.0
+rung4_region_swap,looming_threat,0.0625,0.0625,0.0625,0.11586931564544291,"median, 25-75% of draws",5000,0.0
+rung4_region_swap,vinegar,0.37853146940496996,0.35083914695370966,0.4074825260913203,0.3797791051511559,"median, 25-75% of draws",5000,0.0
+rung4_region_swap,female_fly,0.14285714285714285,0.14285714285714285,0.14285714285714285,0.18844176573518598,"median, 25-75% of draws",5000,0.0
+rung4_region_swap,overall,0.20263597849388806,0.1897344364835302,0.22703187630986613,0.2280300621772616,"median, 25-75% of draws",5000,0.0
+rung5_spatial_swap,looming_threat,0.0625,0.0625,0.0625,0.06300189656170133,"median, 25-75% of draws",5000,0.0
+rung5_spatial_swap,vinegar,0.7807692262903547,0.7403146731448459,0.8281818125145866,0.7884876745562511,"median, 25-75% of draws",5000,0.0
+rung5_spatial_swap,female_fly,0.14285714285714285,0.14285714285714285,0.14285714285714285,0.1446952381278787,"median, 25-75% of draws",5000,0.0
+rung5_spatial_swap,overall,0.32917499282213813,0.31551531506586816,0.3453171800418001,0.3320616030819437,"median, 25-75% of draws",5000,0.0
+native,looming_threat,1.0,0.9006896537942495,1.0,1.0,"all-seed mean, bootstrap 95% CI",32,0.0
+native,vinegar,1.0,0.9905843536741978,1.0,1.0,"all-seed mean, bootstrap 95% CI",32,0.0
+native,female_fly,0.15773809514939782,0.14285714285714285,0.19940476279173575,0.15773809514939782,"all-seed mean, bootstrap 95% CI",32,0.0
+native,overall,0.719246031716466,0.684857382857214,0.7309789504090505,0.719246031716466,"all-seed mean, bootstrap 95% CI",32,0.0
+generalist_top1,looming_threat,0.157697947079421,0.15443710509889771,0.16122081149790185,0.157697947079421,"all-seed mean, bootstrap 95% CI",32,0.0
+generalist_top1,vinegar,0.7949219699943024,0.7871846585723963,0.802434160392304,0.7949219699943024,"all-seed mean, bootstrap 95% CI",32,0.0
+generalist_top1,female_fly,1.0,1.0,1.0,1.0,"all-seed mean, bootstrap 95% CI",32,0.0
+generalist_top1,overall,0.6508733056912411,0.6476025130368872,0.6534519738757553,0.6508733056912411,"all-seed mean, bootstrap 95% CI",32,0.0
+pilot_top1,looming_threat,0.9517699113893489,0.8851669879508178,1.0,0.9517699113893489,"all-seed mean, bootstrap 95% CI",32,0.0
+pilot_top1,vinegar,1.0,1.0,1.0,1.0,"all-seed mean, bootstrap 95% CI",32,0.0
+pilot_top1,female_fly,0.9642857108265163,0.7440476242519384,1.0,0.9642857108265163,"all-seed mean, bootstrap 95% CI",32,0.0
+pilot_top1,overall,0.9720185407386217,0.8981598241359239,1.0,0.9720185407386217,"all-seed mean, bootstrap 95% CI",32,0.0
+pilot_top2,looming_threat,0.9876033015515427,0.9247635386025179,1.0,0.9876033015515427,"all-seed mean, bootstrap 95% CI",32,0.0
+pilot_top2,vinegar,1.0,1.0,1.0,1.0,"all-seed mean, bootstrap 95% CI",32,0.0
+pilot_top2,female_fly,1.0,1.0,1.0,1.0,"all-seed mean, bootstrap 95% CI",32,0.0
+pilot_top2,overall,0.9958677671838476,0.9749211795341726,1.0,0.9958677671838476,"all-seed mean, bootstrap 95% CI",32,0.0
+pilot_top3,looming_threat,1.0,1.0,1.0,1.0,"all-seed mean, bootstrap 95% CI",32,0.0
+pilot_top3,vinegar,1.0,1.0,1.0,1.0,"all-seed mean, bootstrap 95% CI",32,0.0
+pilot_top3,female_fly,0.6547619032540491,0.5505952363966831,0.7619047593657993,0.6547619032540491,"all-seed mean, bootstrap 95% CI",32,0.0
+pilot_top3,overall,0.8849206344180164,0.8501984121322276,0.9206349197885997,0.8849206344180164,"all-seed mean, bootstrap 95% CI",32,0.0
+random_weights,looming_threat,0.673103430800829,0.4452012151366652,0.8980291121529098,0.6439528436803781,"median, 25-75% of draws",199,0.0
+random_weights,vinegar,1.0,0.8860506838250607,1.0,0.9292169424710942,"median, 25-75% of draws",199,0.0
+random_weights,female_fly,0.14285714285714285,0.14285714285714285,0.190476194024086,0.1909547741260788,"median, 25-75% of draws",199,0.0
+random_weights,overall,0.60289997053039,0.4966844817119822,0.6738445332935032,0.5880415200925171,"median, 25-75% of draws",199,0.0

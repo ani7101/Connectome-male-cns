@@ -17,13 +17,18 @@ Subcommands:
             untrained task. The activity check compares each run with native at the same task and seed.
   shuffles  rebuild draws of one rung exactly as `run_sweep` does (fingerprints checked against the main
             run's scores.csv) and simulate the untrained tasks with the main run's seed rule
+  reweight  the null for RL vs native: random weight changes of the RL model's size on the native wiring
+            (the analogue of random wirings for native), trained tasks, the main run's seed rule
   compare   random vs native: `connectome.hypothesis.test_wiring_null` (Holm over 5 rungs, invalid draws
             count as exceedances) with pi and Clopper-Pearson CIs and Glass's Delta; native vs RL: paired
-            sign-flip tests on the shared seeds; RL's rank among the shuffles; the ordering verdict
+            sign-flip tests on the shared seeds (Holm over the three tasks and E); RL's rank among the shuffles
+            and among the random weight changes; the ordering verdict; the efficiency scale
 
 Metrics per graph: the trained-task responses (Hz); H1 = mean of looming and vinegar (the main experiment's
 score); task performance P = mean over the three trained tasks of the RL reward's band credit, with bands
-anchored on native (looming and vinegar 1-1.5x native, female 3-10 Hz). P is what RL optimizes.
+anchored on native (looming and vinegar 1-1.5x native, female 3-10 Hz). P is what RL optimizes. Efficiency
+E = mean over the three tasks of the share of the target reached, 2**(credit - 1): 100% inside the band,
+(x + 0.5 Hz) / (low edge + 0.5 Hz) below it, (high edge + 0.5 Hz) / (x + 0.5 Hz) above it, floor 6.25%.
 """
 
 import argparse
@@ -39,7 +44,7 @@ from scipy import stats
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rl_base_weights as rb  # noqa: E402  (also puts src/ on the path)
-from connectome.hypothesis import RUNGS, test_wiring_null  # noqa: E402
+from connectome.hypothesis import RUNGS, holm_adjust, test_wiring_null  # noqa: E402
 from connectome.runner import _derive_seed  # noqa: E402
 from connectome.wiring import rewire, wiring_fingerprint  # noqa: E402
 
@@ -48,7 +53,8 @@ SWAP_RUNGS = tuple(r for r in RUNGS if r not in ("rung1_full_shuffle", "rung2_si
 TRAINED = ("looming_threat", "vinegar", "female_fly")
 H1_TASKS = ("looming_threat", "vinegar")
 UNTRAINED = ("lc4_escape", "backward_walk", "co2_avoidance", "courtship_song")
-METRICS = ("H1", "P", *TRAINED)
+METRICS = ("H1", "P", "E", *TRAINED)
+FAMILY = ("looming_threat", "vinegar", "female_fly", "E")  # Holm family of the RL tests: the three tasks + overall
 RL_FIXED_SEEDS = {*rb.VAL_SEEDS, *rb.REF_SEEDS, *rb.TEST_SEEDS, *rb.READY_SEEDS}
 
 
@@ -199,6 +205,43 @@ def shuffles(args, main: dict) -> dict:
             "runs": len(rows), "fingerprints_checked": len(jobs)}
 
 
+def reweight(args, main: dict) -> dict:
+    """Null for RL vs native: random weight changes of the RL model's size, on the trained tasks.
+
+    The main experiment ranks native among random *wirings*; this ranks the RL model among random *weightings*
+    of the native wiring, each a random direction with the same synapse-weighted mean |log2 gain|
+    (`rl_base_weights.random_control`). Each draw runs the main run's seed rule ("random_weights" as its rung).
+    """
+    rb._init(args.src, args.min_block_edges, rb.LIM)
+    blocks, regions = rb._W["blocks"], np.asarray(rb._W["conn"].regions)
+    name = rb.read_model(args.models[0])[0]["name"]
+    dev = rb.deviation(blocks, rb.model_theta(args.models[0], blocks))
+    rng = np.random.default_rng(_derive_seed(main["seed"], "random_weights", 0, name, "__theta__", 0))
+    thetas = [rb.random_control(blocks, dev, rng) for _ in range(args.n_draws)]
+    n_seeds = args.n_seeds or main["n_seeds"]
+    nseeds = {t: native_seeds(main["seed"], t, n_seeds) for t in TRAINED}
+    pool = _pool(args, args.n_draws)
+    rows, native = [], {}
+    try:
+        for _, task, seed, _, _, stim, blank in _map(pool, _rates, [("native", None, t, s) for t in TRAINED
+                                                                     for s in nseeds[t]]):
+            native[(task, nseeds[task].index(seed))] = (stim, blank)
+        jobs = [(f"random_weights/{d}", thetas[d], t, trial_seed(main["seed"], "random_weights", d, t, i))
+                for d in range(args.n_draws) for t in TRAINED for i in range(n_seeds)]
+        for key, task, seed, own, n_out, stim, blank in _map(pool, _rates, jobs, chunk=len(TRAINED) * n_seeds):
+            d = int(key.split("/")[1])
+            idx = next(i for i in range(n_seeds) if trial_seed(main["seed"], "random_weights", d, task, i) == seed)
+            ok, why = rb.activity_check(stim, blank, *native[(task, idx)], regions)
+            rows.append(dict(draw_id=d, task=task, seed_idx=idx, seed=seed, delta_hz=own, n_readout=n_out, passed=ok,
+                             reason=why, deviation=rb.deviation(blocks, thetas[d])))
+    finally:
+        if pool:
+            pool.shutdown(cancel_futures=True)
+    pd.DataFrame(rows).to_csv(args.out_dir / f"reweight_{name}.csv", index=False)
+    return {"model": name, "deviation": dev, "draws": args.n_draws, "runs": len(rows),
+            "passed": int(sum(r["passed"] for r in rows))}
+
+
 # ---------------------------------------------------------------- statistics
 def clopper_pearson(k: int, n: int, level: float = .95) -> tuple[float, float]:
     a = (1 - level) / 2
@@ -219,7 +262,11 @@ def add_metrics(hz: pd.DataFrame, anchors: dict, rw: rb.Reward) -> pd.DataFrame:
     cred = {t: hz[t].map(lambda x, t=t: rb.credit(x, *rb.band_for(t, anchors[t], rw), rw)) for t in TRAINED}
     for t in TRAINED:
         out[f"credit_{t}"] = cred[t]
+        # efficiency: share of the target reached, 2**(credit - 1) = (x + eps) / (lo + eps) below the band and
+        # (hi + eps) / (x + eps) above it (overshoot counts as a miss); 100% in band, floor 2**-max_miss
+        out[f"eff_{t}"] = 2.0 ** (cred[t] - 1.0)
     out["P"] = pd.concat(cred, axis=1).mean(axis=1)
+    out["E"] = out[[f"eff_{t}" for t in TRAINED]].mean(axis=1)
     return out
 
 
@@ -316,9 +363,41 @@ def compare(args, main: dict) -> dict:
             mod = per_seed[per_seed.model == name].set_index("seed_idx")[m].reindex(nat.index)
             d = (mod - nat).to_numpy()
             lo, hi = boot_ci(d)
+            sd = float(nat.std(ddof=1))
             rows_nr.append(dict(model=name, metric=m, native=float(nat.mean()), rl=float(mod.mean()), diff=float(d.mean()),
-                                diff_lo=lo, diff_hi=hi, p=sign_flip(d), n_seeds=len(d), sided="greater"))
+                                diff_lo=lo, diff_hi=hi, p=sign_flip(d), n_seeds=len(d), sided="greater",
+                                seeds_rl_above=float((d > 0).mean()),
+                                glass=float(d.mean() / sd) if sd > 0 else np.nan,
+                                dz=float(d.mean() / d.std(ddof=1)) if d.std(ddof=1) > 0 else np.nan))
     rn, rl, nr = pd.DataFrame(rows_rn), pd.DataFrame(rows_rl), pd.DataFrame(rows_nr)
+    nr["p_holm"] = np.nan
+    for name in models:  # Holm over the three tasks and overall efficiency, per model
+        sel = (nr.model == name) & nr.metric.isin(FAMILY)
+        nr.loc[sel, "p_holm"] = nr.loc[sel, "metric"].map(holm_adjust(dict(zip(nr.loc[sel, "metric"], nr.loc[sel, "p"]))))
+
+    # RL among random weight changes of its own size (the analogue of native among random wirings)
+    weights, rw_rows = None, []
+    path = args.out_dir / f"reweight_{primary}.csv"
+    if primary and path.exists():
+        w = pd.read_csv(path)
+        hz = w.pivot_table(index="draw_id", columns="task", values="delta_hz")[list(TRAINED)]
+        weights = add_metrics(hz, anchors, rw).join(w.groupby("draw_id").passed.all().rename("valid"))
+        valid = weights.valid.to_numpy(bool)
+        for m in METRICS:
+            x, value = weights[m].to_numpy(np.float64), float(two.loc[primary, m])
+            above = int((x[valid] >= value).sum())
+            k, n = above + int((~valid).sum()), len(x)
+            lo, hi = clopper_pearson(k, n)
+            g = glass(value, x[valid])
+            rw_rows.append(dict(model=primary, metric=m, value=value, n=n, failed=int((~valid).sum()), exceedances=above,
+                                pi=k / n, pi_lo=lo, pi_hi=hi, p=(1 + k) / (n + 1), null_mean=float(x[valid].mean()),
+                                null_median=float(np.median(x[valid])), glass=g[0], glass_lo=g[1], glass_hi=g[2]))
+    rwt = pd.DataFrame(rw_rows)
+    if len(rwt):
+        sel = rwt.metric.isin(FAMILY)
+        rwt["p_holm"] = rwt.metric.map(holm_adjust(dict(zip(rwt.loc[sel, "metric"], rwt.loc[sel, "p"]))))
+        rwt["reject"] = np.where(sel, rwt.p_holm <= .05, None)
+    scale = efficiency_scale(shuffled, per_seed, ["native", *models], weights, anchors, rw)
 
     # untrained tasks: departures from native in either direction (a shuffle can respond far more than native)
     keep_lo, keep_hi = rw.keep_band
@@ -380,26 +459,71 @@ def compare(args, main: dict) -> dict:
     shuffled[keep].to_csv(args.out_dir / "shuffle_values.csv.gz", index=False)
     per_seed.to_csv(args.out_dir / "per_seed.csv", index=False)
     for frame, name in ((rn, "random_vs_native"), (rl, "rl_among_random"), (nr, "native_vs_rl"),
-                        (un, "untrained"), (order, "ordering")):
+                        (un, "untrained"), (order, "ordering"), (rwt, "rl_vs_random_weights"),
+                        (scale, "efficiency_scale")):
         frame.to_csv(args.out_dir / f"{name}.csv", index=False)
+    if weights is not None:
+        weights.reset_index().to_csv(args.out_dir / "random_weight_values.csv", index=False)
     return {"primary": primary, "anchors_hz": anchors, "native_reproduces_main_run": repro,
             "graph_values_two_seeds": two[list(METRICS)].to_dict("index"),
             "graph_values_all_seeds": full[list(METRICS)].to_dict("index"),
             "draws_per_rung": shuffled.groupby("rung").size().to_dict(), "smoke": smoke,
-            "ordering": order.to_dict("records")}
+            "ordering": order.to_dict("records"), "rl_vs_random_weights": rwt.to_dict("records")}
+
+
+EFF_COLS = (*((f"eff_{t}", t) for t in TRAINED), ("E", "overall"))
+
+
+def efficiency_scale(shuffled, per_seed, graphs, weights, anchors, rw, reps: int = 2000) -> pd.DataFrame:
+    """Share of the target reached per task and overall, for every rung, native, each RL model and random weights.
+
+    Shuffles and random weights: median and 25-75% of draws (each draw = its 2-seed mean, as in the main run);
+    rungs with no valid draw score 0 (the activity check fails, as the main experiment counts them).
+    Native and RL: efficiency of the all-seed mean response, with a bootstrap 95% CI over seeds.
+    """
+    rows = []
+
+    def spread(condition, frame, n_all):
+        for col, task in EFF_COLS:
+            v = frame[col].to_numpy(np.float64)
+            if len(v):
+                q25, q50, q75 = np.percentile(v, [25, 50, 75])
+                rows.append(dict(condition=condition, task=task, center=q50, lo=q25, hi=q75, mean=float(v.mean()),
+                                 interval="median, 25-75% of draws", n=n_all, invalid_share=1 - len(v) / n_all))
+            else:
+                rows.append(dict(condition=condition, task=task, center=0.0, lo=0.0, hi=0.0, mean=0.0,
+                                 interval="every draw fails the activity check", n=n_all, invalid_share=1.0))
+
+    for r in RUNGS:
+        g = shuffled[shuffled.rung == r]
+        spread(r, g[g.valid], len(g))
+    rng = np.random.default_rng(0)
+    for name in graphs:
+        s = per_seed[per_seed.model == name].set_index("seed_idx")[list(TRAINED)].to_numpy(np.float64)
+        est = add_metrics(pd.DataFrame([s.mean(axis=0)], columns=list(TRAINED)), anchors, rw).iloc[0]
+        boot = add_metrics(pd.DataFrame(s[rng.integers(0, len(s), (reps, len(s)))].mean(axis=1), columns=list(TRAINED)),
+                           anchors, rw)
+        for col, task in EFF_COLS:
+            lo, hi = np.percentile(boot[col], [2.5, 97.5])
+            rows.append(dict(condition=name, task=task, center=float(est[col]), lo=float(lo), hi=float(hi),
+                             mean=float(est[col]), interval="all-seed mean, bootstrap 95% CI", n=len(s), invalid_share=0.0))
+    if weights is not None:
+        spread("random_weights", weights[weights.valid], len(weights))
+    return pd.DataFrame(rows)
 
 
 # ---------------------------------------------------------------- CLI
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=["evaluate", "shuffles", "compare"])
+    p.add_argument("command", choices=["evaluate", "shuffles", "reweight", "compare"])
     p.add_argument("--main-run", type=Path, required=True, help="a main-experiment wiring output folder")
     p.add_argument("--synthetic", action="store_true")
     p.add_argument("--data-dir", type=Path)
     p.add_argument("--drive-calibration", type=Path)
     p.add_argument("--duration-ms", type=float, help="shorter trials for smoke runs")
     p.add_argument("--min-block-edges", type=int)
-    p.add_argument("--models", nargs="+", type=Path, default=[], help="evaluate: RL model files")
+    p.add_argument("--models", nargs="+", type=Path, default=[], help="evaluate: RL model files; reweight: the RL model")
+    p.add_argument("--n-draws", type=int, default=199, help="reweight: random weight changes")
     p.add_argument("--n-seeds", type=int, help="evaluate: native seeds (default 32); shuffles: per draw (default: main run)")
     p.add_argument("--rung", choices=SWAP_RUNGS)
     p.add_argument("--draws", type=int, nargs=2, default=[0, 100], metavar=("LO", "HI"))
@@ -412,6 +536,8 @@ def main():
         p.error(f"{args.command} needs --synthetic or --data-dir")
     if args.command == "shuffles" and not args.rung:
         p.error("shuffles needs --rung")
+    if args.command == "reweight" and len(args.models) != 1:
+        p.error("reweight needs one --models file")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     rb._quiet()
     args.out_dir.mkdir(parents=True, exist_ok=True)
@@ -423,7 +549,7 @@ def main():
         args.n_seeds = 32
     t0 = time.time()
     main_run = read_main_run(args.main_run)
-    result = {"evaluate": evaluate, "shuffles": shuffles, "compare": compare}[args.command](args, main_run)
+    result = {"evaluate": evaluate, "shuffles": shuffles, "reweight": reweight, "compare": compare}[args.command](args, main_run)
     name = f"{args.command}_{args.rung}" if args.command == "shuffles" else args.command
     report = {"command": args.command, "main_run": {"seed": main_run["seed"], "radius": main_run["radius"],
                                                     "n_seeds": main_run["n_seeds"], "h1_tasks": main_run["h1_tasks"]},

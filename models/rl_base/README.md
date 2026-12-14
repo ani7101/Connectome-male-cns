@@ -44,3 +44,10 @@ Response kept = tuned ΔHz ÷ base ΔHz, with a 95% bootstrap CI over seeds. Tas
 All tuned graphs passed the activity check on every task and seed.
 
 **Caveat:** the models do not preserve every unseen behaviour. CO₂ avoidance loses about three quarters of its response, and courtship song about a quarter. The single-task female-fly specialist silences CO₂ avoidance completely (×0.00), so the loss comes mostly from the part of the model that raises the female-fly response. Read the unseen-task results before reusing a model for a behaviour outside the three it was trained on. The full comparison with the specialists and the random control is in `docs/rl-base/test_summary.csv`, with figures in `docs/rl-base/`.
+
+## Status (2026-12-14)
+
+- **These are v1 models.** Their reward had no upper bound on the trained tasks, so looming overshoots (×10.9).
+- **They load unchanged with the v2 `scripts/rl_base_weights.py`.** `load_model` reads each file's own groups and gain limit.
+- **The v2 pilot models (matched band reward) are not stored here.** None met every pre-stated criterion. See the 2026-12-13 and 2026-12-14 entries in `LOGS.md`, and `docs/rl-base/pilot-v2/` and `docs/rl-base/vs-shuffle/`.
+- **In the random vs native vs RL comparison** (`scripts/rl_vs_shuffle.py`), `generalist_top1` responds far more than native. Its task performance is still below native's.
