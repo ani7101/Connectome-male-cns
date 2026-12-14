@@ -27,6 +27,9 @@
 \newcommand{\checkyes}{\ding{51}}
 \newcommand{\checkno}{\ding{55}}
 \definecolor{boxgrey}{gray}{0.95}
+\definecolor{agreecol}{HTML}{238b45}
+\definecolor{partcol}{HTML}{b8860b}
+\definecolor{disagcol}{HTML}{c0392b}
 \newcommand{\keybox}[1]{\par\smallskip\noindent\colorbox{boxgrey}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small #1}}\par\smallskip}
 
 \title{\textbf{Does wiring matter? Constrained randomization, lesions and reinforcement learning on the complete male \emph{Drosophila} connectome}\\[4pt]
@@ -333,7 +336,7 @@ We then measured random (confirmatory run A shuffles), native and RL-tuned (\tex
 The ladder separates three properties that are usually discussed together. \emph{Dynamical stability} needs per-neuron degree and strength: graphs without them (rungs 1--2) run away in large sensory regions. \emph{Task-separable representations} need region- and space-level organisation but not fine wiring: separability beats rung 3 only. \emph{The magnitude of sensory-to-output transmission} needs specific partner identities: the native response beats every spatial shuffle. This graded picture fits the view that mesoscale structure sets the computational ``scaffold'' while cell-type-specific connectivity routes particular signals~\citep{lin2024,lappalainen2024}. It also fits the warning from reservoir computing that the advantage of a connectome depends on the null it is compared with~\citep{damicelli2022,newborn2026}.
 
 \paragraph{Lesions.}
-The native lesion pattern is robust but asymmetric. Silencing LPLC2/LC4 removes looming-evoked escape output, as expected from the established role of these cells~\citep{klapoetke2017,ache2019}. Silencing $\gamma$ Kenyon cells raises, rather than lowers, MBON odor responses in the model. A plausible explanation is the loss of KC-driven feedforward inhibition onto MBONs (for example via APL or MBON-intrinsic inhibition); this needs a dedicated circuit analysis. Because the DDI rewards enhancement of the other task as well as impairment of the own task, the DDI alone overstates the evidence for a double dissociation. Reporting the four deficits and the crossover criterion, as pre-registered, avoids this.
+The native lesion pattern is robust but asymmetric. Silencing LPLC2/LC4 removes looming-evoked escape output, as expected from the established role of these cells~\citep{klapoetke2017,ache2019}. Silencing $\gamma$ Kenyon cells raises, rather than lowers, MBON odor responses in the model. This contradicts experiments: the KC$\to$MBON synapse is cholinergic and excitatory, and reducing KC acetylcholine release lowers KC-evoked MBON responses by more than half~\citep{barnstedt2016,hige2015nature}. The model's sign is therefore probably an artefact, either of the transmitter sign assigned to these cells or of a dominant polysynaptic inhibitory loop such as KC$\to$APL~\citep{lin2014apl} (Appendix~\ref{app:literature}). Because the DDI rewards enhancement of the other task as well as impairment of the own task, the DDI alone overstates the evidence for a double dissociation. Reporting the four deficits and the crossover criterion, as pre-registered, avoids this.
 
 \paragraph{The hub lesson.}
 Besag--Clifford sampling guarantees exactness, not replicability. When the swap chain moves little from its starting point within the swap budget, the draws from one hub sample a neighbourhood of that hub rather than the whole null set. Two valid tests can then disagree because they condition on different hubs. Our power study, built on per-hub estimates of $\pi$, promised near-certain detection for two tests that then failed. This is a general caution for connectome null-model studies: report the between-hub variance, use multi-hub designs with dependence-robust $p$-value combination~\citep{vovk2020}, and run mixing diagnostics.
@@ -353,7 +356,7 @@ A weight-only learner on the native wiring can raise task performance above nati
 \item \textbf{Hub dependence.} All Monte Carlo results condition on a single hub per rung and run seed. H1$_5$ and H-SEP$_3$ replicated across two seeds, but not yet across many hubs.
 \item \textbf{Rungs 1--2} are uninformative on MaleCNS because every draw fails the activity guard.
 \item \textbf{Single connectome.} All results use MaleCNS. Replication on FlyWire (female) would separate wiring principles from specimen-specific features and reconstruction differences.
-\item \textbf{Validation against data.} Only the $\gamma$KC appendix compares with recordings, and it has 3 flies.
+\item \textbf{Validation against data.} Only the $\gamma$KC appendix compares directly with recordings, and it has 3 flies. A literature comparison (Appendix~\ref{app:literature}) finds that the model agrees with published experiments on routing (labelled lines, command pathways, LPLC2/LC4 necessity) but disagrees on GF spiking (sustained rate vs single spikes), on the sign of $\gamma$KC silencing at MBONs, and on LC10a-driven steering.
 \item \textbf{RL.} The v2 results come from a 15-iteration pilot. The task-performance metric is RL's own objective, and band edges are set from native responses.
 \end{itemize}
 
@@ -523,6 +526,85 @@ H-NAT & \multicolumn{3}{c}{\textbf{Single dissociation}: DDI 14.1\,Hz [12.0, 16.
 \item \textbf{Pre-registered confirmatory rerun} (seed 20261213). H1$_5$, separability$_3$ and native lesions confirmed; H1$_4$ and DDI$_5$ not; hub dependence identified.
 \item \textbf{RL arm.} v1 generalist; v2 pilot with band reward; random $<$ native $<$ RL comparison.
 \end{enumerate}
+
+\section{Simulation versus published experimental data}\label{app:literature}
+
+This appendix compares the simulated MaleCNS responses with measurements reported in the primary literature, for every pathway we simulate. Published values were taken only from the text, figure legends or abstracts of the cited papers. Where a paper shows a result only in a plot, we describe it qualitatively and give no number. Simulated values are native responses (stimulus minus blank, Hz) on the registered readouts: 32 seeds for looming, vinegar and courtship, and 4 seeds for the extended task battery. Each comparison is graded as \textcolor{agreecol}{\textbf{agrees}}, \textcolor{partcol}{\textbf{partially agrees}}, \textcolor{disagcol}{\textbf{disagrees}}, or \textbf{not comparable}. ``Not comparable'' means the published quantity (for example, behaviour) has no direct counterpart in the model, so the comparison serves as a caveat. Most published measurements are calcium imaging ($\Delta F/F$), membrane potential, spike counts or behaviour, whereas the model reports firing-rate changes. Comparisons are therefore mostly about sign, necessity and sufficiency, and selectivity, rather than absolute magnitude.
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.92\linewidth]{figures/figA1_literature_scorecard.pdf}
+\caption{\textbf{Agreement between simulation and published experiments}, one row per comparison in Tables~\ref{tab:litloom}--\ref{tab:litsocial}.}
+\label{fig:litscore}
+\end{figure}
+
+\begin{figure}[H]
+\centering\includegraphics[width=\linewidth]{figures/figA2_literature_quant.pdf}
+\caption{\textbf{Quantitative comparisons.} \textbf{a}, Giant-fibre (GF, DNp01) output per looming trial. Model: extra spikes per DNp01 neuron in the 750\,ms scoring window ($14.6$\,Hz $\times$ 0.75\,s $\approx$ 11). Flies: von Reyn et al.~\citep{vonreyn2014} recorded 1--2 GF spikes per loom in 10 of 33 head-fixed flies and none in the rest; Dombrovski et al.~\citep{dombrovski2023} report GF depolarization without spiking. \textbf{b}, Sign check of the lesion effects (percent change of the readout). Silencing LPLC2+LC4 removes 100\% of the simulated DNp01 response; structurally, these two types provide 98.5\% of the GF's direct optic-lobe input synapses~\citep{gaitanidis2025}. Silencing all $\gamma$ Kenyon cells \emph{raises} the simulated MBON odor response by 44\%; experimentally, reducing KC acetylcholine release (VAChT RNAi) cuts KC-evoked MBON responses by more than 50\%~\citep{barnstedt2016}. The published bars are proxies (input share and a lower bound on the loss), not matched measurements. \textbf{c}, $\gamma$KC response around vinegar onset, baseline-subtracted and max-normalized. Thin red lines: the three flies of Aragon et al.~\citep{aragon2022}; thick red line: their mean; blue: model. The model trace rises gradually across the whole window, including before onset (calcium-filter smoothing of the simulated rate). The flies are heterogeneous: one rises after onset and two dip before a late rise.}
+\label{fig:litquant}
+\end{figure}
+
+\subsection{Visual looming escape pathway}
+\begin{table}[H]
+\centering\footnotesize
+\caption{Looming pathway. GF: giant fibre (DNp01).}\label{tab:litloom}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{1.9cm}@{}}
+\toprule
+Comparison & Published finding (source) & Simulation & Verdict\\
+\midrule
+LPLC2 + LC4 carry the GF's visual drive & In hemibrain connectivity, LC4 and LPLC2 provide 98.5\% of the GF's direct optic-lobe input synapses (LC4 45.2\%, LPLC2 52.2\% of lobula-input GF partners). Optogenetic LPLC2 activation evokes escape in $\ge$80\% of flies; LC4 activation is about 3-fold less effective~\citep{gaitanidis2025}. LPLC2 supplies the size component and LC4 the velocity component of the GF looming response; both synapse directly onto the GF~\citep{ache2019,vonreyn2017} (abstracts). & Silencing all outgoing synapses of LPLC2+LC4 (311 cells): DNp01 response $14.6 \to 0.0$\,Hz ($-100\%$); vinegar unchanged ($+0.5\%$). & \textcolor{agreecol}{\textbf{Agrees}}\\
+LPLC2 activation excites the GF & Optogenetic LPLC2 activation causes a large, rapid GF depolarization (whole-cell, $n=4$ flies; plot only). Blocking LPLC2 output decreases looming-evoked takeoff (plot only; $>$130 flies per condition)~\citep{klapoetke2017}. & LPLC2 drive raises DNp01 rate by $+14.6$\,Hz. & \textcolor{partcol}{\textbf{Partial}}: same sign; depolarization vs rate.\\
+GF output pattern & Looming evoked 1--2 GF spikes per loom in only 10 of 33 head-fixed flies; a GF spike precedes leg extension by $0.9\pm0.2$\,ms and flight initiation by $2.0\pm0.1$\,ms~\citep{vonreyn2014}. In whole-cell recordings the GF depolarizes to looming but does not spike, unlike DNp02, DNp04 and DNp11~\citep{dombrovski2023}. & Sustained $+14.6$\,Hz over 750\,ms ($\approx$11 extra spikes per neuron per trial). & \textcolor{disagcol}{\textbf{Disagrees}}: the real GF is a near-binary, single-spike command neuron.\\
+LC4 drive to DNp02 / DNp04 & DNp02 and DNp04 fire action potentials to looming; DNp02 is azimuth-tuned (44 vs 13 spikes summed, anterior vs posterior), DNp04 bursts without azimuth tuning~\citep{dombrovski2023}. In another preparation DNp02 stayed subthreshold~\citep{jang2023}. No published firing rates in Hz. & LC4 drive: $+208$\,Hz averaged over DNp01/02/04 (6 cells). & \textcolor{partcol}{\textbf{Partial}}: spiking agrees; magnitude implausibly high.\\
+GF loss vs escape behaviour & GF silencing (Kir2.1) eliminates the short-mode escape ($<$7\,ms) but leaves the takeoff rate unchanged through the long mode (control $n=450$, GF-silenced $n=218$)~\citep{vonreyn2014}. & The model reads out DNp01 only. & Not comparable: DNp01 output is not escape behaviour.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Olfactory and mushroom-body pathways}
+\begin{table}[H]
+\centering\footnotesize
+\caption{Olfactory and mushroom-body pathways. KC: Kenyon cell; MBON: mushroom-body output neuron; DAN: dopaminergic neuron.}\label{tab:litolf}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{1.9cm}@{}}
+\toprule
+Comparison & Published finding (source) & Simulation & Verdict\\
+\midrule
+Vinegar input glomeruli & 3\,ppm vinegar activates 6 of 34 GH146-labelled glomeruli (DM1, DM4, DP1m, DM2, VA2, VM2). Attraction index: wild type 75\%; silencing DM1 ORNs $-4\%$ (69\% at permissive temperature); \emph{Or42b} mutant $-18\pm14\%$; silencing VA2 50\%~\citep{semmelhack2009}. & Drive applied to ORN\_vinegar, DM1 and VA2 ORNs (157 cells at 40\,Hz). & \textcolor{partcol}{\textbf{Partial}}: 2 of 6 responding glomeruli; behaviour not modelled.\\
+KC silencing $\to$ MBON odor response & The KC$\to$MBON synapse is cholinergic and excitatory. VAChT RNAi in KCs reduces KC-evoked MBON-M4 responses by $>$50\%, and mecamylamine abolishes them; reducing nicotinic receptors in MBONs compromises odor-evoked activation~\citep{barnstedt2016}. Paired recordings find excitatory KC$\to$MBON connections (7 of 24 pairs)~\citep{hige2015nature}. & Silencing all 1{,}557 $\gamma$KCs \emph{raises} the MBON vinegar response from 6.66 to 9.60\,Hz ($+44\%$; matched control $-12\%$). & \textcolor{disagcol}{\textbf{Disagrees}}: opposite sign.\\
+KC output block raises KC activity & Blocking all KC output (\emph{shibire}$^{ts}$) increases KC odor responses throughout the mushroom body, attributed to loss of KC$\to$APL feedback inhibition; KC population sparseness falls (plot only)~\citep{lin2014apl}. About 5--10\% of KCs respond to a given odor (cited there). & Not measured at KC level. & Not comparable: a candidate mechanism for the model's sign (Section~\ref{app:literature}, summary).\\
+$\gamma$KC odor time course & A 3\,s vinegar pulse triggers a robust fluorescence increase in the $\gamma$ lobe, with no difference between $\gamma2$--$\gamma5$ (plot only; $n=3$ flies)~\citep{aragon2022}. & Slow, small simulated rise; model and fly scores differ (exact permutation $p=0.007$--$0.013$; shape $r=0.28$; Fig.~\ref{fig:litquant}c). & \textcolor{disagcol}{\textbf{Disagrees}}\\
+CO$_2$ labelled line & CO$_2$ activates only the V glomerulus (no response to 26 other odorants), and silencing these ORNs blocks avoidance, which occurs at CO$_2$ as low as 0.1\%~\citep{suh2004} (abstract). & ORN\_V drive gives $+10.0$\,Hz on V-glomerulus PNs. & \textcolor{agreecol}{\textbf{Agrees}}: labelled-line input.\\
+DANs weakly drive MBONs & $\gamma4/\gamma5$ DAN activation potentiates KC$\to$MBON transmission without changing KC excitability~\citep{cohn2015}. Pairing odor with PPL1-$\gamma$1pedc activation depresses MBON-$\gamma$1pedc odor responses ($118\pm8.3 \to 24\pm7.4$ spikes, $n=7$; unpaired odor $110\pm11 \to 83\pm14$)~\citep{hige2015neuron}. PAM and PPL1 signal reward and punishment~\citep{liu2012,claridgechang2009}. & PAM drive $+1.0$\,Hz and PPL1 drive $+0.6$\,Hz on MBONs (below the 1\,Hz gate). & \textcolor{agreecol}{\textbf{Agrees}}: DANs are modulatory; the model has no plasticity, so learning effects are absent.\\
+Innate attraction & Innate odor behaviour is mediated by the projection-neuron$\to$lateral-horn pathway; flies lacking mushroom bodies keep it~\citep{heimbeck2001} (abstract). Blocking all MB output has no apparent effect on naive behaviour~\citep{owald2015}. & Vinegar readout is $\gamma$KC + MBON. & Not comparable: the MB readout is not a proxy for innate attraction.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Courtship, song and locomotion}
+\begin{table}[H]
+\centering\footnotesize
+\caption{Courtship, song, backward walking, and a whole-brain LIF benchmark.}\label{tab:litsocial}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{1.9cm}@{}}
+\toprule
+Comparison & Published finding (source) & Simulation & Verdict\\
+\midrule
+LC10a (+P1) drives steering & Silencing LC10 with TNT (three split lines) strongly reduces orienting and following during courtship (plot only). Unilateral LC10 activation causes ipsilateral turning and wing extensions lasting 120--240\,ms, which P1 pre-activation greatly enhances~\citep{ribeiro2018}. P1 activity predicts the amplitude of LC10a responses near-linearly (slope 0.86, $r=0.68$)~\citep{hindmarshsten2021}. DNa02 steering neurons receive input from anterior-optic-tubercle projection neurons downstream of LC10, i.e. an indirect route~\citep{rayshubskiy2025}. & LC10a (60--96\,Hz) + pC1 drive: DNa02/pIP10 response $0.05$--$0.17$\,Hz. & \textcolor{disagcol}{\textbf{Disagrees}}: flies turn; the model's steering readout stays silent.\\
+pIP10 drives song & P1 and pIP10 mediate the decision to sing; dPR1, vPR6 and vMS11 form part of the pulse-song pattern generator~\citep{vonphilipsborn2011} (abstract). & pIP10 drive: $+11.2$\,Hz on dPR1/TN1a/vPR9 (33 cells). & \textcolor{agreecol}{\textbf{Agrees}} (qualitative)\\
+MDN drives backward walking & MDN activation is sufficient for backward walking~\citep{bidaye2014} (abstract). LBL40 is downstream of MDN, responds to MDN activation, and silencing it reduces MDN-induced backward walking; no motor neurons are directly postsynaptic to MDN~\citep{feng2020}. & MDN drive: $+1.4$\,Hz on LBL40/DNa13 (6 cells). & \textcolor{partcol}{\textbf{Partial}}: correct sign and pathway, weak response. DNa13's role here is not established in these papers.\\
+Whole-brain LIF benchmark & A FlyWire LIF model ($V_\text{rest}=V_\text{reset}=-52$\,mV, $V_\text{th}=-45$\,mV, refractory 2.2\,ms, $\tau_s=5$\,ms, delay 1.8\,ms, $W_\text{syn}=0.275$\,mV) made 164 testable predictions for feeding and grooming circuits, of which 91\% were consistent with experiments~\citep{shiu2024}. & Same model class: $V_\text{rest}=V_\text{reset}=-52$, $V_\text{th}=-45$\,mV, refractory 2\,ms, $\tau_s=5$\,ms, $\tau_m=20$\,ms. & Not comparable: different circuits; supports the model class.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Summary and implications}
+Of 16 comparisons, the model \textcolor{agreecol}{agrees} with 4, \textcolor{partcol}{partially agrees} with 4 and \textcolor{disagcol}{disagrees} with 4; the remaining 4 are not directly comparable (Fig.~\ref{fig:litscore}).
+\begin{itemize}
+\item \textbf{What the model gets right} is mostly \emph{routing}. Labelled-line inputs (CO$_2$; LPLC2/LC4 into the GF) and command-like pathways (pIP10$\to$song premotor neurons; MDN$\to$LBL40) carry drive in the right direction, and DANs act weakly on MBONs. This is consistent with the shuffle results: the specific partners in sensory-to-output pathways carry the response (Section~\ref{sec:ladder}), and the connectome encodes those routes correctly.
+\item \textbf{What it gets wrong} is mostly \emph{dynamics and synaptic sign}. (i) The GF is a near-binary, single-spike command neuron, not a sustained-rate unit; the model's DNp01 rate should be read as drive, not as a spike count. (ii) Silencing $\gamma$KCs raises MBON responses in the model but should lower them, because the KC$\to$MBON synapse is cholinergic and excitatory~\citep{barnstedt2016,hige2015nature}. The likely causes are an inhibitory sign assigned to KCs or MBONs by transmitter prediction, or dominance of a polysynaptic inhibitory loop (for example KC$\to$APL$\to$KC~\citep{lin2014apl}) in the model. This directly qualifies the native lesion result in Section~4: the ``disinhibition'' after lesion A is probably a model artefact rather than a prediction. (iii) The courtship pathway is silent even though LC10a activation makes flies turn, so the LC10a$\to$AOTU$\to$DNa02 route is too weak in the model. (iv) The simulated $\gamma$KC time course does not match the recorded one.
+\item \textbf{Consequences for the manuscript.} The shuffle-ladder conclusions concern how wiring structure shapes simulated activity, and they do not depend on these mismatches. The native lesion result should be presented as a single dissociation driven by the LPLC2/LC4 pathway, which agrees with the literature; the $\gamma$KC ``disinhibition'' should be flagged as conflicting with experiments.
+\item \textbf{Fixes to test.} Check the transmitter sign and $\gamma$KC$\to$MBON weights in the MaleCNS annotation; add spike-frequency adaptation or a GF-specific threshold so the GF fires sparsely; score looming as ``any GF spike'' rather than as a rate; and calibrate the LC10a$\to$DNa02 gain. Each fix should be pre-registered and evaluated across shuffles, so that model changes cannot favour the native wiring.
+\end{itemize}
+
+\paragraph{Verification notes.} Several values come from abstracts only (Ache 2019, von Reyn 2017, Suh 2004, Heimbeck 2001, von Philipsborn 2011, Bidaye 2014), because the full texts could not be accessed. Takeoff percentages from Klapoetke 2017 (Supplementary Table 3) and $\Delta F/F$ amplitudes from Aragon 2022 are shown only in plots and were not extracted. No adult study was found that silences KCs while imaging MBON responses to \emph{odor}; the Barnstedt test used optogenetic KC drive. Check every value against the original papers before submission.
 
 \section{Additional RL figures}
 \begin{figure}[H]

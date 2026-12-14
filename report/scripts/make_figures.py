@@ -579,3 +579,99 @@ def copy_rl():
 if __name__ == "__main__":
     fig_pipeline(); fig_rungs(); fig_hub_schematic(); fig_h1(); fig_sep(); fig_forest()
     fig_native(); fig_ddi_hub(); fig_power(); fig_calibration(); fig_appendix(); fig_summary(); copy_rl()
+# ----------------------------------------------------------------------------------------------
+# Appendix figures: simulation versus published experimental data
+# ----------------------------------------------------------------------------------------------
+LIT = [  # (pathway, comparison, verdict) -- verdicts from the literature comparison in Appendix F
+    ("Looming", "LPLC2 + LC4 carry the GF's visual drive", "agrees"),
+    ("Looming", "LPLC2 activation excites the GF", "partial"),
+    ("Looming", "GF output pattern (spikes per loom)", "disagrees"),
+    ("Looming", "LC4 drive to DNp02 / DNp04", "partial"),
+    ("Looming", "GF loss vs escape behaviour", "n/c"),
+    ("Olfaction", "Vinegar input glomeruli (DM1, VA2)", "partial"),
+    ("Olfaction", "KC silencing on MBON odor response", "disagrees"),
+    ("Olfaction", "KC output block raises KC activity (APL)", "n/c"),
+    ("Olfaction", "gamma-KC odor time course", "disagrees"),
+    ("Olfaction", "CO2 labelled line (V glomerulus)", "agrees"),
+    ("Olfaction", "DANs weakly drive MBONs (modulatory)", "agrees"),
+    ("Olfaction", "Innate attraction is MB-independent", "n/c"),
+    ("Social", "LC10a (+P1) drives steering output", "disagrees"),
+    ("Social", "pIP10 drives song premotor cells", "agrees"),
+    ("Locomotion", "MDN drives backward-walking circuit", "partial"),
+    ("Benchmark", "Whole-brain LIF validation (Shiu 2024)", "n/c"),
+]
+VCOL = {"agrees": "#41ab5d", "partial": "#fec44f", "disagrees": "#de2d26", "n/c": "#d9d9d9"}
+VLAB = {"agrees": "agrees", "partial": "partially agrees", "disagrees": "disagrees", "n/c": "not comparable / caveat"}
+
+
+def fig_literature_scorecard():
+    fig, ax = plt.subplots(figsize=(7.2, 4.4))
+    n = len(LIT)
+    for i, (path, comp, v) in enumerate(LIT):
+        y = n - 1 - i
+        ax.add_patch(FancyBboxPatch((0.0, y - 0.38), 1.0, 0.76, boxstyle="round,pad=0.0,rounding_size=0.08",
+                                    fc=VCOL[v], ec="white", lw=0.5, transform=ax.transData))
+        ax.text(1.15, y, comp, va="center", fontsize=7.5)
+        ax.text(-0.15, y, path, va="center", ha="right", fontsize=7.5, color="#555555")
+    ax.set_xlim(-1.6, 7.5), ax.set_ylim(-0.8, n - 0.2), ax.axis("off")
+    counts = {k: sum(1 for *_, v in LIT if v == k) for k in VCOL}
+    from matplotlib.patches import Patch
+    ax.legend(handles=[Patch(fc=VCOL[k], label=f"{VLAB[k]} ({counts[k]})") for k in VCOL], loc="upper right",
+              fontsize=7, bbox_to_anchor=(1.0, 1.02))
+    ax.set_title("Simulated MaleCNS vs published experiments: agreement per comparison", fontsize=9)
+    save(fig, "figA1_literature_scorecard")
+
+
+def fig_literature_quant():
+    real_csv = (ROOT / "data/aragon_gamma_2p.csv") if (ROOT / "data/aragon_gamma_2p.csv").exists() \
+        else ROOT / "Connectome-male-cns/data/aragon_gamma_2p.csv"
+    app = json.load(open(DATA / "confirm-h1/report.json"))["appendix"]
+    fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.6), gridspec_kw=dict(width_ratios=[1, 1.25, 1.3]))
+    # a. GF / DNp01 output per looming trial
+    ax = axes[0]
+    sim_spikes = 14.6 * 0.75  # native DNp01 rate change (Hz, 32 seeds) x scoring window (s)
+    ax.bar([0], [sim_spikes], color=C["rl"], width=0.6)
+    ax.bar([1], [2], color="#bdbdbd", width=0.6)
+    ax.bar([1], [1], color=C["native"], width=0.6)
+    ax.text(0, sim_spikes + 0.3, f"≈{sim_spikes:.0f}", ha="center", fontsize=7)
+    ax.text(1, 2.3, "1–2 in 10/33 flies;\n0 in 23/33", ha="center", fontsize=6.5)
+    ax.set_xticks([0, 1], ["model\n(DNp01)", "flies\n(GF)"]), ax.set_ylabel("extra spikes per looming trial")
+    ax.set_title("GF output per loom", fontsize=8.5)
+    panel(ax, "a")
+    # b. lesion effects, % change of the readout
+    ax = axes[1]
+    labels = ["LPLC2+LC4\nsilenced\n→ GF/DNp01", "KCs silenced\n→ MBON"]
+    sim = [-100.0, 44.1]
+    ax.bar(np.arange(2) - 0.18, sim, width=0.34, color=C["rl"], label="model (32 seeds)")
+    ax.bar([-0.18 + 0.36], [-98.5], width=0.34, color="#bdbdbd", hatch="//", edgecolor="#777777",
+           label="published proxy")
+    ax.bar([1.18], [-50], width=0.34, color="#bdbdbd", hatch="//", edgecolor="#777777")
+    ax.annotate("", xy=(1.18, -75), xytext=(1.18, -50), arrowprops=dict(arrowstyle="->", color="#555555"))
+    ax.text(0.18, -108, "98.5% of GF optic-\nlobe input synapses", ha="center", va="top", fontsize=5.8)
+    ax.text(1.18, -82, "> 50% loss of\nKC-evoked MBON\nresponse (VAChT\nRNAi)", ha="center", va="top", fontsize=5.8)
+    ax.axhline(0, color="k", lw=0.6)
+    ax.set_xticks(range(2), labels, fontsize=6.8), ax.set_ylabel("change of readout (%)")
+    ax.set_ylim(-140, 70), ax.legend(fontsize=6, loc="upper left")
+    ax.set_title("Lesion effects: sign check", fontsize=8.5)
+    panel(ax, "b")
+    # c. gamma-KC odor-onset time course, normalised
+    ax = axes[2]
+    real = pd.read_csv(real_csv)
+    t = np.asarray(app["time_s"]); m = np.asarray(app["model_trace"])
+    norm = lambda y, tt: (y - y[tt < 0].mean()) / (np.max(np.abs(y - y[tt < 0].mean())) or 1)
+    for fly, g in real.groupby("cell_id"):
+        g = g.sort_values("time_s")
+        ax.plot(g.time_s, norm(g.dff.to_numpy(), g.time_s.to_numpy()), color=C["native"], alpha=0.35, lw=0.9)
+    mean = real.groupby("time_s").dff.mean()
+    ax.plot(mean.index, norm(mean.to_numpy(), mean.index.to_numpy()), color=C["native"], lw=1.8, label="flies (mean, 3)")
+    ax.plot(t, norm(m, t), color=C["rl"], lw=1.8, label="model")
+    ax.axvline(0, color="k", lw=0.5, ls=":")
+    ax.set_xlabel("time from odor onset (s)"), ax.set_ylabel("baseline-subtracted, max-normalised")
+    ax.set_title("γKC vinegar onset (Aragon 2022)", fontsize=8.5), ax.legend(fontsize=6)
+    panel(ax, "c")
+    fig.tight_layout()
+    save(fig, "figA2_literature_quant")
+
+
+if __name__ == "__main__":
+    fig_literature_scorecard(); fig_literature_quant()
