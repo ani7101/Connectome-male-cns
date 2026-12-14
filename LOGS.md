@@ -1191,3 +1191,95 @@ Final two jobs used about 35 seconds of user CPU each despite longer wall time. 
   ```
 
 - Outputs: figures in `docs/rl-base/pilot-v2/`. The pilot models stay out of `models/rl_base/` (which still holds the v1 top 3) until a version meets the criteria.
+
+## 2026-12-14 — Random < native < RL: the RL-tuned brain against the main experiment's shuffles (pre-stated)
+
+- Request: compare three conditions measured the same way, without training RL on any shuffled graph:
+  - random: shuffled wirings
+  - native: the untuned MaleCNS brain
+  - RL: native wiring with RL-learned weight gains
+
+  The hypothesis is random < native < RL.
+- Design (`scripts/rl_vs_shuffle.py`; written before any result):
+  - **Random** is the confirmatory main-experiment wiring run (run A: seed 20261213, rung 5 radius 20,000, 5,000 draws per rung, 2 seeds). Trained-task responses are read from its `trials.csv`; nothing is re-simulated. Rungs 1–2 have no valid draws there, so p = 1, as in the main experiment.
+  - **Untrained tasks on random:** draws 0–99 of rungs 3–5 are rebuilt with the runner's hub and draw rule. Every fingerprint must equal run A's `scores.csv`. They run LC4 escape, backward walk, CO₂ avoidance and courtship song on run A's seed rule.
+  - **Native and RL:**
+    - 32 seeds from the runner's native rule; seeds 0–1 are run A's own native seeds, so native must reproduce run A there.
+    - All 7 tasks.
+    - Activity check against native at the same task and seed: whole brain plus every region of ≥ 200 cells.
+  - **RL models:** primary `pilot_top1`, the v2 validation-best model, fixed before any result. Secondary: `pilot_top2`, `pilot_top3` and the v1 `generalist_top1`.
+  - **Metrics:**
+    - looming, vinegar and female responses (Hz);
+    - H1 = mean of looming and vinegar (the main experiment's score);
+    - task performance P = mean band credit of the three trained tasks, with bands on native (looming and vinegar 1–1.5×, female 3–10 Hz); P is what RL optimizes;
+    - untrained-task retention against native.
+  - **Tests:**
+    - random vs native: `test_wiring_null` (Holm over 5 rungs, invalid draws count as exceedances) with π (Clopper–Pearson) and Glass's Δ;
+    - native vs RL: one-sided paired sign-flip on the 32 seeds plus a bootstrap CI;
+    - RL's π among the shuffles (descriptive);
+    - "random < native < RL" holds at a rung when random < native is Holm-significant and native < RL has p ≤ 0.05 with a CI above 0.
+- Pre-stated expectations (from run A and the pilot test):
+  - H1: random < native at rung 5 only (rung 4 borderline at π 1.9%, rung 3 not at 14.9%).
+  - RL above native on H1 and P. P rises through female (pilot test 2.9 vs −0.2 Hz). Looming overshoots to about 1.9×, so looming credit falls below native's.
+  - RL below native on CO₂ and backward walk.
+- Tests: `tests/test_rl_vs_shuffle.py`:
+  - the seed rule equals the runner's and gives run A's native seeds;
+  - rebuilt draws equal `run_sweep`'s fingerprints;
+  - Clopper–Pearson reproduces run A's intervals;
+  - sign-flip, P, `compare` verdicts and the CLI.
+
+  `python3 -m pytest -q -x` → 254 passed.
+- Results (primary RL model `pilot_top1`; native and RL: 32 seeds; random: 5,000 run A draws per rung):
+  - Reproduction:
+    - native on run A's seeds equals run A's native responses (largest difference 1.8×10⁻⁹ Hz);
+    - every recorded run A seed follows the runner's rule;
+    - the H1 Holm p-values equal run A's report (0.448, 0.076, 0.001);
+    - all 300 rebuilt draws match run A's fingerprints;
+    - every native, RL and shuffle run passed the activity check.
+  - Ordering verdicts. A cell reads "random < native" when native beats the rung's shuffles (π = share of shuffles ≥ native, Holm p in brackets). "native < RL" always held, with paired p = 0.0001 for every metric.
+
+    | Metric | Rung 3 | Rung 4 | Rung 5 | RL − native (95% CI) |
+    |---|---|---|---|---|
+    | task performance P | **yes**, π 0.70% (0.022) | **yes**, π 0.30% (0.013) | **yes**, π 0% (0.001) | +0.63 [0.48, 0.77] |
+    | H1 | no, π 14.9% | no, π 1.9% (0.076) | **yes**, π 0% (0.001) | +4.4 Hz [3.6, 5.2] |
+    | looming | no, π 16.5% | no, π 2.2% | **yes**, π 0% | +8.4 Hz [6.9, 9.9] |
+    | vinegar | **yes**, π 0% | **yes**, π 0% | no, π 2.0% (0.061) | +0.39 Hz [0.36, 0.42] |
+    | female fly | no, π 81% | no, π 89% | no, π 99.7% | +2.8 Hz [2.1, 3.6] |
+
+  - "random < native < RL" therefore holds for task performance P at all three rungs, for looming and H1 at rung 5, and for vinegar at rungs 3–4.
+    - Female fly: native (0.05 Hz) responds no more than the shuffles, so the chain is random ≈ native < RL.
+    - The P result partly reflects its definition: the looming and vinegar bands start at native's level, and P is RL's training objective.
+  - RL among the shuffles:
+    - P: `pilot_top1` beats all 15,000.
+    - H1: 8.5% of rung 3, 0.6% of rung 4 and 0% of rung 5 shuffles respond at least as strongly.
+    - Female fly: 4.1%, 4.0% and 0.04%.
+  - Other RL models:
+    - `pilot_top2` has the best P (+0.75 over native).
+    - The v1 `generalist_top1` has H1 73 Hz (looming 142 Hz, 9.7× native) but P below native (−0.26; p = 0.999): a larger response is not better task performance.
+  - Untrained tasks (response ÷ native, median over 100 draws for shuffles; share of draws within 0.8–1.25×):
+
+    | Task | Rung 3 | Rung 4 | Rung 5 | RL `pilot_top1` (95% CI) |
+    |---|---|---|---|---|
+    | LC4 escape | 0.73 (30%) | 1.13 (87%) | 0.93 (79%) | 0.92 [0.89, 0.94] |
+    | backward walk | 6.3 (2%) | 11.7 (0%) | 8.1 (0%) | 0.19 [0.11, 0.28] |
+    | CO₂ avoidance | 10.8 (0%) | 6.1 (0%) | 1.27 (40%) | 0.39 [0.36, 0.42] |
+    | courtship song | 0.07 (3%) | 0.85 (25%) | 0.80 (37%) | 0.80 [0.74, 0.88] |
+
+    - Shuffling mostly *over*-drives untrained pathways: backward walk is 6–12× native at every rung, and CO₂ is 6–11× at rungs 3–4. RL lowers CO₂ and backward walk instead.
+    - Measured as distance from native (|log2 ratio|), RL is closer than the median shuffle on 10 of the 12 task × rung comparisons. The exceptions are CO₂ at rung 5 and LC4 at rung 5.
+    - On untrained tasks the order is random < RL < native.
+  - Pre-stated expectations:
+    - H1 random < native at rung 5 only: confirmed.
+    - RL above native on H1 and P: confirmed.
+    - RL below native on CO₂ and backward walk: confirmed.
+    - Looming credit below native's: **not** confirmed. RL's per-seed looming credit is 0.84 vs native's 0.79, because native falls below its own mean on half the seeds.
+- Commands:
+
+  ```bash
+  python3 scripts/rl_vs_shuffle.py evaluate --main-run <run A wiring folder> --data-dir <input> --drive-calibration config/malecns_drive_calibration.json --models <pilot_top1-3, generalist_top1> --n-seeds 32 --out-dir outputs/rl_vs_shuffle
+  python3 scripts/rl_vs_shuffle.py shuffles --main-run <run A wiring folder> --data-dir <input> --drive-calibration config/malecns_drive_calibration.json --rung <rung> --draws 0 100 --out-dir outputs/rl_vs_shuffle
+  python3 scripts/rl_vs_shuffle.py compare --main-run <run A wiring folder> --out-dir outputs/rl_vs_shuffle --primary pilot_top1
+  python3 scripts/plot_rl_vs_shuffle.py --run outputs/rl_base/rl_vs_shuffle --out docs/rl-base/vs-shuffle
+  ```
+
+- Outputs: `docs/rl-base/vs-shuffle/` holds the two figures and the ordering, random_vs_native, native_vs_rl, rl_among_random and untrained tables. `python3 -m pytest -q -x` → 254 passed.
