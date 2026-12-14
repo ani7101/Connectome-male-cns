@@ -1,0 +1,90 @@
+MaleCNS on NYU Torch | Handoff for <NETID> | master d433163
+
+This ZIP contains the original connectome-torch-100.tar.gz, its SHA-256,
+and a manifest covering the four input files and calibration. The tarball
+also contains the full runner, setup scripts, docs and recording excerpt.
+No checkout of the reference repository is required.
+
+1. On the teammate's Mac, unzip Torch-handoff.zip. In the unzipped folder:
+
+shasum -a 256 -c connectome-torch-100.tar.gz.sha256
+scp connectome-torch-100.tar.gz connectome-torch-100.tar.gz.sha256 MaleCNS.sha256 <NETID>@dtn.torch.hpc.nyu.edu:/scratch/<NETID>/
+
+Continue only if the checksum says OK. Use your own NetID and scratch path
+if different. Use your usual Torch login. NYU transfer guide
+https://services.rt.nyu.edu/docs/hpc/storage/data_transfers/
+
+2. On Torch, verify the archive, then choose ONE setup path.
+Run the following commands in bash. Stop on any error or mismatch.
+
+cd /scratch/<NETID>
+sha256sum -c connectome-torch-100.tar.gz.sha256
+
+A. Existing checkout of master with the environment already built.
+Check the commit and extract only input/ to preserve code and .venv.
+
+cd /scratch/<NETID>/connectome-male-cns
+git log -1 --oneline
+tar --keep-old-files -xzf ../connectome-torch-100.tar.gz input/meta.json input/neurons.bin input/ntsign.bin input/graph_w3.bin
+sha256sum -c ../MaleCNS.sha256
+
+If files already exist, check them using the manifest. Do not replace
+different files in an active checkout. Use option B if code or inputs differ.
+
+B. Fresh self-contained copy. Use a new directory and build the environment
+on a compute node with package download access. Wait for setup to succeed.
+
+cd /scratch/<NETID>
+mkdir connectome-d433163 && cd connectome-d433163
+tar -xzf ../connectome-torch-100.tar.gz
+sha256sum -c ../MaleCNS.sha256
+my_slurm_accounts
+# Set account to the exact Account column for your project.
+account=REPLACE_WITH_ACCOUNT
+sbatch --account="$account" --cpus-per-task=2 --mem=8G --time=00:30:00 --wrap='bash scripts/setup_torch.sh'
+
+3. In the chosen working directory after setup, confirm all five checksums
+say OK and the Python environment is at .venv/bin/python. Use your own
+authorized Slurm account. The commands below use the bundled calibration.
+They require no decision on the spatial radius.
+
+my_slurm_accounts
+account=REPLACE_WITH_ACCOUNT
+mkdir -p logs
+export SWEEP_DEADLINE="$(date -d '+47 hours' '+%Y-%m-%dT%H:%M:%S')"
+echo "$SWEEP_DEADLINE"
+sbatch --account="$account" --cpus-per-task=6 --mem=32G --time=00:30:00 --deadline="$SWEEP_DEADLINE" --output=logs/native-%j.log --wrap='OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 .venv/bin/python scripts/run_pipeline.py --data-dir input --native-only --drive-calibration config/malecns_drive_calibration.json --n-seeds 2 --n-jobs 6 --out-dir outputs/handoff-native'
+
+If the allocation expires sooner, set SWEEP_DEADLINE to the earlier cutoff
+before submission. Preserve the same absolute date across sessions and retries.
+Check job state and logs before loading outputs/handoff-native/report.json.
+Expected graph after filtering at five synapses: 165122 neurons, 6206071 edges.
+The previous calibrated run had passing activity guards and a failed response
+gate because courtship was below 1 Hz. A failed response gate is a scientific
+finding, not by itself an installation error.
+
+4. Five-rung work needs a prespecified R in the graph coordinate units.
+The input archive and calibration do not set R. Ask the team for the agreed
+radius and activity-guard plan. Retain the existing conservative activity
+checks unless the team prospectively changes the protocol. Do not guess R.
+Use a fresh output root if a design changes. If there is an old
+outputs/torch/drive_calibration.json or outputs/torch-rehearsal/drive_calibration.json,
+the worker prefers it over the bundled file. Confirm identical bytes with cmp
+or use the new directory from B. Do not start the full sweep automatically.
+
+export MAX_CONCURRENT=1
+# Set R to the agreed numeric value before running the following command.
+bash scripts/submit_sweep.sh "$account" rehearse --radius "${R:?Set the approved radius first}"
+
+Inspect outputs/torch-rehearsal/dissociation/report.json, guard_failures,
+control_matching, wiring_report.response_gate, memory and elapsed time.
+Previous Rung 3 draws failed regional activity checks. Review failures
+with the team before committing the full budget. When ready, in the same shell:
+
+bash scripts/submit_sweep.sh "$account" full --radius "${R:?Set the approved radius first}"
+
+The rehearsal has 630 pairs. Full has 15030 design pairs and the reducer
+runs the gamma KC comparison. Each array task requests 32 CPUs and 112G.
+Increase MAX_CONCURRENT only within project limits. Queue delays are unknown.
+See docs/torch-pilot.md, docs/dissociation.md and
+https://services.rt.nyu.edu/docs/hpc/tools_and_software/utils/
