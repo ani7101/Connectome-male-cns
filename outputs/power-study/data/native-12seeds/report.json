@@ -1,0 +1,316 @@
+{
+  "graph": "binary",
+  "n_neurons": 165122,
+  "tasks": [
+    "vinegar",
+    "looming_threat",
+    "female_fly"
+  ],
+  "control_matching": {
+    "A": {
+      "exact_matches": 1557,
+      "region_mismatches": 0,
+      "degree_bin_mismatches": 0,
+      "max_bin_distance": 0,
+      "target_overlap": 0
+    },
+    "B": {
+      "exact_matches": 311,
+      "region_mismatches": 0,
+      "degree_bin_mismatches": 0,
+      "max_bin_distance": 0,
+      "target_overlap": 0
+    }
+  },
+  "lesions": {
+    "A": 1557,
+    "B": 311,
+    "A_ctrl": 1557,
+    "B_ctrl": 311
+  },
+  "lesion_mode": "outgoing",
+  "readout_cells": {
+    "vinegar": 97,
+    "looming_threat": 2,
+    "female_fly": 4
+  },
+  "rungs": [
+    "standard"
+  ],
+  "n_draws": 1,
+  "n_seeds": 12,
+  "rhythm": null,
+  "drive_amps": {
+    "vinegar": 30.0,
+    "looming_threat": 34.0,
+    "female_fly": 39.0
+  },
+  "readout": {
+    "native": {
+      "ddi": 11.791523553251809,
+      "a_selectivity": -1.311569359140707,
+      "b_selectivity": 13.103092912392517,
+      "A_vinegar": -3.978236010906213,
+      "A_looming_threat": -2.666666651765505,
+      "B_vinegar": 0.008018008314867,
+      "B_looming_threat": 13.111110920707384,
+      "n_seeds": 12,
+      "n_valid": 12,
+      "valid": true,
+      "crossover": false
+    },
+    "native_seed_test": {
+      "n": 12,
+      "mean": 11.791523553251812,
+      "p": 0.000244140625
+    },
+    "factorial": [
+      {
+        "wiring": "original",
+        "rung": "standard",
+        "lesion": "A",
+        "task": "looming_threat",
+        "n": 12,
+        "mean_deficit_hz": -0.277777875463168,
+        "ci_low": -1.277777955805262,
+        "ci_high": 0.500000114242236
+      },
+      {
+        "wiring": "original",
+        "rung": "standard",
+        "lesion": "A",
+        "task": "vinegar",
+        "n": 12,
+        "mean_deficit_hz": -3.465063199759349,
+        "ci_low": -3.934736596580428,
+        "ci_high": -3.029753811570377
+      },
+      {
+        "wiring": "original",
+        "rung": "standard",
+        "lesion": "A_ctrl",
+        "task": "looming_threat",
+        "n": 12,
+        "mean_deficit_hz": 2.388888776302338,
+        "ci_low": 0.666666616251071,
+        "ci_high": 4.001388903086376
+      },
+      {
+        "wiring": "original",
+        "rung": "standard",
+        "lesion": "A_ctrl",
+        "task": "vinegar",
+        "n": 12,
+        "mean_deficit_hz": 0.513172811146864,
+        "ci_low": 0.317296660555802,
+        "ci_high": 0.715921884281017
+      },
+      {
+        "wiring": "original",
+        "rung": "standard",
+        "lesion": "B",
+        "task": "looming_threat",
+        "n": 12,
+        "mean_deficit_hz": 13.83333326379458,
+        "ci_low": 12.888888790334265,
+        "ci_high": 14.99999992561837
+      },
+      {
+        "wiring": "original",
+        "rung": "standard",
+        "lesion": "B",
+        "task": "vinegar",
+        "n": 12,
+        "mean_deficit_hz": 0.032073243479549,
+        "ci_low": -0.148940550679296,
+        "ci_high": 0.221076545728646
+      },
+      {
+        "wiring": "original",
+        "rung": "standard",
+        "lesion": "B_ctrl",
+        "task": "looming_threat",
+        "n": 12,
+        "mean_deficit_hz": 0.722222343087196,
+        "ci_low": -0.999999792998036,
+        "ci_high": 2.555555552740892
+      },
+      {
+        "wiring": "original",
+        "rung": "standard",
+        "lesion": "B_ctrl",
+        "task": "vinegar",
+        "n": 12,
+        "mean_deficit_hz": 0.024055235164682,
+        "ci_low": -0.272680293722558,
+        "ci_high": 0.311598488603978
+      }
+    ],
+    "wiring_test": null
+  },
+  "guard_policy": {
+    "min_region_cells": 200,
+    "source": "re-evaluated from archived rates"
+  },
+  "h1_tasks": [
+    "looming_threat",
+    "vinegar"
+  ],
+  "intact_wiring": null,
+  "wiring_report": null,
+  "guard_failures": {
+    "standard": {
+      "failed": 0,
+      "jobs": 180
+    }
+  },
+  "nmf": {
+    "k": 5,
+    "excluded_driven_cells": 765,
+    "explained": 0.914576151527695,
+    "curve": [
+      {
+        "k": 1,
+        "explained": 0.422300438551221,
+        "n_iter": 2,
+        "converged": true
+      },
+      {
+        "k": 2,
+        "explained": 0.705738361686576,
+        "n_iter": 12,
+        "converged": true
+      },
+      {
+        "k": 3,
+        "explained": 0.854342495675834,
+        "n_iter": 7,
+        "converged": true
+      },
+      {
+        "k": 4,
+        "explained": 0.885802007115388,
+        "n_iter": 112,
+        "converged": true
+      },
+      {
+        "k": 5,
+        "explained": 0.914576151527695,
+        "n_iter": 15,
+        "converged": true
+      }
+    ],
+    "group_by": "cell_types",
+    "latent": {
+      "native": {
+        "ddi": 5.978531270212305,
+        "a_selectivity": -0.129352112857365,
+        "b_selectivity": 6.10788338306967,
+        "A_vinegar": 0.101209506826339,
+        "A_looming_threat": 0.230561619683704,
+        "B_vinegar": -0.239740923591885,
+        "B_looming_threat": 5.868142459477785,
+        "n_seeds": 12,
+        "n_valid": 12,
+        "valid": true,
+        "crossover": false
+      },
+      "native_seed_test": {
+        "n": 12,
+        "mean": 5.978531270212304,
+        "p": 0.000244140625
+      },
+      "factorial": [
+        {
+          "wiring": "original",
+          "rung": "standard",
+          "lesion": "A",
+          "task": "looming_threat",
+          "n": 12,
+          "mean_deficit_hz": 0.585809246582328,
+          "ci_low": 0.085309945642495,
+          "ci_high": 1.304692162777045
+        },
+        {
+          "wiring": "original",
+          "rung": "standard",
+          "lesion": "A",
+          "task": "vinegar",
+          "n": 12,
+          "mean_deficit_hz": 0.632992427989177,
+          "ci_low": 0.24027789764715,
+          "ci_high": 1.349405258285007
+        },
+        {
+          "wiring": "original",
+          "rung": "standard",
+          "lesion": "A_ctrl",
+          "task": "looming_threat",
+          "n": 12,
+          "mean_deficit_hz": 0.355247626898624,
+          "ci_low": 0.1025756848656,
+          "ci_high": 0.806392582085438
+        },
+        {
+          "wiring": "original",
+          "rung": "standard",
+          "lesion": "A_ctrl",
+          "task": "vinegar",
+          "n": 12,
+          "mean_deficit_hz": 0.531782921162838,
+          "ci_low": 0.147507566165223,
+          "ci_high": 1.262932978548478
+        },
+        {
+          "wiring": "original",
+          "rung": "standard",
+          "lesion": "B",
+          "task": "looming_threat",
+          "n": 12,
+          "mean_deficit_hz": 6.435797395210361,
+          "ci_low": 6.3676397696875,
+          "ci_high": 6.527895549133451
+        },
+        {
+          "wiring": "original",
+          "rung": "standard",
+          "lesion": "B",
+          "task": "vinegar",
+          "n": 12,
+          "mean_deficit_hz": 0.084071025852101,
+          "ci_low": 0.063959859229051,
+          "ci_high": 0.110930170668621
+        },
+        {
+          "wiring": "original",
+          "rung": "standard",
+          "lesion": "B_ctrl",
+          "task": "looming_threat",
+          "n": 12,
+          "mean_deficit_hz": 0.567654935732576,
+          "ci_low": 0.075206776514825,
+          "ci_high": 1.289218365970386
+        },
+        {
+          "wiring": "original",
+          "rung": "standard",
+          "lesion": "B_ctrl",
+          "task": "vinegar",
+          "n": 12,
+          "mean_deficit_hz": 0.323811949443986,
+          "ci_low": 0.069337332045697,
+          "ci_high": 0.798198891522466
+        }
+      ],
+      "wiring_test": null
+    },
+    "separability_native": {
+      "score": 0.99445929380994,
+      "valid": true,
+      "responsive": true,
+      "min_norm": 4.3737461219756,
+      "pr": 1.955606709456658
+    },
+    "separability_test": null
+  }
+}

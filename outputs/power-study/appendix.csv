@@ -1,0 +1,9 @@
+kind,source,n_sim,n_real,sim_mean,sim_sd,real_mean,real_sd,mean_diff,diff_boot_ci_low,diff_boot_ci_high,hedges_g,g_ci_low,g_ci_high,cliffs_delta,cliff_boot_ci_low,cliff_boot_ci_high,welch_p,wasserstein,permutation_p,min_possible_perm_p,ks_p,u_p,shape_r,shape_r_ci_low,shape_r_ci_high,omit_fly_p,power_bootstrap,power_normal
+observed,data/appendix-original.json,12.0,3,0.8297321682135098,0.004507343105406809,0.15662108434050734,0.8505044056154923,0.6731110838730024,0.005935728843750221,1.6301297148245162,1.898909963935636,0.46280100647643563,3.3350189213948362,0.8888888888888888,0.5555555555555556,1.0,0.3040027375932117,0.673111083873002,0.006593406593407,0.002197802197802198,0.043956043956044,0.017582417582418,0.282626418627404,-0.31786668152696246,0.7212957026586971,"{""fly1"": 0.032967032967033, ""fly2"": 0.032967032967033, ""fly3"": 0.010989010989011}",,
+power,data/appendix-original.json,,3,,,,,,,,,,,,,,,,,,,,,,,,0.95,1.0
+power,data/appendix-original.json,,4,,,,,,,,,,,,,,,,,,,,,,,,1.0,1.0
+power,data/appendix-original.json,,5,,,,,,,,,,,,,,,,,,,,,,,,1.0,1.0
+power,data/appendix-original.json,,6,,,,,,,,,,,,,,,,,,,,,,,,1.0,1.0
+power,data/appendix-original.json,,8,,,,,,,,,,,,,,,,,,,,,,,,1.0,1.0
+power,data/appendix-original.json,,10,,,,,,,,,,,,,,,,,,,,,,,,1.0,1.0
+power,data/appendix-original.json,,12,,,,,,,,,,,,,,,,,,,,,,,,1.0,1.0
