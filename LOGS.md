@@ -1130,3 +1130,64 @@ Final two jobs used about 35 seconds of user CPU each despite longer wall time. 
 
 - Outputs: `models/rl_base/` holds generalist_top{1,2,3}.json and README.md. `docs/rl-base/` holds the figures, test_summary.csv, test_report.json, readiness.csv, and the generalist's train report and blocks.
 - Commits: 901cad5 (code) and this results commit.
+
+## 2026-12-13 — Weight-gain RL v2 pilot: matched band reward, cross-talk and do-no-harm terms
+
+- Why: the v1 generalist overshot looming (×10.9) and vinegar (×1.9). Its targets were the base response at drive ×1.0, but training drives ranged ×0.8–1.2, and untuned looming rises steeply in that range (about 1 Hz at ×0.85 to 45 Hz at ×1.15), so the learner made the escape path more excitable. The reward also had no penalty for overshoot.
+- Changes in `scripts/rl_base_weights.py`:
+  - Matched targets: each candidate is compared with the untuned graph on the same drives and seeds.
+  - Band credit, 1 − min(log2 distance to the band, 4) with ε 0.5 Hz:
+    - trained tasks: band 1.0–1.5 × base, upper edge at least base + 1 Hz
+    - female fly: absolute band 3–10 Hz
+    - held-out validation tasks: keep band 0.8–1.25 × base
+  - Tasks combine by soft minimum (τ 0.5).
+  - Cross-talk penalty, weight 0.5: under each trained stimulus, the rise in each other trained readout, normalised by that readout's own response and summed over pairs.
+  - Do-no-harm penalty, weight 2.0, on blank trials: the mean over neuron groups of at least 20 cells (task cells excluded) of |log2((rate + 1)/(base + 1))|, capped at 2.
+  - Groups: escape (DNp01) and approach (DNa02, pIP10) readouts are split. Middle-stage groups are added: AOTU/TuTuA, PVLP, LAL/PS steering, LH, vinegar uPNs, and antennal-lobe LNs. That gives 46 groups and 618 blocks; the 380 trainable blocks cover 100% of synapses.
+  - Learner: 62 antithetic candidates, σ 0.2 → 0.05 and lr 0.03 → 0.01 (cosine), 2 seeds and 2 stratified drives per task (one from ×0.8–1.0, one from ×1.0–1.2).
+  - Validation: trained tasks at ×0.7 and ×1.3, plus LC4 escape and backward walk at ×1.0. CO₂ avoidance, courtship song, reward DAN and punishment DAN are seen only by `test`.
+  - One blank run is shared by every task and drive of a (graph, seed). A test checks that the fast path matches `run_experiment`.
+- Tests: `python3 -m pytest -q -x` → 248 passed.
+- Pilot: 15 iterations on MaleCNS. All 930 candidate evaluations passed the activity check.
+  - Policy mean at iteration 15: looming 1.27 × base, female fly 5.3 Hz (base 0.25), vinegar 1.18 × base.
+  - Validation reward rose from −1.01 to −0.82 (iteration 9), then fell to −1.05: female fly credit kept rising (−1.81 → −0.70) while backward walk fell (−0.13 → −1.54). The top 3 are iterations 9, 12 and 6.
+- Test, 8 held-out seeds, response kept vs base (female fly in Hz):
+
+  | Task | pilot top1 | pilot top2 | pilot top3 | v1 generalist | random, same size |
+  |---|---|---|---|---|---|
+  | looming (band 1–1.5) | 1.87 | 1.74 | 1.47 | 10.91 | 2.75 |
+  | female fly (band 3–10 Hz) | 2.88 Hz | 4.67 Hz | 1.92 Hz | 3.96 Hz | −0.17 Hz |
+  | vinegar (band 1–1.5) | 1.14 | 1.16 | 1.07 | 1.90 | 1.01 |
+  | LC4 escape (validation) | 0.93 | 0.91 | 0.93 | 1.28 | 0.97 |
+  | backward walk (validation) | 0.22 | 0.16 | 0.18 | 2.10 | 2.92 |
+  | CO₂ avoidance (test only) | 0.38 | 0.35 | 0.44 | 0.28 | 0.64 |
+  | courtship song (test only) | 0.93 | 0.87 | 1.00 | 0.71 | 0.89 |
+  | largest cross-talk rise (Hz) | 0.75 | 0.38 | 0.00 | 0.42 | 0.25 |
+  | blank-trial change | 0.073 | 0.074 | 0.062 | 0.131 | 0.111 |
+
+  All activity checks pass. Reward DAN and punishment DAN have base responses under 1 Hz and are not scored.
+- Pre-stated pilot criteria: vinegar in band (all three), song kept (all three) and the activity checks are met. Looming in band (top3 only), female fly in band (top2 only), CO₂ kept (none) and beating the random control (none) are not met. No model meets every criterion.
+- Ablation of pilot_top1 (4 readiness seeds, drive ×1.0; some of its gains reset to ×1):
+
+  | Task | full | pathway blocks only | region→region blocks only | cb_intrinsic→cb_intrinsic reset | antennal-lobe blocks reset |
+  |---|---|---|---|---|---|
+  | CO₂ avoidance | 0.40 | 0.40 | 0.92 | 0.44 | 0.83 |
+  | vinegar | 1.16 | 1.14 | 1.01 | 1.11 | 0.99 |
+  | courtship song | 0.79 | 1.07 | 0.84 | 1.01 | 0.77 |
+  | backward walk | 0.04 | 0.60 | 0.32 | 0.12 | 0.20 |
+  | looming | 1.81 | 1.69 | 1.20 | 1.44 | 1.79 |
+  | female fly (Hz, base 0.08) | 4.25 | 2.25 | 0.42 | 3.42 | 3.42 |
+
+  - The vinegar gain and the CO₂ loss come from the same antennal-lobe blocks (ORN, uPN and LN groups shared across glomeruli).
+  - The song loss comes from the single cb_intrinsic→cb_intrinsic block (17% of synapses).
+  - Backward walk drops under every partial model.
+  - The blank-trial do-no-harm term cannot see any of these, because they are evoked responses.
+- Commands:
+
+  ```bash
+  python3 scripts/rl_base_weights.py train --data-dir <input> --drive-calibration config/malecns_drive_calibration.json --name pilot --iterations 15 --val-every 3 --out-dir outputs/pilot_v2
+  python3 scripts/rl_base_weights.py test --data-dir <input> --drive-calibration config/malecns_drive_calibration.json --models <pilot top1-3, v1 generalist_top1> --out-dir outputs/pilot_v2_test
+  python3 scripts/plot_rl_base.py --train outputs/rl_base/pilot_v2 --test outputs/rl_base/pilot_v2_test --model pilot_top1 --out docs/rl-base/pilot-v2
+  ```
+
+- Outputs: figures in `docs/rl-base/pilot-v2/`. The pilot models stay out of `models/rl_base/` (which still holds the v1 top 3) until a version meets the criteria.

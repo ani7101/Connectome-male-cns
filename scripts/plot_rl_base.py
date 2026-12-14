@@ -1,6 +1,7 @@
 """Figures for scripts/rl_base_weights.py runs (needs matplotlib).
 
-    python3 scripts/plot_rl_base.py --train outputs/rl_base/generalist --test outputs/rl_base/test --out docs/rl-base
+    python3 scripts/plot_rl_base.py --train outputs/rl_base/pilot_v2 --test outputs/rl_base/pilot_v2_test \\
+        --model pilot_top1 --out docs/rl-base/pilot-v2
 """
 
 import argparse
@@ -70,18 +71,19 @@ def _iterations(ax):
 def learning(train: Path, out: Path) -> Path:
     hist, val = pd.read_csv(train / "history.csv"), pd.read_csv(train / "validation.csv")
     report = json.loads((train / "train_report.json").read_text())
-    tasks, targets = report["tasks"], report["targets_hz"]
-    fig, axes = plt.subplots(1, 2 + len(tasks), figsize=(3.9 * (2 + len(tasks)), 3.5), constrained_layout=True)
+    tasks, rw = report["tasks"], report["reward"]
+    absolute = {name: (lo, hi) for name, lo, hi in rw["abs_bands"]}
+    fig, axes = plt.subplots(1, 3 + len(tasks), figsize=(3.9 * (3 + len(tasks)), 3.6), constrained_layout=True)
     reward = hist.groupby(["iteration", "model"]).reward.max().unstack()
     ax = axes[0]
-    _style(ax, "Training reward (fresh seeds, drive ×0.8–1.2)")
+    _style(ax, "Training reward (fresh seeds, 2 drives)")
     lines = (("base", "Base", BASE, "-"), ("mean", "Policy mean", MEAN, "-"), ("sample", "Best sample", BEST, "--"))
     for col, name, color, ls in lines:
         ax.plot(reward.index, reward[col], color=color, lw=2, ls=ls)
     _end_labels(ax, reward.index[-1], [(reward[col].iloc[-1], name, color) for col, name, color, _ in lines])
     _iterations(ax)
     ax = axes[1]
-    _style(ax, "Validation reward (drive ×0.7 and ×1.3)")
+    _style(ax, "Validation reward\n(drives ×0.7, ×1.3 + held-out tasks)")
     base_v = float(val[val.model == "base"].reward.iloc[0])
     cp = val[val.model == "checkpoint"]
     ax.axhline(base_v, color=BASE, lw=2)
@@ -90,19 +92,37 @@ def learning(train: Path, out: Path) -> Path:
     for rank, c in enumerate(report["checkpoints"][:3], start=1):
         ax.annotate(f"#{rank}", (c["iteration"], c["val_reward"]), xytext=(0, 7), textcoords="offset points",
                     ha="center", fontsize=8, color=TEXT)
-    ax.text(0.98, 0.04, "#k = saved top-k model", transform=ax.transAxes, ha="right", fontsize=8, color=MUTED)
     _iterations(ax)
+    ax.set_xlabel("Iteration  (#k = saved top-k model)", color=MUTED)
+    mean = hist[hist.model == "mean"].set_index("iteration")
+    base = hist[hist.model == "base"].set_index("iteration")
     for ax, task in zip(axes[2:], tasks):
-        _style(ax, f"{NAMES.get(task, task)}: readout ΔHz (training)")
-        wide = hist[hist.model.isin(["base", "mean"])].pivot(index="iteration", columns="model", values=f"delta_{task}")
-        ax.axhline(targets[task], color=MUTED, lw=1, ls=":")
-        ax.text(0.02, 0.97, f"dotted line = target {targets[task]:.2f} Hz", transform=ax.transAxes, va="top",
-                fontsize=8, color=MUTED, bbox=dict(fc="white", ec="none", pad=1, alpha=0.85))
-        lines = (("base", "Base", BASE), ("mean", "Policy mean", MEAN))
-        for col, name, color in lines:
-            ax.plot(wide.index, wide[col], color=color, lw=2)
-        _end_labels(ax, wide.index[-1], [(wide[col].iloc[-1], name, color) for col, name, color in lines])
+        if task in absolute:
+            _style(ax, f"{NAMES.get(task, task)}: readout ΔHz")
+            lo, hi = absolute[task]
+            series = (("base", base[f"delta_{task}"], "Base", BASE), ("mean", mean[f"delta_{task}"], "Policy mean", MEAN))
+            ax.set_ylabel("Hz", color=MUTED)
+        else:
+            _style(ax, f"{NAMES.get(task, task)}: ΔHz ÷ base")
+            lo, hi = rw["band"]
+            ratio = mean[f"delta_{task}"] / base[f"delta_{task}"].where(base[f"delta_{task}"] > 0)
+            series = (("mean", ratio, "Policy mean", MEAN),)
+            ax.axhline(1.0, color=BASE, lw=2)
+        ax.axhspan(lo, hi, color=GAIN, alpha=0.08, lw=0)
+        ax.text(0.02, 0.97, f"shaded = target band {lo:g}–{hi:g}{' Hz' if task in absolute else ' × base'}",
+                transform=ax.transAxes, va="top", fontsize=8, color=MUTED, bbox=dict(fc="white", ec="none", pad=1, alpha=0.85))
+        for _, y, name, color in series:
+            ax.plot(y.index, y, color=color, lw=2)
+        _end_labels(ax, mean.index[-1], [(y.iloc[-1], name, color) for _, y, name, color in series])
         _iterations(ax)
+    ax = axes[-1]
+    _style(ax, "Penalties (policy mean)")
+    pens = (("sel", "Cross-talk", BEST), ("harm", "Blank-trial change", CONTROL))
+    for col, name, color in pens:
+        ax.plot(mean.index, mean[col], color=color, lw=2)
+    _end_labels(ax, mean.index[-1], [(mean[col].iloc[-1], name, color) for col, name, color in pens])
+    ax.set_ylim(bottom=0)
+    _iterations(ax)
     path = out / "rl_base_learning.png"
     fig.savefig(path, dpi=160, facecolor="white")
     plt.close(fig)
@@ -112,7 +132,9 @@ def learning(train: Path, out: Path) -> Path:
 def retention(test: Path, out: Path) -> Path:
     summary = pd.read_csv(test / "test_summary.csv")
     n_seeds = pd.read_csv(test / "test.csv").seed.nunique()
-    tasks = list(dict.fromkeys(summary.sort_values("split", kind="stable").task))
+    order = {"train_task": 0, "val_task": 1, "test_task": 2, "unseen_task": 2}
+    tasks = list(dict.fromkeys(summary.sort_values("split", key=lambda c: c.map(order), kind="stable").task))
+    split = summary.drop_duplicates("task").set_index("task").split
     models = list(dict.fromkeys(summary.model))
     mat = summary.pivot(index="task", columns="model", values="retention").reindex(index=tasks, columns=models)
     informative = summary.pivot(index="task", columns="model", values="informative").reindex(index=tasks, columns=models)
@@ -124,10 +146,11 @@ def retention(test: Path, out: Path) -> Path:
         for j in range(len(models)):
             text = f"{mat.iat[i, j]:.2f}" if informative.iat[i, j] else "base <1 Hz"
             ax.text(j, i, text, ha="center", va="center", fontsize=8, color=TEXT if informative.iat[i, j] else MUTED)
-    n_train = int((summary.drop_duplicates("task").split == "train_task").sum())
-    ax.axhline(n_train - 0.5, color=TEXT, lw=1.2)
-    ax.set_yticks(range(len(tasks)), [f"{NAMES.get(t, t)}{'  (trained)' if k < n_train else '  (unseen)'}"
-                                      for k, t in enumerate(tasks)], fontsize=8.5)
+    labels = {"train_task": "trained", "val_task": "validation", "test_task": "test only", "unseen_task": "unseen"}
+    for k in range(1, len(tasks)):
+        if split[tasks[k]] != split[tasks[k - 1]]:
+            ax.axhline(k - 0.5, color=TEXT, lw=1.2)
+    ax.set_yticks(range(len(tasks)), [f"{NAMES.get(t, t)}  ({labels[split[t]]})" for t in tasks], fontsize=8.5)
     ax.set_xticks(range(len(models)), [m.replace("_", "\n", 1) for m in models], fontsize=8)
     bar = fig.colorbar(im, ax=ax, shrink=0.8, ticks=[0, 0.5, 1, 1.5, 2])
     bar.ax.set_ylabel("Response kept (1 = same as base)", color=MUTED, fontsize=8)
@@ -197,6 +220,30 @@ def gains(train: Path, out: Path, top: int = 20) -> Path:
     return path
 
 
+def cross_talk(test: Path, out: Path) -> Path | None:
+    if not (test / "test_cross_talk.csv").is_file():
+        return None
+    cross = pd.read_csv(test / "test_cross_talk.csv")
+    models = list(dict.fromkeys(cross.model))
+    pairs = list(dict.fromkeys(zip(cross.stimulus, cross.readout)))
+    colors = [BASE, MEAN, BEST, "#7b61ff", CONTROL, "#c9a227"]
+    fig, ax = plt.subplots(figsize=(1.9 * len(pairs) + 2.4, 3.6), constrained_layout=True)
+    _style(ax, "Off-target response: each trained stimulus read out on another task's cells (test seeds)")
+    width = 0.8 / len(models)
+    for j, model in enumerate(models):
+        g = cross[cross.model == model].set_index(["stimulus", "readout"]).delta_hz.reindex(pairs)
+        ax.bar(np.arange(len(pairs)) + (j - (len(models) - 1) / 2) * width, g, width=width * 0.92,
+               color=colors[j % len(colors)], label=model.replace("_", " "), edgecolor="white", linewidth=0.5)
+    ax.axhline(0, color=MUTED, lw=0.8)
+    ax.set_xticks(range(len(pairs)), [f"{NAMES.get(s, s)} stimulus\n→ {NAMES.get(r, r)} cells" for s, r in pairs], fontsize=7.5)
+    ax.set_ylabel("ΔHz", color=MUTED)
+    ax.legend(frameon=False, fontsize=7.5, loc="upper left", bbox_to_anchor=(1.0, 1.0))
+    path = out / "rl_base_cross_talk.png"
+    fig.savefig(path, dpi=160, facecolor="white")
+    plt.close(fig)
+    return path
+
+
 def effects(train: Path, out: Path, top: int = 12) -> Path | None:
     if not (train / "effects.csv").is_file():
         return None
@@ -225,7 +272,7 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     paths = [learning(args.train, args.out), gains(args.train, args.out), effects(args.train, args.out)]
     if args.test:
-        paths += [retention(args.test, args.out), test_bars(args.test, args.out, args.model)]
+        paths += [retention(args.test, args.out), test_bars(args.test, args.out, args.model), cross_talk(args.test, args.out)]
     for path in filter(None, paths):
         print(path)
 
