@@ -1322,3 +1322,82 @@ Final two jobs used about 35 seconds of user CPU each despite longer wall time. 
   ```
 
 - Outputs: `docs/rl-base/vs-shuffle/` holds the two figures and the ordering, random_vs_native, native_vs_rl, rl_among_random and untrained tables. `python3 -m pytest -q -x` → 254 passed.
+
+## 2026-12-14 — RL vs native as a rank test, and one performance scale for every condition
+
+- Request:
+  - test RL against native the same way native was tested against the shuffles;
+  - then put every rung, native and RL on one scale for the three tasks.
+- **Rank test** (`rl_vs_shuffle.py reweight`):
+  - Native was ranked among random *wirings*. RL is ranked among random *weightings* of the native wiring.
+  - Each weighting is a random direction scaled to RL's synapse-weighted mean |log2 gain| (`pilot_top1`, 0.0937; `rl_base_weights.random_control`). There are 199 weightings; each runs the three trained tasks on 2 seeds with the main run's seed rule ("random_weights" as its rung).
+  - RL's 2-seed value (the main run's native seeds) is ranked: p = (1 + k)/(n + 1), with invalid draws counting as exceedances.
+  - Holm over the family {looming, vinegar, female fly, overall efficiency E}, with Clopper–Pearson π and Glass's Δ.
+  - The paired 32-seed native vs RL tests now carry Holm over the same family, Glass's Δ (difference / native SD) and dz.
+- **Efficiency scale:** per task, the share of the target reached, 2^(credit − 1).
+  - 100% inside the band.
+  - (x + 0.5 Hz)/(low edge + 0.5 Hz) below it.
+  - (high edge + 0.5 Hz)/(x + 0.5 Hz) above it, so overshoot counts as a miss.
+  - Floor 2⁻⁴ = 6.25%.
+  - E is the mean over the three tasks. Bands are those of P (looming and vinegar 1–1.5× native's mean, female 3–10 Hz), so native is at 100% on looming and vinegar by construction.
+  - Rungs with no valid draw score 0, as the main experiment counts them.
+- **Results:** all 1,194 random-weight runs passed the activity check.
+
+  | Test (RL = `pilot_top1`) | Looming | Vinegar | Female fly | Overall E |
+  |---|---|---|---|---|
+  | vs native, paired over 32 seeds: difference | +8.4 Hz | +0.39 Hz | +2.8 Hz | +0.19 |
+  | Holm p; Glass's Δ | 0.0004; 1.9 | 0.0004; 5.0 | 0.0004; 6.8 | 0.0004; 3.2 |
+  | vs 199 random weight changes of RL's size: share ≥ RL | 31% | 32% | 1.0% | 0.5% |
+  | Holm p; Glass's Δ | 0.63; 0.34 | 0.63; 0.27 | **0.045**; 3.1 | **0.040**; 2.1 |
+
+  - RL beats native on every task.
+  - Against random weight changes of the same size, RL wins only on female fly and on overall efficiency. Random changes raise looming and vinegar as often as RL does.
+  - Exploratory (post hoc) per-task efficiency vs random weights:
+    - looming: 24% of random changes are at least as efficient (p = 0.24);
+    - vinegar: almost every graph reaches the target, so there's no difference;
+    - female fly: 1% (p = 0.015).
+  - Random changes put looming in its band only 15% of the time (49% below, 36% above).
+- **Scale** (share of the target reached; shuffles and random weights: median of draws; native and RL: all-seed mean):
+
+  | Condition | Looming | Vinegar | Female fly | Overall |
+  |---|---|---|---|---|
+  | rung 1 (full shuffle) | fails | fails | fails | 0% |
+  | rung 2 (sign shuffle) | fails | fails | fails | 0% |
+  | rung 3 (degree) | 6% | 26% | 14% | 17% |
+  | rung 4 (region) | 6% | 38% | 14% | 20% |
+  | rung 5 (spatial) | 6% | 78% | 14% | 33% |
+  | random weight changes | 67% | 100% | 14% | 60% |
+  | native | 100% | 100% | 16% | 72% |
+  | RL `pilot_top1` | 95% | 100% | 96% | 97% |
+  | RL `pilot_top2` / `pilot_top3` / v1 `generalist_top1` | 99% / 100% / 16% | 100% / 100% / 80% | 100% / 66% / 100% | 100% / 89% / 65% |
+
+  - Overall order: rungs 1–2 < rung 3 < rung 4 < rung 5 < random weights < native < RL.
+  - The median shuffle at every swap rung has no looming response (6% = the floor).
+  - Native's shortfall is female fly alone, and that is where RL's gain comes from.
+- Commands:
+
+  ```bash
+  python3 scripts/rl_vs_shuffle.py reweight --main-run <run A wiring folder> --data-dir <input> --drive-calibration config/malecns_drive_calibration.json --models <pilot_top1> --n-draws 199 --out-dir outputs/rl_vs_shuffle
+  ```
+
+  Then `compare` and `plot_rl_vs_shuffle.py` as above. `python3 -m pytest -q -x` → 254 passed.
+
+## 2026-12-14 — Results branch, full recompute and real-vs-simulated validation (`results/malecns-2026-12`)
+
+- Request: put everything needed to re-run the simulations on one new results branch (code, MaleCNS input, calibration, Slurm commands without personal details, results, RL, report), leave the other branches as they are, recompute the manuscript, and expand the real-versus-simulated appendix.
+- Branch contents: see `REPRODUCE.md`. MaleCNS input files are in Git LFS with `input/SHA256SUMS` (all four verified). RL code, docs, models and outputs are taken from `e35009e`, with cluster paths removed from the reports. `hpc/slurm/` holds the Slurm guide and the 67-command log, with personal details replaced by placeholders.
+- Recompute: both power studies were rerun from the stored per-graph tables. Every value is identical (largest numeric difference 0.0); the earlier-run table gains the `holm_reject` and `relevant` columns. `report/analysis/check_numbers.py` recomputes 75 numbers quoted in `report/main.tex` and finds all of them in the text.
+- Real-versus-simulated checks (`report/analysis/real_vs_sim.py`; local, 8 seeds, the calibrated drives, lesion controls drawn with seed 20261213):
+  - The local runs reproduce the cluster runs: DNp01 looming 13.7 ± 4.0 Hz (run C 14.6); 97-MBON vinegar 6.77 ± 0.22 Hz (run C 6.66).
+  - Transmitter audit: KCs, ORNs, PNs, LPLC2/LC4, LC10a and the descending neurons are cholinergic (+1). The six immunostained MBON types match Aso et al. 2014. DPM is predicted dopaminergic (+1), but in flies it is GABAergic and serotonergic.
+  - Firing regime: whole-brain blank mean 11.0 Hz (median 6.7 Hz). Mushroom-body rates are far too high: γKC 35.7 Hz (flies 0.1 Hz), MBON 138 Hz, PPL1 218 Hz, V-glomerulus PN 239 Hz. APL and DPM sit at the 400 Hz ceiling.
+  - Looming: DNp01 fires 10.2 ± 3.0 extra spikes per looming trial, whereas the fly GF fires 0–2.
+  - Sparseness: 21% of γKCs rise by more than 2 Hz and 31% fire at least one extra spike, versus 6 ± 5% of KCs in flies.
+  - γKC-lesion mechanism:
+    - Removing only the KC→MBON synapses lowers the MBON response (6.77 → 5.20 Hz).
+    - Removing all other KC outputs raises it to 21.8 Hz.
+    - Removing MBON→MBON synapses does not remove the paradox (6.20 → 16.6 Hz).
+    - With DPM inhibitory, lesion A lowers the MBON response by 74% (5.75 → 1.51 Hz), as in flies.
+  - Courtship: LC10a drives the AOTU/TuTuA relay strongly, but DNa02's active inputs are inhibitory (AOTU019, PS049, PS059), so DNa02 stays silent.
+- Report: the appendix (E) is rewritten. It now covers 27 graded comparisons (9 agree, 5 partial, 9 disagree, 4 not comparable), the transmitter audit, firing regime, mechanism and courtship relay figures, a table of which conclusions depend on model fidelity, and proposed model revisions. The RL section adds the rank test against 199 random weight changes and the single performance scale. Methods now state the realised input rates (56, 77 and 60 Hz) from the coarse calibration grid. The abstract, discussion, limitations and conclusion are updated.
+- `python3 -m pytest -q`: 265 passed.

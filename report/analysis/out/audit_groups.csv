@@ -1,0 +1,21 @@
+group,n,transmitter,transmitter_share,sign_+1,sign_-1,sign_0,mean_sign_score
+gamma KC,1557,acetylcholine,1.0,1557,0,0,1.0
+all KC,4064,acetylcholine,1.0,4064,0,0,1.0
+MBON,97,acetylcholine,0.5154639175257731,50,47,0,0.030927835032343864
+APL,2,gaba,1.0,0,2,0,-1.0
+DPM,2,dopamine,1.0,2,0,0,1.0
+PAM,316,dopamine,1.0,316,0,0,1.0
+PPL1,16,dopamine,1.0,16,0,0,1.0
+ORN DM1/VA2/vinegar,157,acetylcholine,1.0,157,0,0,1.0
+ORN V (CO2),55,acetylcholine,1.0,55,0,0,1.0
+V-glomerulus PN,4,acetylcholine,1.0,4,0,0,1.0
+LPLC2,185,acetylcholine,1.0,185,0,0,1.0
+LC4,126,acetylcholine,1.0,126,0,0,1.0
+DNp01 (giant fibre),2,acetylcholine,1.0,2,0,0,1.0
+DNp02/DNp04,4,acetylcholine,1.0,4,0,0,1.0
+LC10a,275,acetylcholine,1.0,275,0,0,1.0
+pC1,148,acetylcholine,1.0,148,0,0,1.0
+DNa02,2,acetylcholine,1.0,2,0,0,1.0
+pIP10,2,acetylcholine,1.0,2,0,0,1.0
+MDN,4,acetylcholine,1.0,4,0,0,1.0
+LBL40,2,acetylcholine,1.0,2,0,0,1.0

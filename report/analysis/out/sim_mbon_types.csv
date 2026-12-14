@@ -1,0 +1,1481 @@
+condition,seed,type,dHz
+intact,0,MBON01,13.333328247070312
+intact,0,MBON02,22.666656494140625
+intact,0,MBON03,44.66666793823242
+intact,0,MBON04,0.0
+intact,0,MBON05,0.0
+intact,0,MBON06,16.666656494140625
+intact,0,MBON07,27.999996185302734
+intact,0,MBON09,1.6666641235351562
+intact,0,MBON10,0.7407413125038147
+intact,0,MBON11,0.0
+intact,0,MBON12,0.0
+intact,0,MBON13,2.6666641235351562
+intact,0,MBON14,21.666664123535156
+intact,0,MBON15,-3.333333969116211
+intact,0,MBON15-like,3.3333330154418945
+intact,0,MBON16,-5.333338737487793
+intact,0,MBON17,0.0
+intact,0,MBON17-like,1.3333332538604736
+intact,0,MBON18,48.0
+intact,0,MBON19,0.0
+intact,0,MBON20,0.0
+intact,0,MBON21,0.0
+intact,0,MBON22,40.66667556762695
+intact,0,MBON23,0.0
+intact,0,MBON24,0.0
+intact,0,MBON25,0.6666674613952637
+intact,0,MBON25-like,1.0
+intact,0,MBON26,0.0
+intact,0,MBON27,0.0
+intact,0,MBON28,1.3333282470703125
+intact,0,MBON29,0.0
+intact,0,MBON30,24.0
+intact,0,MBON31,4.6666717529296875
+intact,0,MBON32,6.0
+intact,0,MBON33,0.6666641235351562
+intact,0,MBON34,0.0
+intact,0,MBON35,5.3333282470703125
+intact,1,MBON01,9.333328247070312
+intact,1,MBON02,24.0
+intact,1,MBON03,46.66667175292969
+intact,1,MBON04,0.0
+intact,1,MBON05,0.666656494140625
+intact,1,MBON06,17.333328247070312
+intact,1,MBON07,27.333328247070312
+intact,1,MBON09,1.3333358764648438
+intact,1,MBON10,0.14814864099025726
+intact,1,MBON11,0.0
+intact,1,MBON12,-0.33333587646484375
+intact,1,MBON13,4.0
+intact,1,MBON14,19.333324432373047
+intact,1,MBON15,-4.0
+intact,1,MBON15-like,1.3333330154418945
+intact,1,MBON16,-5.333338737487793
+intact,1,MBON17,0.0
+intact,1,MBON17-like,1.3333332538604736
+intact,1,MBON18,41.33333206176758
+intact,1,MBON19,0.0
+intact,1,MBON20,0.0
+intact,1,MBON21,0.0
+intact,1,MBON22,43.333343505859375
+intact,1,MBON23,0.0
+intact,1,MBON24,0.0
+intact,1,MBON25,0.6666660308837891
+intact,1,MBON25-like,-0.33333373069763184
+intact,1,MBON26,0.0
+intact,1,MBON27,0.0
+intact,1,MBON28,0.6666717529296875
+intact,1,MBON29,0.0
+intact,1,MBON30,25.999998092651367
+intact,1,MBON31,2.6666717529296875
+intact,1,MBON32,6.0
+intact,1,MBON33,4.666664123535156
+intact,1,MBON34,0.6666667461395264
+intact,1,MBON35,2.0
+intact,2,MBON01,12.666671752929688
+intact,2,MBON02,24.0
+intact,2,MBON03,56.0
+intact,2,MBON04,0.0
+intact,2,MBON05,0.0
+intact,2,MBON06,16.000015258789062
+intact,2,MBON07,29.000003814697266
+intact,2,MBON09,1.6666641235351562
+intact,2,MBON10,-0.5925920009613037
+intact,2,MBON11,0.0
+intact,2,MBON12,-0.3333282470703125
+intact,2,MBON13,5.333335876464844
+intact,2,MBON14,24.000003814697266
+intact,2,MBON15,-3.333333969116211
+intact,2,MBON15-like,1.9999971389770508
+intact,2,MBON16,-2.0
+intact,2,MBON17,0.0
+intact,2,MBON17-like,0.0
+intact,2,MBON18,46.66666793823242
+intact,2,MBON19,0.33333325386047363
+intact,2,MBON20,0.0
+intact,2,MBON21,0.0
+intact,2,MBON22,42.66666030883789
+intact,2,MBON23,0.0
+intact,2,MBON24,0.0
+intact,2,MBON25,-3.333334445953369
+intact,2,MBON25-like,0.33333349227905273
+intact,2,MBON26,0.0
+intact,2,MBON27,0.0
+intact,2,MBON28,1.3333358764648438
+intact,2,MBON29,0.0
+intact,2,MBON30,26.666667938232422
+intact,2,MBON31,3.9999847412109375
+intact,2,MBON32,6.6666717529296875
+intact,2,MBON33,5.3333282470703125
+intact,2,MBON34,0.0
+intact,2,MBON35,2.666656494140625
+intact,3,MBON01,8.666671752929688
+intact,3,MBON02,24.0
+intact,3,MBON03,50.666664123535156
+intact,3,MBON04,0.0
+intact,3,MBON05,0.0
+intact,3,MBON06,16.666671752929688
+intact,3,MBON07,25.0
+intact,3,MBON09,1.6666717529296875
+intact,3,MBON10,-0.1481477916240692
+intact,3,MBON11,0.0
+intact,3,MBON12,-0.3333282470703125
+intact,3,MBON13,4.0
+intact,3,MBON14,22.000003814697266
+intact,3,MBON15,-2.0
+intact,3,MBON15-like,1.6666688919067383
+intact,3,MBON16,-2.0
+intact,3,MBON17,1.3333333730697632
+intact,3,MBON17-like,0.6666666865348816
+intact,3,MBON18,46.0
+intact,3,MBON19,0.3333333432674408
+intact,3,MBON20,0.0
+intact,3,MBON21,0.0
+intact,3,MBON22,37.33332443237305
+intact,3,MBON23,0.0
+intact,3,MBON24,0.0
+intact,3,MBON25,2.6666669845581055
+intact,3,MBON25-like,0.33333396911621094
+intact,3,MBON26,0.0
+intact,3,MBON27,0.0
+intact,3,MBON28,2.6666717529296875
+intact,3,MBON29,0.0
+intact,3,MBON30,21.33333396911621
+intact,3,MBON31,0.6666717529296875
+intact,3,MBON32,1.3333282470703125
+intact,3,MBON33,-0.6666641235351562
+intact,3,MBON34,0.0
+intact,3,MBON35,0.6666717529296875
+intact,4,MBON01,10.000015258789062
+intact,4,MBON02,26.00000762939453
+intact,4,MBON03,49.33333206176758
+intact,4,MBON04,0.0
+intact,4,MBON05,0.0
+intact,4,MBON06,14.0
+intact,4,MBON07,28.99999237060547
+intact,4,MBON09,1.6666641235351562
+intact,4,MBON10,-0.8888893127441406
+intact,4,MBON11,0.0
+intact,4,MBON12,-1.3333358764648438
+intact,4,MBON13,1.3333282470703125
+intact,4,MBON14,22.999996185302734
+intact,4,MBON15,-4.3333330154418945
+intact,4,MBON15-like,2.3333330154418945
+intact,4,MBON16,-5.999997138977051
+intact,4,MBON17,0.0
+intact,4,MBON17-like,0.0
+intact,4,MBON18,49.333335876464844
+intact,4,MBON19,0.3333333432674408
+intact,4,MBON20,0.0
+intact,4,MBON21,0.0
+intact,4,MBON22,41.33332443237305
+intact,4,MBON23,0.0
+intact,4,MBON24,0.0
+intact,4,MBON25,-1.3333334922790527
+intact,4,MBON25-like,-0.33333325386047363
+intact,4,MBON26,0.0
+intact,4,MBON27,0.0
+intact,4,MBON28,1.3333358764648438
+intact,4,MBON29,0.0
+intact,4,MBON30,18.000001907348633
+intact,4,MBON31,2.6666717529296875
+intact,4,MBON32,2.666656494140625
+intact,4,MBON33,-0.6666717529296875
+intact,4,MBON34,-0.6666667461395264
+intact,4,MBON35,2.0
+intact,5,MBON01,12.0
+intact,5,MBON02,27.333335876464844
+intact,5,MBON03,49.33333206176758
+intact,5,MBON04,0.0
+intact,5,MBON05,0.0
+intact,5,MBON06,16.0
+intact,5,MBON07,28.0
+intact,5,MBON09,1.3333358764648438
+intact,5,MBON10,1.1851850748062134
+intact,5,MBON11,0.0
+intact,5,MBON12,0.3333282470703125
+intact,5,MBON13,2.6666641235351562
+intact,5,MBON14,23.33333969116211
+intact,5,MBON15,-0.6666698455810547
+intact,5,MBON15-like,1.6666679382324219
+intact,5,MBON16,-3.3333330154418945
+intact,5,MBON17,0.0
+intact,5,MBON17-like,0.0
+intact,5,MBON18,49.33332824707031
+intact,5,MBON19,0.3333333432674408
+intact,5,MBON20,0.0
+intact,5,MBON21,0.0
+intact,5,MBON22,40.66666793823242
+intact,5,MBON23,0.0
+intact,5,MBON24,0.0
+intact,5,MBON25,-1.3333320617675781
+intact,5,MBON25-like,0.6666665077209473
+intact,5,MBON26,0.0
+intact,5,MBON27,0.0
+intact,5,MBON28,-1.9999847412109375
+intact,5,MBON29,0.0
+intact,5,MBON30,17.333332061767578
+intact,5,MBON31,2.0
+intact,5,MBON32,4.0
+intact,5,MBON33,4.000007629394531
+intact,5,MBON34,0.6666667461395264
+intact,5,MBON35,6.0
+intact,6,MBON01,11.333328247070312
+intact,6,MBON02,25.99999237060547
+intact,6,MBON03,53.33333206176758
+intact,6,MBON04,0.0
+intact,6,MBON05,0.0
+intact,6,MBON06,14.0
+intact,6,MBON07,29.333335876464844
+intact,6,MBON09,1.0
+intact,6,MBON10,0.29629623889923096
+intact,6,MBON11,0.0
+intact,6,MBON12,-1.0000076293945312
+intact,6,MBON13,3.333343505859375
+intact,6,MBON14,23.666667938232422
+intact,6,MBON15,-1.6666641235351562
+intact,6,MBON15-like,2.666667938232422
+intact,6,MBON16,-4.6666717529296875
+intact,6,MBON17,0.0
+intact,6,MBON17-like,0.0
+intact,6,MBON18,48.66666793823242
+intact,6,MBON19,0.3333333432674408
+intact,6,MBON20,0.0
+intact,6,MBON21,0.0
+intact,6,MBON22,42.66666030883789
+intact,6,MBON23,0.0
+intact,6,MBON24,0.0
+intact,6,MBON25,0.6666660308837891
+intact,6,MBON25-like,0.6666674613952637
+intact,6,MBON26,0.0
+intact,6,MBON27,0.0
+intact,6,MBON28,0.0
+intact,6,MBON29,0.0
+intact,6,MBON30,23.33333396911621
+intact,6,MBON31,1.9999847412109375
+intact,6,MBON32,6.66668701171875
+intact,6,MBON33,0.0
+intact,6,MBON34,0.0
+intact,6,MBON35,0.666656494140625
+intact,7,MBON01,10.0
+intact,7,MBON02,25.333335876464844
+intact,7,MBON03,52.66666793823242
+intact,7,MBON04,0.0
+intact,7,MBON05,0.0
+intact,7,MBON06,14.666671752929688
+intact,7,MBON07,25.999996185302734
+intact,7,MBON09,1.0
+intact,7,MBON10,0.2962955832481384
+intact,7,MBON11,0.0
+intact,7,MBON12,-1.0000076293945312
+intact,7,MBON13,5.333335876464844
+intact,7,MBON14,20.333335876464844
+intact,7,MBON15,-5.333334922790527
+intact,7,MBON15-like,1.3333349227905273
+intact,7,MBON16,-1.3333358764648438
+intact,7,MBON17,0.0
+intact,7,MBON17-like,0.0
+intact,7,MBON18,48.66666793823242
+intact,7,MBON19,0.0
+intact,7,MBON20,0.0
+intact,7,MBON21,0.0
+intact,7,MBON22,42.0
+intact,7,MBON23,0.0
+intact,7,MBON24,0.0
+intact,7,MBON25,-0.6666674613952637
+intact,7,MBON25-like,0.9999997615814209
+intact,7,MBON26,0.0
+intact,7,MBON27,0.0
+intact,7,MBON28,2.0
+intact,7,MBON29,0.0
+intact,7,MBON30,23.999998092651367
+intact,7,MBON31,4.0000152587890625
+intact,7,MBON32,5.3333282470703125
+intact,7,MBON33,2.0
+intact,7,MBON34,0.0
+intact,7,MBON35,7.3333282470703125
+A: all gamma-KC outputs,0,MBON01,0.0
+A: all gamma-KC outputs,0,MBON02,25.333335876464844
+A: all gamma-KC outputs,0,MBON03,79.33333587646484
+A: all gamma-KC outputs,0,MBON04,0.0
+A: all gamma-KC outputs,0,MBON05,17.333330154418945
+A: all gamma-KC outputs,0,MBON06,26.666671752929688
+A: all gamma-KC outputs,0,MBON07,33.66666793823242
+A: all gamma-KC outputs,0,MBON09,11.666664123535156
+A: all gamma-KC outputs,0,MBON10,-0.8888901472091675
+A: all gamma-KC outputs,0,MBON11,21.333328247070312
+A: all gamma-KC outputs,0,MBON12,1.6666641235351562
+A: all gamma-KC outputs,0,MBON13,20.666664123535156
+A: all gamma-KC outputs,0,MBON14,24.666675567626953
+A: all gamma-KC outputs,0,MBON15,-1.66666841506958
+A: all gamma-KC outputs,0,MBON15-like,9.000001907348633
+A: all gamma-KC outputs,0,MBON16,3.3333282470703125
+A: all gamma-KC outputs,0,MBON17,0.0
+A: all gamma-KC outputs,0,MBON17-like,0.6666666865348816
+A: all gamma-KC outputs,0,MBON18,50.000003814697266
+A: all gamma-KC outputs,0,MBON19,0.3333333432674408
+A: all gamma-KC outputs,0,MBON20,2.6666667461395264
+A: all gamma-KC outputs,0,MBON21,0.0
+A: all gamma-KC outputs,0,MBON22,19.333332061767578
+A: all gamma-KC outputs,0,MBON23,0.0
+A: all gamma-KC outputs,0,MBON24,0.0
+A: all gamma-KC outputs,0,MBON25,1.33333158493042
+A: all gamma-KC outputs,0,MBON25-like,1.999999761581421
+A: all gamma-KC outputs,0,MBON26,0.0
+A: all gamma-KC outputs,0,MBON27,0.0
+A: all gamma-KC outputs,0,MBON28,4.0
+A: all gamma-KC outputs,0,MBON29,0.0
+A: all gamma-KC outputs,0,MBON30,-0.6666667461395264
+A: all gamma-KC outputs,0,MBON31,12.666671752929688
+A: all gamma-KC outputs,0,MBON32,46.666664123535156
+A: all gamma-KC outputs,0,MBON33,1.333343505859375
+A: all gamma-KC outputs,0,MBON34,0.0
+A: all gamma-KC outputs,0,MBON35,9.333332061767578
+A: all gamma-KC outputs,1,MBON01,0.0
+A: all gamma-KC outputs,1,MBON02,29.333335876464844
+A: all gamma-KC outputs,1,MBON03,77.33334350585938
+A: all gamma-KC outputs,1,MBON04,1.3333332538604736
+A: all gamma-KC outputs,1,MBON05,12.0
+A: all gamma-KC outputs,1,MBON06,20.666671752929688
+A: all gamma-KC outputs,1,MBON07,32.33333206176758
+A: all gamma-KC outputs,1,MBON09,9.0
+A: all gamma-KC outputs,1,MBON10,-0.8888884782791138
+A: all gamma-KC outputs,1,MBON11,23.33331298828125
+A: all gamma-KC outputs,1,MBON12,-2.666666030883789
+A: all gamma-KC outputs,1,MBON13,15.333335876464844
+A: all gamma-KC outputs,1,MBON14,24.333335876464844
+A: all gamma-KC outputs,1,MBON15,-4.3333330154418945
+A: all gamma-KC outputs,1,MBON15-like,5.999999523162842
+A: all gamma-KC outputs,1,MBON16,3.333329200744629
+A: all gamma-KC outputs,1,MBON17,0.0
+A: all gamma-KC outputs,1,MBON17-like,1.3333333730697632
+A: all gamma-KC outputs,1,MBON18,42.0
+A: all gamma-KC outputs,1,MBON19,0.3333333134651184
+A: all gamma-KC outputs,1,MBON20,1.3333334922790527
+A: all gamma-KC outputs,1,MBON21,0.0
+A: all gamma-KC outputs,1,MBON22,16.66666603088379
+A: all gamma-KC outputs,1,MBON23,0.0
+A: all gamma-KC outputs,1,MBON24,0.0
+A: all gamma-KC outputs,1,MBON25,2.6666672229766846
+A: all gamma-KC outputs,1,MBON25-like,1.3333330154418945
+A: all gamma-KC outputs,1,MBON26,-3.5762786865234375e-07
+A: all gamma-KC outputs,1,MBON27,0.0
+A: all gamma-KC outputs,1,MBON28,2.0000076293945312
+A: all gamma-KC outputs,1,MBON29,0.0
+A: all gamma-KC outputs,1,MBON30,-0.6666666865348816
+A: all gamma-KC outputs,1,MBON31,10.0
+A: all gamma-KC outputs,1,MBON32,37.333335876464844
+A: all gamma-KC outputs,1,MBON33,3.3333358764648438
+A: all gamma-KC outputs,1,MBON34,0.0
+A: all gamma-KC outputs,1,MBON35,4.000007629394531
+A: all gamma-KC outputs,2,MBON01,0.0
+A: all gamma-KC outputs,2,MBON02,29.333328247070312
+A: all gamma-KC outputs,2,MBON03,80.0
+A: all gamma-KC outputs,2,MBON04,2.0
+A: all gamma-KC outputs,2,MBON05,20.0
+A: all gamma-KC outputs,2,MBON06,21.333328247070312
+A: all gamma-KC outputs,2,MBON07,34.33332824707031
+A: all gamma-KC outputs,2,MBON09,12.0
+A: all gamma-KC outputs,2,MBON10,-0.5925933122634888
+A: all gamma-KC outputs,2,MBON11,22.666656494140625
+A: all gamma-KC outputs,2,MBON12,1.3333320617675781
+A: all gamma-KC outputs,2,MBON13,18.0
+A: all gamma-KC outputs,2,MBON14,28.333335876464844
+A: all gamma-KC outputs,2,MBON15,-2.33333158493042
+A: all gamma-KC outputs,2,MBON15-like,8.0
+A: all gamma-KC outputs,2,MBON16,4.6666646003723145
+A: all gamma-KC outputs,2,MBON17,0.6666666865348816
+A: all gamma-KC outputs,2,MBON17-like,0.0
+A: all gamma-KC outputs,2,MBON18,46.666664123535156
+A: all gamma-KC outputs,2,MBON19,0.0
+A: all gamma-KC outputs,2,MBON20,1.3333332538604736
+A: all gamma-KC outputs,2,MBON21,0.0
+A: all gamma-KC outputs,2,MBON22,18.666667938232422
+A: all gamma-KC outputs,2,MBON23,0.0
+A: all gamma-KC outputs,2,MBON24,0.0
+A: all gamma-KC outputs,2,MBON25,1.333333969116211
+A: all gamma-KC outputs,2,MBON25-like,0.6666660308837891
+A: all gamma-KC outputs,2,MBON26,-2.0
+A: all gamma-KC outputs,2,MBON27,0.0
+A: all gamma-KC outputs,2,MBON28,5.333335876464844
+A: all gamma-KC outputs,2,MBON29,0.0
+A: all gamma-KC outputs,2,MBON30,0.0
+A: all gamma-KC outputs,2,MBON31,12.0
+A: all gamma-KC outputs,2,MBON32,38.666664123535156
+A: all gamma-KC outputs,2,MBON33,5.333335876464844
+A: all gamma-KC outputs,2,MBON34,-0.6666665077209473
+A: all gamma-KC outputs,2,MBON35,12.0
+A: all gamma-KC outputs,3,MBON01,0.0
+A: all gamma-KC outputs,3,MBON02,29.333335876464844
+A: all gamma-KC outputs,3,MBON03,77.33333587646484
+A: all gamma-KC outputs,3,MBON04,1.3333333730697632
+A: all gamma-KC outputs,3,MBON05,17.9999942779541
+A: all gamma-KC outputs,3,MBON06,20.666671752929688
+A: all gamma-KC outputs,3,MBON07,36.0
+A: all gamma-KC outputs,3,MBON09,11.666671752929688
+A: all gamma-KC outputs,3,MBON10,-2.5185177326202393
+A: all gamma-KC outputs,3,MBON11,21.333343505859375
+A: all gamma-KC outputs,3,MBON12,-3.814697265625e-06
+A: all gamma-KC outputs,3,MBON13,16.666671752929688
+A: all gamma-KC outputs,3,MBON14,27.333328247070312
+A: all gamma-KC outputs,3,MBON15,-4.333335876464844
+A: all gamma-KC outputs,3,MBON15-like,6.0
+A: all gamma-KC outputs,3,MBON16,4.0
+A: all gamma-KC outputs,3,MBON17,0.0
+A: all gamma-KC outputs,3,MBON17-like,0.6666666865348816
+A: all gamma-KC outputs,3,MBON18,49.33333206176758
+A: all gamma-KC outputs,3,MBON19,0.9999999403953552
+A: all gamma-KC outputs,3,MBON20,3.3333330154418945
+A: all gamma-KC outputs,3,MBON21,0.0
+A: all gamma-KC outputs,3,MBON22,14.0
+A: all gamma-KC outputs,3,MBON23,0.0
+A: all gamma-KC outputs,3,MBON24,0.0
+A: all gamma-KC outputs,3,MBON25,5.333333969116211
+A: all gamma-KC outputs,3,MBON25-like,0.6666672229766846
+A: all gamma-KC outputs,3,MBON26,2.0
+A: all gamma-KC outputs,3,MBON27,0.0
+A: all gamma-KC outputs,3,MBON28,1.3333358764648438
+A: all gamma-KC outputs,3,MBON29,0.0
+A: all gamma-KC outputs,3,MBON30,-2.0
+A: all gamma-KC outputs,3,MBON31,9.333343505859375
+A: all gamma-KC outputs,3,MBON32,37.33333206176758
+A: all gamma-KC outputs,3,MBON33,6.0
+A: all gamma-KC outputs,3,MBON34,0.0
+A: all gamma-KC outputs,3,MBON35,15.333335876464844
+A: all gamma-KC outputs,4,MBON01,0.0
+A: all gamma-KC outputs,4,MBON02,32.00000762939453
+A: all gamma-KC outputs,4,MBON03,86.0
+A: all gamma-KC outputs,4,MBON04,2.6666667461395264
+A: all gamma-KC outputs,4,MBON05,19.333335876464844
+A: all gamma-KC outputs,4,MBON06,20.000015258789062
+A: all gamma-KC outputs,4,MBON07,38.333335876464844
+A: all gamma-KC outputs,4,MBON09,11.0
+A: all gamma-KC outputs,4,MBON10,-2.66666579246521
+A: all gamma-KC outputs,4,MBON11,19.333343505859375
+A: all gamma-KC outputs,4,MBON12,-3.3333377838134766
+A: all gamma-KC outputs,4,MBON13,18.0
+A: all gamma-KC outputs,4,MBON14,24.0
+A: all gamma-KC outputs,4,MBON15,-3.3333325386047363
+A: all gamma-KC outputs,4,MBON15-like,8.333333969116211
+A: all gamma-KC outputs,4,MBON16,4.666662693023682
+A: all gamma-KC outputs,4,MBON17,0.0
+A: all gamma-KC outputs,4,MBON17-like,0.0
+A: all gamma-KC outputs,4,MBON18,48.0
+A: all gamma-KC outputs,4,MBON19,0.6666666865348816
+A: all gamma-KC outputs,4,MBON20,2.6666665077209473
+A: all gamma-KC outputs,4,MBON21,0.0
+A: all gamma-KC outputs,4,MBON22,21.333332061767578
+A: all gamma-KC outputs,4,MBON23,0.0
+A: all gamma-KC outputs,4,MBON24,0.0
+A: all gamma-KC outputs,4,MBON25,1.3333353996276855
+A: all gamma-KC outputs,4,MBON25-like,0.6666663885116577
+A: all gamma-KC outputs,4,MBON26,-2.6666665077209473
+A: all gamma-KC outputs,4,MBON27,0.0
+A: all gamma-KC outputs,4,MBON28,1.3333358764648438
+A: all gamma-KC outputs,4,MBON29,0.0
+A: all gamma-KC outputs,4,MBON30,-0.6666666865348816
+A: all gamma-KC outputs,4,MBON31,10.666656494140625
+A: all gamma-KC outputs,4,MBON32,48.000003814697266
+A: all gamma-KC outputs,4,MBON33,0.0
+A: all gamma-KC outputs,4,MBON34,0.6666667461395264
+A: all gamma-KC outputs,4,MBON35,9.333343505859375
+A: all gamma-KC outputs,5,MBON01,0.0
+A: all gamma-KC outputs,5,MBON02,28.666671752929688
+A: all gamma-KC outputs,5,MBON03,77.33333587646484
+A: all gamma-KC outputs,5,MBON04,2.0
+A: all gamma-KC outputs,5,MBON05,16.000001907348633
+A: all gamma-KC outputs,5,MBON06,20.66668701171875
+A: all gamma-KC outputs,5,MBON07,39.333335876464844
+A: all gamma-KC outputs,5,MBON09,12.0
+A: all gamma-KC outputs,5,MBON10,-0.8888888955116272
+A: all gamma-KC outputs,5,MBON11,17.333328247070312
+A: all gamma-KC outputs,5,MBON12,4.000003814697266
+A: all gamma-KC outputs,5,MBON13,14.666671752929688
+A: all gamma-KC outputs,5,MBON14,28.33333969116211
+A: all gamma-KC outputs,5,MBON15,-1.9073486328125e-06
+A: all gamma-KC outputs,5,MBON15-like,7.333332061767578
+A: all gamma-KC outputs,5,MBON16,2.6666693687438965
+A: all gamma-KC outputs,5,MBON17,0.0
+A: all gamma-KC outputs,5,MBON17-like,0.0
+A: all gamma-KC outputs,5,MBON18,48.66666793823242
+A: all gamma-KC outputs,5,MBON19,0.33333325386047363
+A: all gamma-KC outputs,5,MBON20,0.0
+A: all gamma-KC outputs,5,MBON21,0.0
+A: all gamma-KC outputs,5,MBON22,17.333332061767578
+A: all gamma-KC outputs,5,MBON23,0.0
+A: all gamma-KC outputs,5,MBON24,0.0
+A: all gamma-KC outputs,5,MBON25,2.000000476837158
+A: all gamma-KC outputs,5,MBON25-like,0.6666662693023682
+A: all gamma-KC outputs,5,MBON26,-4.6666669845581055
+A: all gamma-KC outputs,5,MBON27,0.0
+A: all gamma-KC outputs,5,MBON28,2.0000076293945312
+A: all gamma-KC outputs,5,MBON29,0.0
+A: all gamma-KC outputs,5,MBON30,-1.3333333730697632
+A: all gamma-KC outputs,5,MBON31,16.66667938232422
+A: all gamma-KC outputs,5,MBON32,44.666664123535156
+A: all gamma-KC outputs,5,MBON33,6.000007629394531
+A: all gamma-KC outputs,5,MBON34,0.0
+A: all gamma-KC outputs,5,MBON35,18.0
+A: all gamma-KC outputs,6,MBON01,0.0
+A: all gamma-KC outputs,6,MBON02,28.666664123535156
+A: all gamma-KC outputs,6,MBON03,89.33332824707031
+A: all gamma-KC outputs,6,MBON04,1.3333332538604736
+A: all gamma-KC outputs,6,MBON05,20.66666603088379
+A: all gamma-KC outputs,6,MBON06,24.666656494140625
+A: all gamma-KC outputs,6,MBON07,38.66666793823242
+A: all gamma-KC outputs,6,MBON09,9.666664123535156
+A: all gamma-KC outputs,6,MBON10,-3.40740704536438
+A: all gamma-KC outputs,6,MBON11,28.00000762939453
+A: all gamma-KC outputs,6,MBON12,2.333332061767578
+A: all gamma-KC outputs,6,MBON13,14.666664123535156
+A: all gamma-KC outputs,6,MBON14,30.000003814697266
+A: all gamma-KC outputs,6,MBON15,-1.0000009536743164
+A: all gamma-KC outputs,6,MBON15-like,4.999999046325684
+A: all gamma-KC outputs,6,MBON16,4.666665554046631
+A: all gamma-KC outputs,6,MBON17,0.0
+A: all gamma-KC outputs,6,MBON17-like,0.6666666865348816
+A: all gamma-KC outputs,6,MBON18,45.33333206176758
+A: all gamma-KC outputs,6,MBON19,0.3333333432674408
+A: all gamma-KC outputs,6,MBON20,2.0
+A: all gamma-KC outputs,6,MBON21,0.0
+A: all gamma-KC outputs,6,MBON22,20.66666603088379
+A: all gamma-KC outputs,6,MBON23,0.0
+A: all gamma-KC outputs,6,MBON24,0.0
+A: all gamma-KC outputs,6,MBON25,2.6666674613952637
+A: all gamma-KC outputs,6,MBON25-like,2.3333334922790527
+A: all gamma-KC outputs,6,MBON26,-5.999999523162842
+A: all gamma-KC outputs,6,MBON27,0.0
+A: all gamma-KC outputs,6,MBON28,2.0
+A: all gamma-KC outputs,6,MBON29,0.0
+A: all gamma-KC outputs,6,MBON30,-0.6666666865348816
+A: all gamma-KC outputs,6,MBON31,13.333328247070312
+A: all gamma-KC outputs,6,MBON32,46.0
+A: all gamma-KC outputs,6,MBON33,6.666664123535156
+A: all gamma-KC outputs,6,MBON34,0.0
+A: all gamma-KC outputs,6,MBON35,14.0
+A: all gamma-KC outputs,7,MBON01,0.0
+A: all gamma-KC outputs,7,MBON02,27.333328247070312
+A: all gamma-KC outputs,7,MBON03,79.33332824707031
+A: all gamma-KC outputs,7,MBON04,2.6666667461395264
+A: all gamma-KC outputs,7,MBON05,20.000001907348633
+A: all gamma-KC outputs,7,MBON06,22.000015258789062
+A: all gamma-KC outputs,7,MBON07,31.666664123535156
+A: all gamma-KC outputs,7,MBON09,9.333335876464844
+A: all gamma-KC outputs,7,MBON10,-0.8888888955116272
+A: all gamma-KC outputs,7,MBON11,16.666656494140625
+A: all gamma-KC outputs,7,MBON12,-1.0000038146972656
+A: all gamma-KC outputs,7,MBON13,16.0
+A: all gamma-KC outputs,7,MBON14,25.0
+A: all gamma-KC outputs,7,MBON15,-2.000000476837158
+A: all gamma-KC outputs,7,MBON15-like,7.0
+A: all gamma-KC outputs,7,MBON16,5.333331108093262
+A: all gamma-KC outputs,7,MBON17,0.0
+A: all gamma-KC outputs,7,MBON17-like,0.0
+A: all gamma-KC outputs,7,MBON18,53.333335876464844
+A: all gamma-KC outputs,7,MBON19,0.0
+A: all gamma-KC outputs,7,MBON20,-0.6666665077209473
+A: all gamma-KC outputs,7,MBON21,0.0
+A: all gamma-KC outputs,7,MBON22,21.333332061767578
+A: all gamma-KC outputs,7,MBON23,0.0
+A: all gamma-KC outputs,7,MBON24,0.0
+A: all gamma-KC outputs,7,MBON25,-1.333333969116211
+A: all gamma-KC outputs,7,MBON25-like,1.0000007152557373
+A: all gamma-KC outputs,7,MBON26,-4.666666507720947
+A: all gamma-KC outputs,7,MBON27,0.0
+A: all gamma-KC outputs,7,MBON28,4.0
+A: all gamma-KC outputs,7,MBON29,0.0
+A: all gamma-KC outputs,7,MBON30,-0.6666666865348816
+A: all gamma-KC outputs,7,MBON31,18.0
+A: all gamma-KC outputs,7,MBON32,45.33332824707031
+A: all gamma-KC outputs,7,MBON33,4.0
+A: all gamma-KC outputs,7,MBON34,0.0
+A: all gamma-KC outputs,7,MBON35,17.99999237060547
+A_ctrl: matched control,0,MBON01,12.666671752929688
+A_ctrl: matched control,0,MBON02,30.0
+A_ctrl: matched control,0,MBON03,48.66666793823242
+A_ctrl: matched control,0,MBON04,0.0
+A_ctrl: matched control,0,MBON05,0.0
+A_ctrl: matched control,0,MBON06,10.666671752929688
+A_ctrl: matched control,0,MBON07,27.999996185302734
+A_ctrl: matched control,0,MBON09,2.0
+A_ctrl: matched control,0,MBON10,-0.8888878226280212
+A_ctrl: matched control,0,MBON11,0.0
+A_ctrl: matched control,0,MBON12,1.6666641235351562
+A_ctrl: matched control,0,MBON13,6.0000152587890625
+A_ctrl: matched control,0,MBON14,20.333335876464844
+A_ctrl: matched control,0,MBON15,-3.0000009536743164
+A_ctrl: matched control,0,MBON15-like,2.3333311080932617
+A_ctrl: matched control,0,MBON16,-3.3333358764648438
+A_ctrl: matched control,0,MBON17,0.6666666865348816
+A_ctrl: matched control,0,MBON17-like,1.3333332538604736
+A_ctrl: matched control,0,MBON18,7.333333492279053
+A_ctrl: matched control,0,MBON19,0.0
+A_ctrl: matched control,0,MBON20,0.0
+A_ctrl: matched control,0,MBON21,0.0
+A_ctrl: matched control,0,MBON22,39.333343505859375
+A_ctrl: matched control,0,MBON23,0.0
+A_ctrl: matched control,0,MBON24,0.0
+A_ctrl: matched control,0,MBON25,0.6666679382324219
+A_ctrl: matched control,0,MBON25-like,0.0
+A_ctrl: matched control,0,MBON26,0.0
+A_ctrl: matched control,0,MBON27,0.0
+A_ctrl: matched control,0,MBON28,-7.62939453125e-06
+A_ctrl: matched control,0,MBON29,0.0
+A_ctrl: matched control,0,MBON30,24.666667938232422
+A_ctrl: matched control,0,MBON31,2.0
+A_ctrl: matched control,0,MBON32,4.0
+A_ctrl: matched control,0,MBON33,5.333335876464844
+A_ctrl: matched control,0,MBON34,0.6666665077209473
+A_ctrl: matched control,0,MBON35,4.6666717529296875
+A_ctrl: matched control,1,MBON01,7.3333282470703125
+A_ctrl: matched control,1,MBON02,28.666664123535156
+A_ctrl: matched control,1,MBON03,42.66666793823242
+A_ctrl: matched control,1,MBON04,0.0
+A_ctrl: matched control,1,MBON05,0.0
+A_ctrl: matched control,1,MBON06,9.333328247070312
+A_ctrl: matched control,1,MBON07,29.666662216186523
+A_ctrl: matched control,1,MBON09,1.3333358764648438
+A_ctrl: matched control,1,MBON10,0.5925924777984619
+A_ctrl: matched control,1,MBON11,0.0
+A_ctrl: matched control,1,MBON12,1.3333358764648438
+A_ctrl: matched control,1,MBON13,4.0
+A_ctrl: matched control,1,MBON14,22.0
+A_ctrl: matched control,1,MBON15,-2.333332061767578
+A_ctrl: matched control,1,MBON15-like,2.6666650772094727
+A_ctrl: matched control,1,MBON16,-2.0
+A_ctrl: matched control,1,MBON17,0.6666666865348816
+A_ctrl: matched control,1,MBON17-like,1.3333332538604736
+A_ctrl: matched control,1,MBON18,8.0
+A_ctrl: matched control,1,MBON19,0.0
+A_ctrl: matched control,1,MBON20,0.0
+A_ctrl: matched control,1,MBON21,0.0
+A_ctrl: matched control,1,MBON22,40.666664123535156
+A_ctrl: matched control,1,MBON23,0.0
+A_ctrl: matched control,1,MBON24,0.0
+A_ctrl: matched control,1,MBON25,-4.76837158203125e-07
+A_ctrl: matched control,1,MBON25-like,0.666666567325592
+A_ctrl: matched control,1,MBON26,0.0
+A_ctrl: matched control,1,MBON27,0.0
+A_ctrl: matched control,1,MBON28,0.666656494140625
+A_ctrl: matched control,1,MBON29,0.0
+A_ctrl: matched control,1,MBON30,21.999998092651367
+A_ctrl: matched control,1,MBON31,6.6666717529296875
+A_ctrl: matched control,1,MBON32,5.3333282470703125
+A_ctrl: matched control,1,MBON33,1.3333282470703125
+A_ctrl: matched control,1,MBON34,-0.6666665077209473
+A_ctrl: matched control,1,MBON35,2.0
+A_ctrl: matched control,2,MBON01,12.666656494140625
+A_ctrl: matched control,2,MBON02,32.00000762939453
+A_ctrl: matched control,2,MBON03,50.66666030883789
+A_ctrl: matched control,2,MBON04,0.0
+A_ctrl: matched control,2,MBON05,0.0
+A_ctrl: matched control,2,MBON06,12.666671752929688
+A_ctrl: matched control,2,MBON07,28.666669845581055
+A_ctrl: matched control,2,MBON09,1.3333358764648438
+A_ctrl: matched control,2,MBON10,-0.5925928950309753
+A_ctrl: matched control,2,MBON11,0.0
+A_ctrl: matched control,2,MBON12,0.6666641235351562
+A_ctrl: matched control,2,MBON13,4.666656494140625
+A_ctrl: matched control,2,MBON14,23.666664123535156
+A_ctrl: matched control,2,MBON15,-3.0
+A_ctrl: matched control,2,MBON15-like,2.9999961853027344
+A_ctrl: matched control,2,MBON16,-1.9999971389770508
+A_ctrl: matched control,2,MBON17,-0.6666666865348816
+A_ctrl: matched control,2,MBON17-like,0.0
+A_ctrl: matched control,2,MBON18,4.666666507720947
+A_ctrl: matched control,2,MBON19,0.3333333730697632
+A_ctrl: matched control,2,MBON20,0.0
+A_ctrl: matched control,2,MBON21,0.0
+A_ctrl: matched control,2,MBON22,43.99999237060547
+A_ctrl: matched control,2,MBON23,0.0
+A_ctrl: matched control,2,MBON24,0.0
+A_ctrl: matched control,2,MBON25,1.3333334922790527
+A_ctrl: matched control,2,MBON25-like,0.9999997615814209
+A_ctrl: matched control,2,MBON26,0.0
+A_ctrl: matched control,2,MBON27,0.0
+A_ctrl: matched control,2,MBON28,2.6666641235351562
+A_ctrl: matched control,2,MBON29,0.0
+A_ctrl: matched control,2,MBON30,19.999998092651367
+A_ctrl: matched control,2,MBON31,1.3333282470703125
+A_ctrl: matched control,2,MBON32,2.6666717529296875
+A_ctrl: matched control,2,MBON33,2.6666717529296875
+A_ctrl: matched control,2,MBON34,0.0
+A_ctrl: matched control,2,MBON35,6.0
+A_ctrl: matched control,3,MBON01,9.333328247070312
+A_ctrl: matched control,3,MBON02,30.666664123535156
+A_ctrl: matched control,3,MBON03,45.999996185302734
+A_ctrl: matched control,3,MBON04,0.0
+A_ctrl: matched control,3,MBON05,0.0
+A_ctrl: matched control,3,MBON06,11.333328247070312
+A_ctrl: matched control,3,MBON07,31.999998092651367
+A_ctrl: matched control,3,MBON09,1.3333282470703125
+A_ctrl: matched control,3,MBON10,-0.7407402396202087
+A_ctrl: matched control,3,MBON11,0.0
+A_ctrl: matched control,3,MBON12,-0.3333282470703125
+A_ctrl: matched control,3,MBON13,6.000007629394531
+A_ctrl: matched control,3,MBON14,25.333335876464844
+A_ctrl: matched control,3,MBON15,-1.0000038146972656
+A_ctrl: matched control,3,MBON15-like,2.0
+A_ctrl: matched control,3,MBON16,0.6666641235351562
+A_ctrl: matched control,3,MBON17,1.3333332538604736
+A_ctrl: matched control,3,MBON17-like,0.6666666865348816
+A_ctrl: matched control,3,MBON18,9.333333015441895
+A_ctrl: matched control,3,MBON19,-0.3333333730697632
+A_ctrl: matched control,3,MBON20,0.0
+A_ctrl: matched control,3,MBON21,0.0
+A_ctrl: matched control,3,MBON22,44.666664123535156
+A_ctrl: matched control,3,MBON23,0.0
+A_ctrl: matched control,3,MBON24,0.0
+A_ctrl: matched control,3,MBON25,0.0
+A_ctrl: matched control,3,MBON25-like,0.0
+A_ctrl: matched control,3,MBON26,0.0
+A_ctrl: matched control,3,MBON27,0.0
+A_ctrl: matched control,3,MBON28,1.3333282470703125
+A_ctrl: matched control,3,MBON29,0.0
+A_ctrl: matched control,3,MBON30,22.000001907348633
+A_ctrl: matched control,3,MBON31,1.3333282470703125
+A_ctrl: matched control,3,MBON32,2.666656494140625
+A_ctrl: matched control,3,MBON33,1.3333358764648438
+A_ctrl: matched control,3,MBON34,0.6666665077209473
+A_ctrl: matched control,3,MBON35,4.6666717529296875
+A_ctrl: matched control,4,MBON01,10.0
+A_ctrl: matched control,4,MBON02,31.333335876464844
+A_ctrl: matched control,4,MBON03,43.33333206176758
+A_ctrl: matched control,4,MBON04,0.0
+A_ctrl: matched control,4,MBON05,0.0
+A_ctrl: matched control,4,MBON06,10.666656494140625
+A_ctrl: matched control,4,MBON07,25.66666603088379
+A_ctrl: matched control,4,MBON09,1.3333358764648438
+A_ctrl: matched control,4,MBON10,-1.4814815521240234
+A_ctrl: matched control,4,MBON11,0.0
+A_ctrl: matched control,4,MBON12,-0.33333587646484375
+A_ctrl: matched control,4,MBON13,4.000007629394531
+A_ctrl: matched control,4,MBON14,22.0
+A_ctrl: matched control,4,MBON15,-6.666668891906738
+A_ctrl: matched control,4,MBON15-like,2.666666030883789
+A_ctrl: matched control,4,MBON16,-2.6666669845581055
+A_ctrl: matched control,4,MBON17,0.0
+A_ctrl: matched control,4,MBON17-like,0.6666666865348816
+A_ctrl: matched control,4,MBON18,4.0
+A_ctrl: matched control,4,MBON19,0.3333333730697632
+A_ctrl: matched control,4,MBON20,0.0
+A_ctrl: matched control,4,MBON21,0.0
+A_ctrl: matched control,4,MBON22,40.66666793823242
+A_ctrl: matched control,4,MBON23,0.0
+A_ctrl: matched control,4,MBON24,0.0
+A_ctrl: matched control,4,MBON25,0.6666669845581055
+A_ctrl: matched control,4,MBON25-like,1.0
+A_ctrl: matched control,4,MBON26,0.0
+A_ctrl: matched control,4,MBON27,0.0
+A_ctrl: matched control,4,MBON28,2.666656494140625
+A_ctrl: matched control,4,MBON29,0.0
+A_ctrl: matched control,4,MBON30,17.333332061767578
+A_ctrl: matched control,4,MBON31,-1.52587890625e-05
+A_ctrl: matched control,4,MBON32,2.6666717529296875
+A_ctrl: matched control,4,MBON33,0.6666717529296875
+A_ctrl: matched control,4,MBON34,-1.3333334922790527
+A_ctrl: matched control,4,MBON35,0.0
+A_ctrl: matched control,5,MBON01,8.66668701171875
+A_ctrl: matched control,5,MBON02,28.0
+A_ctrl: matched control,5,MBON03,42.0
+A_ctrl: matched control,5,MBON04,0.0
+A_ctrl: matched control,5,MBON05,0.0
+A_ctrl: matched control,5,MBON06,10.666671752929688
+A_ctrl: matched control,5,MBON07,30.333332061767578
+A_ctrl: matched control,5,MBON09,1.0
+A_ctrl: matched control,5,MBON10,-0.7407410740852356
+A_ctrl: matched control,5,MBON11,0.0
+A_ctrl: matched control,5,MBON12,0.666656494140625
+A_ctrl: matched control,5,MBON13,7.333343505859375
+A_ctrl: matched control,5,MBON14,25.333332061767578
+A_ctrl: matched control,5,MBON15,-1.3333330154418945
+A_ctrl: matched control,5,MBON15-like,2.3333349227905273
+A_ctrl: matched control,5,MBON16,-0.6666669845581055
+A_ctrl: matched control,5,MBON17,0.0
+A_ctrl: matched control,5,MBON17-like,0.0
+A_ctrl: matched control,5,MBON18,5.333333492279053
+A_ctrl: matched control,5,MBON19,0.3333333730697632
+A_ctrl: matched control,5,MBON20,0.0
+A_ctrl: matched control,5,MBON21,0.0
+A_ctrl: matched control,5,MBON22,43.99999237060547
+A_ctrl: matched control,5,MBON23,0.0
+A_ctrl: matched control,5,MBON24,0.0
+A_ctrl: matched control,5,MBON25,-2.0
+A_ctrl: matched control,5,MBON25-like,0.6666669845581055
+A_ctrl: matched control,5,MBON26,0.0
+A_ctrl: matched control,5,MBON27,0.0
+A_ctrl: matched control,5,MBON28,0.666656494140625
+A_ctrl: matched control,5,MBON29,0.0
+A_ctrl: matched control,5,MBON30,22.000001907348633
+A_ctrl: matched control,5,MBON31,4.66668701171875
+A_ctrl: matched control,5,MBON32,6.0
+A_ctrl: matched control,5,MBON33,-0.6666641235351562
+A_ctrl: matched control,5,MBON34,0.0
+A_ctrl: matched control,5,MBON35,0.666656494140625
+A_ctrl: matched control,6,MBON01,8.0
+A_ctrl: matched control,6,MBON02,33.33332824707031
+A_ctrl: matched control,6,MBON03,44.66666793823242
+A_ctrl: matched control,6,MBON04,0.0
+A_ctrl: matched control,6,MBON05,0.0
+A_ctrl: matched control,6,MBON06,11.333328247070312
+A_ctrl: matched control,6,MBON07,27.0
+A_ctrl: matched control,6,MBON09,2.6666717529296875
+A_ctrl: matched control,6,MBON10,-0.8888882398605347
+A_ctrl: matched control,6,MBON11,0.0
+A_ctrl: matched control,6,MBON12,-0.3333282470703125
+A_ctrl: matched control,6,MBON13,5.3333282470703125
+A_ctrl: matched control,6,MBON14,22.999996185302734
+A_ctrl: matched control,6,MBON15,-2.6666688919067383
+A_ctrl: matched control,6,MBON15-like,2.666666030883789
+A_ctrl: matched control,6,MBON16,-5.3333330154418945
+A_ctrl: matched control,6,MBON17,0.0
+A_ctrl: matched control,6,MBON17-like,0.0
+A_ctrl: matched control,6,MBON18,4.666666507720947
+A_ctrl: matched control,6,MBON19,0.3333333432674408
+A_ctrl: matched control,6,MBON20,0.0
+A_ctrl: matched control,6,MBON21,0.0
+A_ctrl: matched control,6,MBON22,39.33333206176758
+A_ctrl: matched control,6,MBON23,0.0
+A_ctrl: matched control,6,MBON24,0.0
+A_ctrl: matched control,6,MBON25,1.430511474609375e-06
+A_ctrl: matched control,6,MBON25-like,0.6666662693023682
+A_ctrl: matched control,6,MBON26,0.0
+A_ctrl: matched control,6,MBON27,0.0
+A_ctrl: matched control,6,MBON28,-0.6666717529296875
+A_ctrl: matched control,6,MBON29,0.0
+A_ctrl: matched control,6,MBON30,24.666667938232422
+A_ctrl: matched control,6,MBON31,2.666656494140625
+A_ctrl: matched control,6,MBON32,4.6666717529296875
+A_ctrl: matched control,6,MBON33,-1.3333358764648438
+A_ctrl: matched control,6,MBON34,0.6666665077209473
+A_ctrl: matched control,6,MBON35,1.52587890625e-05
+A_ctrl: matched control,7,MBON01,10.0
+A_ctrl: matched control,7,MBON02,29.333335876464844
+A_ctrl: matched control,7,MBON03,45.33333206176758
+A_ctrl: matched control,7,MBON04,0.0
+A_ctrl: matched control,7,MBON05,0.6666717529296875
+A_ctrl: matched control,7,MBON06,10.666671752929688
+A_ctrl: matched control,7,MBON07,30.333335876464844
+A_ctrl: matched control,7,MBON09,1.6666641235351562
+A_ctrl: matched control,7,MBON10,-1.1851850748062134
+A_ctrl: matched control,7,MBON11,0.0
+A_ctrl: matched control,7,MBON12,-0.6666717529296875
+A_ctrl: matched control,7,MBON13,3.9999923706054688
+A_ctrl: matched control,7,MBON14,24.0
+A_ctrl: matched control,7,MBON15,-2.666666030883789
+A_ctrl: matched control,7,MBON15-like,1.9999990463256836
+A_ctrl: matched control,7,MBON16,-2.6666669845581055
+A_ctrl: matched control,7,MBON17,0.6666666865348816
+A_ctrl: matched control,7,MBON17-like,0.6666666865348816
+A_ctrl: matched control,7,MBON18,10.0
+A_ctrl: matched control,7,MBON19,0.3333333730697632
+A_ctrl: matched control,7,MBON20,0.0
+A_ctrl: matched control,7,MBON21,0.0
+A_ctrl: matched control,7,MBON22,39.33332061767578
+A_ctrl: matched control,7,MBON23,0.0
+A_ctrl: matched control,7,MBON24,0.0
+A_ctrl: matched control,7,MBON25,-1.3333334922790527
+A_ctrl: matched control,7,MBON25-like,0.6666669845581055
+A_ctrl: matched control,7,MBON26,0.0
+A_ctrl: matched control,7,MBON27,0.0
+A_ctrl: matched control,7,MBON28,-1.3333358764648438
+A_ctrl: matched control,7,MBON29,0.0
+A_ctrl: matched control,7,MBON30,23.999998092651367
+A_ctrl: matched control,7,MBON31,0.0
+A_ctrl: matched control,7,MBON32,4.6666717529296875
+A_ctrl: matched control,7,MBON33,0.666656494140625
+A_ctrl: matched control,7,MBON34,0.0
+A_ctrl: matched control,7,MBON35,0.0
+KC->MBON synapses only,0,MBON01,0.0
+KC->MBON synapses only,0,MBON02,21.333328247070312
+KC->MBON synapses only,0,MBON03,53.333335876464844
+KC->MBON synapses only,0,MBON04,2.0
+KC->MBON synapses only,0,MBON05,5.7220458984375e-06
+KC->MBON synapses only,0,MBON06,20.0
+KC->MBON synapses only,0,MBON07,25.0
+KC->MBON synapses only,0,MBON09,4.6666717529296875
+KC->MBON synapses only,0,MBON10,-8.477105097881577e-07
+KC->MBON synapses only,0,MBON11,2.6666717529296875
+KC->MBON synapses only,0,MBON12,-7.999996185302734
+KC->MBON synapses only,0,MBON13,6.666664123535156
+KC->MBON synapses only,0,MBON14,21.33333969116211
+KC->MBON synapses only,0,MBON15,-4.333334922790527
+KC->MBON synapses only,0,MBON15-like,4.333335876464844
+KC->MBON synapses only,0,MBON16,-4.000002861022949
+KC->MBON synapses only,0,MBON17,0.0
+KC->MBON synapses only,0,MBON17-like,0.0
+KC->MBON synapses only,0,MBON18,43.999996185302734
+KC->MBON synapses only,0,MBON19,0.3333333432674408
+KC->MBON synapses only,0,MBON20,-0.6666660308837891
+KC->MBON synapses only,0,MBON21,0.0
+KC->MBON synapses only,0,MBON22,19.333332061767578
+KC->MBON synapses only,0,MBON23,0.0
+KC->MBON synapses only,0,MBON24,0.0
+KC->MBON synapses only,0,MBON25,1.9999990463256836
+KC->MBON synapses only,0,MBON25-like,0.33333396911621094
+KC->MBON synapses only,0,MBON26,0.0
+KC->MBON synapses only,0,MBON27,0.0
+KC->MBON synapses only,0,MBON28,-0.6666641235351562
+KC->MBON synapses only,0,MBON29,0.0
+KC->MBON synapses only,0,MBON30,-1.3333332538604736
+KC->MBON synapses only,0,MBON31,2.6666717529296875
+KC->MBON synapses only,0,MBON32,5.999992370605469
+KC->MBON synapses only,0,MBON33,0.0
+KC->MBON synapses only,0,MBON34,0.0
+KC->MBON synapses only,0,MBON35,7.62939453125e-06
+KC->MBON synapses only,1,MBON01,0.0
+KC->MBON synapses only,1,MBON02,24.666671752929688
+KC->MBON synapses only,1,MBON03,54.0
+KC->MBON synapses only,1,MBON04,1.3333332538604736
+KC->MBON synapses only,1,MBON05,-2.000004768371582
+KC->MBON synapses only,1,MBON06,16.0
+KC->MBON synapses only,1,MBON07,24.333332061767578
+KC->MBON synapses only,1,MBON09,2.0000076293945312
+KC->MBON synapses only,1,MBON10,-1.1851844787597656
+KC->MBON synapses only,1,MBON11,5.3333282470703125
+KC->MBON synapses only,1,MBON12,-9.666667938232422
+KC->MBON synapses only,1,MBON13,5.999992370605469
+KC->MBON synapses only,1,MBON14,16.66666030883789
+KC->MBON synapses only,1,MBON15,-4.0
+KC->MBON synapses only,1,MBON15-like,3.6666669845581055
+KC->MBON synapses only,1,MBON16,-5.333330154418945
+KC->MBON synapses only,1,MBON17,0.0
+KC->MBON synapses only,1,MBON17-like,1.3333333730697632
+KC->MBON synapses only,1,MBON18,37.33333206176758
+KC->MBON synapses only,1,MBON19,0.0
+KC->MBON synapses only,1,MBON20,2.6666669845581055
+KC->MBON synapses only,1,MBON21,0.0
+KC->MBON synapses only,1,MBON22,16.66666603088379
+KC->MBON synapses only,1,MBON23,0.0
+KC->MBON synapses only,1,MBON24,0.0
+KC->MBON synapses only,1,MBON25,-0.6666679382324219
+KC->MBON synapses only,1,MBON25-like,0.6666660308837891
+KC->MBON synapses only,1,MBON26,0.0
+KC->MBON synapses only,1,MBON27,0.0
+KC->MBON synapses only,1,MBON28,2.0000076293945312
+KC->MBON synapses only,1,MBON29,0.0
+KC->MBON synapses only,1,MBON30,0.0
+KC->MBON synapses only,1,MBON31,3.33331298828125
+KC->MBON synapses only,1,MBON32,4.0
+KC->MBON synapses only,1,MBON33,1.3333358764648438
+KC->MBON synapses only,1,MBON34,0.0
+KC->MBON synapses only,1,MBON35,10.000007629394531
+KC->MBON synapses only,2,MBON01,0.0
+KC->MBON synapses only,2,MBON02,23.333335876464844
+KC->MBON synapses only,2,MBON03,61.333335876464844
+KC->MBON synapses only,2,MBON04,1.3333332538604736
+KC->MBON synapses only,2,MBON05,-0.6666660308837891
+KC->MBON synapses only,2,MBON06,15.333328247070312
+KC->MBON synapses only,2,MBON07,27.666667938232422
+KC->MBON synapses only,2,MBON09,2.666656494140625
+KC->MBON synapses only,2,MBON10,-0.8888888955116272
+KC->MBON synapses only,2,MBON11,2.0
+KC->MBON synapses only,2,MBON12,-8.0
+KC->MBON synapses only,2,MBON13,8.0
+KC->MBON synapses only,2,MBON14,22.33332061767578
+KC->MBON synapses only,2,MBON15,-6.999999046325684
+KC->MBON synapses only,2,MBON15-like,4.0
+KC->MBON synapses only,2,MBON16,-3.333333969116211
+KC->MBON synapses only,2,MBON17,0.0
+KC->MBON synapses only,2,MBON17-like,0.0
+KC->MBON synapses only,2,MBON18,40.0
+KC->MBON synapses only,2,MBON19,0.33333325386047363
+KC->MBON synapses only,2,MBON20,2.0
+KC->MBON synapses only,2,MBON21,0.0
+KC->MBON synapses only,2,MBON22,17.33333396911621
+KC->MBON synapses only,2,MBON23,0.0
+KC->MBON synapses only,2,MBON24,0.0
+KC->MBON synapses only,2,MBON25,1.9073486328125e-06
+KC->MBON synapses only,2,MBON25-like,-0.6666665077209473
+KC->MBON synapses only,2,MBON26,0.0
+KC->MBON synapses only,2,MBON27,0.0
+KC->MBON synapses only,2,MBON28,-7.62939453125e-06
+KC->MBON synapses only,2,MBON29,0.0
+KC->MBON synapses only,2,MBON30,-0.6666666269302368
+KC->MBON synapses only,2,MBON31,4.6666717529296875
+KC->MBON synapses only,2,MBON32,4.666664123535156
+KC->MBON synapses only,2,MBON33,-5.333335876464844
+KC->MBON synapses only,2,MBON34,0.0
+KC->MBON synapses only,2,MBON35,-2.0000076293945312
+KC->MBON synapses only,3,MBON01,0.0
+KC->MBON synapses only,3,MBON02,22.666671752929688
+KC->MBON synapses only,3,MBON03,53.333335876464844
+KC->MBON synapses only,3,MBON04,-0.6666666269302368
+KC->MBON synapses only,3,MBON05,2.666666030883789
+KC->MBON synapses only,3,MBON06,15.333343505859375
+KC->MBON synapses only,3,MBON07,26.666667938232422
+KC->MBON synapses only,3,MBON09,3.0
+KC->MBON synapses only,3,MBON10,0.29629644751548767
+KC->MBON synapses only,3,MBON11,4.666656494140625
+KC->MBON synapses only,3,MBON12,-8.0
+KC->MBON synapses only,3,MBON13,7.3333282470703125
+KC->MBON synapses only,3,MBON14,20.33333969116211
+KC->MBON synapses only,3,MBON15,-4.000000476837158
+KC->MBON synapses only,3,MBON15-like,2.6666650772094727
+KC->MBON synapses only,3,MBON16,-5.333330154418945
+KC->MBON synapses only,3,MBON17,0.0
+KC->MBON synapses only,3,MBON17-like,0.0
+KC->MBON synapses only,3,MBON18,43.999996185302734
+KC->MBON synapses only,3,MBON19,0.3333333432674408
+KC->MBON synapses only,3,MBON20,2.0
+KC->MBON synapses only,3,MBON21,0.0
+KC->MBON synapses only,3,MBON22,12.0
+KC->MBON synapses only,3,MBON23,0.0
+KC->MBON synapses only,3,MBON24,0.0
+KC->MBON synapses only,3,MBON25,0.0
+KC->MBON synapses only,3,MBON25-like,0.33333325386047363
+KC->MBON synapses only,3,MBON26,0.0
+KC->MBON synapses only,3,MBON27,0.0
+KC->MBON synapses only,3,MBON28,0.0
+KC->MBON synapses only,3,MBON29,0.0
+KC->MBON synapses only,3,MBON30,-1.3333333730697632
+KC->MBON synapses only,3,MBON31,0.666656494140625
+KC->MBON synapses only,3,MBON32,7.333335876464844
+KC->MBON synapses only,3,MBON33,1.3333358764648438
+KC->MBON synapses only,3,MBON34,0.6666667461395264
+KC->MBON synapses only,3,MBON35,4.666664123535156
+KC->MBON synapses only,4,MBON01,0.0
+KC->MBON synapses only,4,MBON02,23.33332061767578
+KC->MBON synapses only,4,MBON03,54.0
+KC->MBON synapses only,4,MBON04,1.3333332538604736
+KC->MBON synapses only,4,MBON05,0.0
+KC->MBON synapses only,4,MBON06,16.666671752929688
+KC->MBON synapses only,4,MBON07,26.999996185302734
+KC->MBON synapses only,4,MBON09,2.0
+KC->MBON synapses only,4,MBON10,-0.4444461464881897
+KC->MBON synapses only,4,MBON11,6.0
+KC->MBON synapses only,4,MBON12,-9.666667938232422
+KC->MBON synapses only,4,MBON13,9.333328247070312
+KC->MBON synapses only,4,MBON14,21.33333969116211
+KC->MBON synapses only,4,MBON15,-4.000000953674316
+KC->MBON synapses only,4,MBON15-like,4.333333969116211
+KC->MBON synapses only,4,MBON16,-4.666664123535156
+KC->MBON synapses only,4,MBON17,0.0
+KC->MBON synapses only,4,MBON17-like,0.0
+KC->MBON synapses only,4,MBON18,40.0
+KC->MBON synapses only,4,MBON19,-0.3333333432674408
+KC->MBON synapses only,4,MBON20,0.0
+KC->MBON synapses only,4,MBON21,0.0
+KC->MBON synapses only,4,MBON22,22.0
+KC->MBON synapses only,4,MBON23,0.0
+KC->MBON synapses only,4,MBON24,0.0
+KC->MBON synapses only,4,MBON25,2.000001907348633
+KC->MBON synapses only,4,MBON25-like,2.384185791015625e-07
+KC->MBON synapses only,4,MBON26,0.0
+KC->MBON synapses only,4,MBON27,0.0
+KC->MBON synapses only,4,MBON28,0.0
+KC->MBON synapses only,4,MBON29,0.0
+KC->MBON synapses only,4,MBON30,0.0
+KC->MBON synapses only,4,MBON31,3.333343505859375
+KC->MBON synapses only,4,MBON32,-0.666656494140625
+KC->MBON synapses only,4,MBON33,3.3333358764648438
+KC->MBON synapses only,4,MBON34,0.0
+KC->MBON synapses only,4,MBON35,-0.6666641235351562
+KC->MBON synapses only,5,MBON01,0.0
+KC->MBON synapses only,5,MBON02,24.666664123535156
+KC->MBON synapses only,5,MBON03,54.66666030883789
+KC->MBON synapses only,5,MBON04,0.6666667461395264
+KC->MBON synapses only,5,MBON05,-1.3333377838134766
+KC->MBON synapses only,5,MBON06,16.666656494140625
+KC->MBON synapses only,5,MBON07,29.000003814697266
+KC->MBON synapses only,5,MBON09,1.6666793823242188
+KC->MBON synapses only,5,MBON10,1.3333325386047363
+KC->MBON synapses only,5,MBON11,4.666656494140625
+KC->MBON synapses only,5,MBON12,-6.333332061767578
+KC->MBON synapses only,5,MBON13,10.0
+KC->MBON synapses only,5,MBON14,23.0
+KC->MBON synapses only,5,MBON15,-5.0
+KC->MBON synapses only,5,MBON15-like,2.666667938232422
+KC->MBON synapses only,5,MBON16,-4.000005722045898
+KC->MBON synapses only,5,MBON17,0.0
+KC->MBON synapses only,5,MBON17-like,0.0
+KC->MBON synapses only,5,MBON18,42.0
+KC->MBON synapses only,5,MBON19,0.0
+KC->MBON synapses only,5,MBON20,-0.6666669845581055
+KC->MBON synapses only,5,MBON21,0.0
+KC->MBON synapses only,5,MBON22,17.333332061767578
+KC->MBON synapses only,5,MBON23,0.0
+KC->MBON synapses only,5,MBON24,0.0
+KC->MBON synapses only,5,MBON25,2.0000009536743164
+KC->MBON synapses only,5,MBON25-like,0.6666665077209473
+KC->MBON synapses only,5,MBON26,0.0
+KC->MBON synapses only,5,MBON27,0.0
+KC->MBON synapses only,5,MBON28,1.3333282470703125
+KC->MBON synapses only,5,MBON29,0.0
+KC->MBON synapses only,5,MBON30,0.0
+KC->MBON synapses only,5,MBON31,3.9999847412109375
+KC->MBON synapses only,5,MBON32,9.333328247070312
+KC->MBON synapses only,5,MBON33,2.0
+KC->MBON synapses only,5,MBON34,0.0
+KC->MBON synapses only,5,MBON35,2.666656494140625
+KC->MBON synapses only,6,MBON01,0.0
+KC->MBON synapses only,6,MBON02,24.666664123535156
+KC->MBON synapses only,6,MBON03,58.0
+KC->MBON synapses only,6,MBON04,2.6666665077209473
+KC->MBON synapses only,6,MBON05,-4.6666717529296875
+KC->MBON synapses only,6,MBON06,16.666671752929688
+KC->MBON synapses only,6,MBON07,28.333324432373047
+KC->MBON synapses only,6,MBON09,0.6666641235351562
+KC->MBON synapses only,6,MBON10,-1.0370368957519531
+KC->MBON synapses only,6,MBON11,4.0
+KC->MBON synapses only,6,MBON12,-10.000003814697266
+KC->MBON synapses only,6,MBON13,8.666671752929688
+KC->MBON synapses only,6,MBON14,23.33333969116211
+KC->MBON synapses only,6,MBON15,-6.999999046325684
+KC->MBON synapses only,6,MBON15-like,1.9999961853027344
+KC->MBON synapses only,6,MBON16,-1.999995231628418
+KC->MBON synapses only,6,MBON17,0.0
+KC->MBON synapses only,6,MBON17-like,0.0
+KC->MBON synapses only,6,MBON18,42.0
+KC->MBON synapses only,6,MBON19,0.3333333134651184
+KC->MBON synapses only,6,MBON20,2.0
+KC->MBON synapses only,6,MBON21,0.0
+KC->MBON synapses only,6,MBON22,19.33333396911621
+KC->MBON synapses only,6,MBON23,0.0
+KC->MBON synapses only,6,MBON24,0.0
+KC->MBON synapses only,6,MBON25,1.3333349227905273
+KC->MBON synapses only,6,MBON25-like,1.0000004768371582
+KC->MBON synapses only,6,MBON26,0.0
+KC->MBON synapses only,6,MBON27,0.0
+KC->MBON synapses only,6,MBON28,-0.6666641235351562
+KC->MBON synapses only,6,MBON29,0.0
+KC->MBON synapses only,6,MBON30,0.0
+KC->MBON synapses only,6,MBON31,3.3333282470703125
+KC->MBON synapses only,6,MBON32,2.6666641235351562
+KC->MBON synapses only,6,MBON33,0.0
+KC->MBON synapses only,6,MBON34,-1.7881393432617188e-07
+KC->MBON synapses only,6,MBON35,1.9999847412109375
+KC->MBON synapses only,7,MBON01,0.0
+KC->MBON synapses only,7,MBON02,23.333328247070312
+KC->MBON synapses only,7,MBON03,53.33333206176758
+KC->MBON synapses only,7,MBON04,0.0
+KC->MBON synapses only,7,MBON05,-0.6666660308837891
+KC->MBON synapses only,7,MBON06,16.666671752929688
+KC->MBON synapses only,7,MBON07,25.999996185302734
+KC->MBON synapses only,7,MBON09,2.6666641235351562
+KC->MBON synapses only,7,MBON10,-2.3703715801239014
+KC->MBON synapses only,7,MBON11,2.666656494140625
+KC->MBON synapses only,7,MBON12,-8.333332061767578
+KC->MBON synapses only,7,MBON13,10.0
+KC->MBON synapses only,7,MBON14,20.000003814697266
+KC->MBON synapses only,7,MBON15,-5.000001907348633
+KC->MBON synapses only,7,MBON15-like,1.333333969116211
+KC->MBON synapses only,7,MBON16,-5.3333330154418945
+KC->MBON synapses only,7,MBON17,0.0
+KC->MBON synapses only,7,MBON17-like,0.0
+KC->MBON synapses only,7,MBON18,44.666664123535156
+KC->MBON synapses only,7,MBON19,0.3333333134651184
+KC->MBON synapses only,7,MBON20,0.0
+KC->MBON synapses only,7,MBON21,0.0
+KC->MBON synapses only,7,MBON22,18.0
+KC->MBON synapses only,7,MBON23,0.0
+KC->MBON synapses only,7,MBON24,0.0
+KC->MBON synapses only,7,MBON25,2.0
+KC->MBON synapses only,7,MBON25-like,0.33333325386047363
+KC->MBON synapses only,7,MBON26,0.0
+KC->MBON synapses only,7,MBON27,0.0
+KC->MBON synapses only,7,MBON28,-2.666656494140625
+KC->MBON synapses only,7,MBON29,0.0
+KC->MBON synapses only,7,MBON30,-0.6666666865348816
+KC->MBON synapses only,7,MBON31,0.666656494140625
+KC->MBON synapses only,7,MBON32,-2.0000076293945312
+KC->MBON synapses only,7,MBON33,-7.62939453125e-06
+KC->MBON synapses only,7,MBON34,-0.6666667461395264
+KC->MBON synapses only,7,MBON35,1.3333206176757812
+all other KC outputs,0,MBON01,29.333328247070312
+all other KC outputs,0,MBON02,36.666664123535156
+all other KC outputs,0,MBON03,58.66666793823242
+all other KC outputs,0,MBON04,0.0
+all other KC outputs,0,MBON05,14.0
+all other KC outputs,0,MBON06,24.0
+all other KC outputs,0,MBON07,41.333335876464844
+all other KC outputs,0,MBON09,8.999992370605469
+all other KC outputs,0,MBON10,1.333333134651184
+all other KC outputs,0,MBON11,3.3333282470703125
+all other KC outputs,0,MBON12,11.999996185302734
+all other KC outputs,0,MBON13,17.333328247070312
+all other KC outputs,0,MBON14,30.0
+all other KC outputs,0,MBON15,1.9999980926513672
+all other KC outputs,0,MBON15-like,8.666669845581055
+all other KC outputs,0,MBON16,8.0
+all other KC outputs,0,MBON17,0.0
+all other KC outputs,0,MBON17-like,1.3333332538604736
+all other KC outputs,0,MBON18,54.666664123535156
+all other KC outputs,0,MBON19,-0.3333333432674408
+all other KC outputs,0,MBON20,0.0
+all other KC outputs,0,MBON21,0.0
+all other KC outputs,0,MBON22,56.0
+all other KC outputs,0,MBON23,0.0
+all other KC outputs,0,MBON24,0.0
+all other KC outputs,0,MBON25,3.333333730697632
+all other KC outputs,0,MBON25-like,1.3333334922790527
+all other KC outputs,0,MBON26,0.0
+all other KC outputs,0,MBON27,0.0
+all other KC outputs,0,MBON28,3.3333358764648438
+all other KC outputs,0,MBON29,0.0
+all other KC outputs,0,MBON30,0.0
+all other KC outputs,0,MBON31,17.333335876464844
+all other KC outputs,0,MBON32,34.666664123535156
+all other KC outputs,0,MBON33,14.0
+all other KC outputs,0,MBON34,0.6666665077209473
+all other KC outputs,0,MBON35,21.333328247070312
+all other KC outputs,1,MBON01,30.0
+all other KC outputs,1,MBON02,32.666664123535156
+all other KC outputs,1,MBON03,54.0
+all other KC outputs,1,MBON04,0.0
+all other KC outputs,1,MBON05,16.0
+all other KC outputs,1,MBON06,24.666656494140625
+all other KC outputs,1,MBON07,41.0
+all other KC outputs,1,MBON09,11.666664123535156
+all other KC outputs,1,MBON10,1.1851840019226074
+all other KC outputs,1,MBON11,4.6666717529296875
+all other KC outputs,1,MBON12,15.000011444091797
+all other KC outputs,1,MBON13,22.0
+all other KC outputs,1,MBON14,28.666675567626953
+all other KC outputs,1,MBON15,3.333332061767578
+all other KC outputs,1,MBON15-like,14.333332061767578
+all other KC outputs,1,MBON16,9.333332061767578
+all other KC outputs,1,MBON17,0.0
+all other KC outputs,1,MBON17-like,1.3333332538604736
+all other KC outputs,1,MBON18,40.666664123535156
+all other KC outputs,1,MBON19,1.3333333730697632
+all other KC outputs,1,MBON20,0.0
+all other KC outputs,1,MBON21,0.0
+all other KC outputs,1,MBON22,60.66666030883789
+all other KC outputs,1,MBON23,0.0
+all other KC outputs,1,MBON24,0.0
+all other KC outputs,1,MBON25,3.3333332538604736
+all other KC outputs,1,MBON25-like,0.9999996423721313
+all other KC outputs,1,MBON26,0.0
+all other KC outputs,1,MBON27,0.0
+all other KC outputs,1,MBON28,3.3333282470703125
+all other KC outputs,1,MBON29,0.0
+all other KC outputs,1,MBON30,0.0
+all other KC outputs,1,MBON31,23.333328247070312
+all other KC outputs,1,MBON32,44.66667175292969
+all other KC outputs,1,MBON33,16.666664123535156
+all other KC outputs,1,MBON34,0.0
+all other KC outputs,1,MBON35,22.666664123535156
+all other KC outputs,2,MBON01,77.33333587646484
+all other KC outputs,2,MBON02,53.99999237060547
+all other KC outputs,2,MBON03,48.66666793823242
+all other KC outputs,2,MBON04,0.0
+all other KC outputs,2,MBON05,56.0
+all other KC outputs,2,MBON06,71.33333587646484
+all other KC outputs,2,MBON07,71.66665649414062
+all other KC outputs,2,MBON09,44.666664123535156
+all other KC outputs,2,MBON10,10.666666984558105
+all other KC outputs,2,MBON11,28.666671752929688
+all other KC outputs,2,MBON12,64.33332824707031
+all other KC outputs,2,MBON13,111.33332824707031
+all other KC outputs,2,MBON14,50.00000762939453
+all other KC outputs,2,MBON15,27.666667938232422
+all other KC outputs,2,MBON15-like,43.333335876464844
+all other KC outputs,2,MBON16,17.33333396911621
+all other KC outputs,2,MBON17,0.0
+all other KC outputs,2,MBON17-like,0.0
+all other KC outputs,2,MBON18,42.66666793823242
+all other KC outputs,2,MBON19,1.3333332538604736
+all other KC outputs,2,MBON20,0.0
+all other KC outputs,2,MBON21,0.0
+all other KC outputs,2,MBON22,65.33334350585938
+all other KC outputs,2,MBON23,0.0
+all other KC outputs,2,MBON24,0.0
+all other KC outputs,2,MBON25,4.0
+all other KC outputs,2,MBON25-like,7.333332538604736
+all other KC outputs,2,MBON26,-19.333332061767578
+all other KC outputs,2,MBON27,0.0
+all other KC outputs,2,MBON28,15.999992370605469
+all other KC outputs,2,MBON29,0.0
+all other KC outputs,2,MBON30,0.0
+all other KC outputs,2,MBON31,91.33333587646484
+all other KC outputs,2,MBON32,148.66665649414062
+all other KC outputs,2,MBON33,53.33333206176758
+all other KC outputs,2,MBON34,-0.6666666865348816
+all other KC outputs,2,MBON35,86.0
+all other KC outputs,3,MBON01,33.333343505859375
+all other KC outputs,3,MBON02,34.0
+all other KC outputs,3,MBON03,55.333335876464844
+all other KC outputs,3,MBON04,0.0
+all other KC outputs,3,MBON05,18.666671752929688
+all other KC outputs,3,MBON06,24.0
+all other KC outputs,3,MBON07,48.33333206176758
+all other KC outputs,3,MBON09,13.666656494140625
+all other KC outputs,3,MBON10,3.2592592239379883
+all other KC outputs,3,MBON11,8.666671752929688
+all other KC outputs,3,MBON12,17.999996185302734
+all other KC outputs,3,MBON13,28.666664123535156
+all other KC outputs,3,MBON14,32.33333969116211
+all other KC outputs,3,MBON15,2.6666650772094727
+all other KC outputs,3,MBON15-like,15.666667938232422
+all other KC outputs,3,MBON16,10.666664123535156
+all other KC outputs,3,MBON17,0.6666666865348816
+all other KC outputs,3,MBON17-like,0.6666666865348816
+all other KC outputs,3,MBON18,48.66666793823242
+all other KC outputs,3,MBON19,0.0
+all other KC outputs,3,MBON20,0.0
+all other KC outputs,3,MBON21,0.0
+all other KC outputs,3,MBON22,58.66666793823242
+all other KC outputs,3,MBON23,0.0
+all other KC outputs,3,MBON24,0.0
+all other KC outputs,3,MBON25,4.666666507720947
+all other KC outputs,3,MBON25-like,2.3333334922790527
+all other KC outputs,3,MBON26,-5.3333330154418945
+all other KC outputs,3,MBON27,0.0
+all other KC outputs,3,MBON28,4.666664123535156
+all other KC outputs,3,MBON29,0.0
+all other KC outputs,3,MBON30,1.3333333730697632
+all other KC outputs,3,MBON31,26.00000762939453
+all other KC outputs,3,MBON32,50.00000762939453
+all other KC outputs,3,MBON33,17.333335876464844
+all other KC outputs,3,MBON34,0.0
+all other KC outputs,3,MBON35,30.666664123535156
+all other KC outputs,4,MBON01,30.0
+all other KC outputs,4,MBON02,34.66667175292969
+all other KC outputs,4,MBON03,54.0
+all other KC outputs,4,MBON04,0.0
+all other KC outputs,4,MBON05,12.0
+all other KC outputs,4,MBON06,25.333328247070312
+all other KC outputs,4,MBON07,43.333335876464844
+all other KC outputs,4,MBON09,7.6666717529296875
+all other KC outputs,4,MBON10,0.8888878226280212
+all other KC outputs,4,MBON11,3.3333282470703125
+all other KC outputs,4,MBON12,9.999996185302734
+all other KC outputs,4,MBON13,18.666664123535156
+all other KC outputs,4,MBON14,28.333324432373047
+all other KC outputs,4,MBON15,0.33333396911621094
+all other KC outputs,4,MBON15-like,10.333333015441895
+all other KC outputs,4,MBON16,4.000002861022949
+all other KC outputs,4,MBON17,0.0
+all other KC outputs,4,MBON17-like,0.0
+all other KC outputs,4,MBON18,48.0
+all other KC outputs,4,MBON19,0.3333333432674408
+all other KC outputs,4,MBON20,0.0
+all other KC outputs,4,MBON21,0.0
+all other KC outputs,4,MBON22,59.333335876464844
+all other KC outputs,4,MBON23,0.0
+all other KC outputs,4,MBON24,0.0
+all other KC outputs,4,MBON25,2.6666669845581055
+all other KC outputs,4,MBON25-like,0.9999995231628418
+all other KC outputs,4,MBON26,0.0
+all other KC outputs,4,MBON27,0.0
+all other KC outputs,4,MBON28,2.666656494140625
+all other KC outputs,4,MBON29,0.0
+all other KC outputs,4,MBON30,1.3333333730697632
+all other KC outputs,4,MBON31,16.666664123535156
+all other KC outputs,4,MBON32,31.99999237060547
+all other KC outputs,4,MBON33,15.333328247070312
+all other KC outputs,4,MBON34,-1.3333334922790527
+all other KC outputs,4,MBON35,18.666671752929688
+all other KC outputs,5,MBON01,83.33333587646484
+all other KC outputs,5,MBON02,60.0
+all other KC outputs,5,MBON03,62.666664123535156
+all other KC outputs,5,MBON04,0.0
+all other KC outputs,5,MBON05,62.0
+all other KC outputs,5,MBON06,82.66666412353516
+all other KC outputs,5,MBON07,79.33333587646484
+all other KC outputs,5,MBON09,51.666664123535156
+all other KC outputs,5,MBON10,10.370370864868164
+all other KC outputs,5,MBON11,32.66667175292969
+all other KC outputs,5,MBON12,77.66667175292969
+all other KC outputs,5,MBON13,131.33334350585938
+all other KC outputs,5,MBON14,55.00000762939453
+all other KC outputs,5,MBON15,29.666667938232422
+all other KC outputs,5,MBON15-like,48.66666793823242
+all other KC outputs,5,MBON16,20.666667938232422
+all other KC outputs,5,MBON17,0.0
+all other KC outputs,5,MBON17-like,0.0
+all other KC outputs,5,MBON18,45.33333206176758
+all other KC outputs,5,MBON19,0.9999999403953552
+all other KC outputs,5,MBON20,0.0
+all other KC outputs,5,MBON21,0.0
+all other KC outputs,5,MBON22,72.66666412353516
+all other KC outputs,5,MBON23,0.0
+all other KC outputs,5,MBON24,0.0
+all other KC outputs,5,MBON25,4.6666669845581055
+all other KC outputs,5,MBON25-like,6.666666030883789
+all other KC outputs,5,MBON26,-35.333335876464844
+all other KC outputs,5,MBON27,0.0
+all other KC outputs,5,MBON28,20.666671752929688
+all other KC outputs,5,MBON29,0.0
+all other KC outputs,5,MBON30,0.0
+all other KC outputs,5,MBON31,108.66666412353516
+all other KC outputs,5,MBON32,176.0
+all other KC outputs,5,MBON33,65.33332824707031
+all other KC outputs,5,MBON34,0.0
+all other KC outputs,5,MBON35,113.33333587646484
+all other KC outputs,6,MBON01,88.66666412353516
+all other KC outputs,6,MBON02,58.0
+all other KC outputs,6,MBON03,54.0
+all other KC outputs,6,MBON04,0.0
+all other KC outputs,6,MBON05,57.33332824707031
+all other KC outputs,6,MBON06,76.00000762939453
+all other KC outputs,6,MBON07,75.33332824707031
+all other KC outputs,6,MBON09,46.33332824707031
+all other KC outputs,6,MBON10,8.148148536682129
+all other KC outputs,6,MBON11,34.666656494140625
+all other KC outputs,6,MBON12,69.66666412353516
+all other KC outputs,6,MBON13,113.33333587646484
+all other KC outputs,6,MBON14,52.333335876464844
+all other KC outputs,6,MBON15,23.999996185302734
+all other KC outputs,6,MBON15-like,45.0
+all other KC outputs,6,MBON16,23.333330154418945
+all other KC outputs,6,MBON17,0.0
+all other KC outputs,6,MBON17-like,0.6666666865348816
+all other KC outputs,6,MBON18,44.0
+all other KC outputs,6,MBON19,0.6666666865348816
+all other KC outputs,6,MBON20,0.0
+all other KC outputs,6,MBON21,0.0
+all other KC outputs,6,MBON22,62.000003814697266
+all other KC outputs,6,MBON23,0.0
+all other KC outputs,6,MBON24,0.0
+all other KC outputs,6,MBON25,3.999999761581421
+all other KC outputs,6,MBON25-like,4.3333330154418945
+all other KC outputs,6,MBON26,-30.0
+all other KC outputs,6,MBON27,0.0
+all other KC outputs,6,MBON28,19.99999237060547
+all other KC outputs,6,MBON29,0.0
+all other KC outputs,6,MBON30,0.0
+all other KC outputs,6,MBON31,91.99999237060547
+all other KC outputs,6,MBON32,158.0
+all other KC outputs,6,MBON33,60.66666793823242
+all other KC outputs,6,MBON34,-1.3333332538604736
+all other KC outputs,6,MBON35,100.0
+all other KC outputs,7,MBON01,29.999984741210938
+all other KC outputs,7,MBON02,36.666664123535156
+all other KC outputs,7,MBON03,54.66666793823242
+all other KC outputs,7,MBON04,0.0
+all other KC outputs,7,MBON05,16.0
+all other KC outputs,7,MBON06,30.666671752929688
+all other KC outputs,7,MBON07,41.66666793823242
+all other KC outputs,7,MBON09,14.666656494140625
+all other KC outputs,7,MBON10,2.5185177326202393
+all other KC outputs,7,MBON11,9.333343505859375
+all other KC outputs,7,MBON12,18.0
+all other KC outputs,7,MBON13,33.333335876464844
+all other KC outputs,7,MBON14,32.00000762939453
+all other KC outputs,7,MBON15,4.333334922790527
+all other KC outputs,7,MBON15-like,14.333335876464844
+all other KC outputs,7,MBON16,5.999997138977051
+all other KC outputs,7,MBON17,0.0
+all other KC outputs,7,MBON17-like,0.0
+all other KC outputs,7,MBON18,50.666664123535156
+all other KC outputs,7,MBON19,0.3333333730697632
+all other KC outputs,7,MBON20,0.0
+all other KC outputs,7,MBON21,0.0
+all other KC outputs,7,MBON22,55.9999885559082
+all other KC outputs,7,MBON23,0.0
+all other KC outputs,7,MBON24,0.0
+all other KC outputs,7,MBON25,2.6666669845581055
+all other KC outputs,7,MBON25-like,2.000000476837158
+all other KC outputs,7,MBON26,-9.333333969116211
+all other KC outputs,7,MBON27,0.0
+all other KC outputs,7,MBON28,8.000007629394531
+all other KC outputs,7,MBON29,0.0
+all other KC outputs,7,MBON30,0.0
+all other KC outputs,7,MBON31,32.666656494140625
+all other KC outputs,7,MBON32,57.33332824707031
+all other KC outputs,7,MBON33,17.333328247070312
+all other KC outputs,7,MBON34,-0.6666665077209473
+all other KC outputs,7,MBON35,32.666664123535156

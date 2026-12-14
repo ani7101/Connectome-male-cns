@@ -1,0 +1,76 @@
+claim,expected_text,value,in_manuscript
+H1 rung 3 pi,14.9\%,0.1492,True
+H1 rung 3 CI,"13.9, 15.9",,True
+H1 rung 4 pi and CI,"1.88\% [1.52, 2.30]",0.0188,True
+H1 rung 4 Holm,0.076,0.0759848030393921,True
+H1 rung 4 null mean,"0.86\,Hz",0.8602431694736431,True
+H1 rung 5 exceedances,"0/5{,}000",0.0,True
+H1 rung 5 upper CI,0.07\%,0.0007375038011081,True
+H1 rung 5 Holm,0.001,0.000999800039992,True
+H1 rung 5 Glass,"41.5$ [36.9, 46.7]",41.49733319101627,True
+H1 native,"7.18\,Hz",7.18419994367005,True
+H1 rung 5 null mean,"0.9\,Hz",0.8977581609008859,True
+separability native,0.994,0.993631443669481,True
+separability rung 3,"0.10\% [0.03, 0.23]",0.001,True
+separability rung 3 Holm,0.006,0.005998800239952,True
+separability rung 5,10.9\%,,True
+DDI rung 3,16.1\%,0.161,True
+DDI rung 4,"1.1\% [0.55, 1.96]",0.011,True
+DDI rung 4 Holm,0.060,0.0599400599400599,True
+DDI rung 5,"5.8\% [4.4, 7.4]",0.058,True
+DDI rung 5 Holm,0.236,0.2357642357642357,True
+"DDI rung 5, 1,000-draw run Holm",0.005,0.0049950049950049,True
+"H1 rung 4, 1,000-draw run",0.9\%,0.009,True
+rung 5 mean shuffled DDI (full-1000),$-3.07$,-3.071357406236155,True
+"lesion A vinegar mean, rung 5 (full-1000)",-2.35,-2.3481030866565167,True
+"lesion A raises vinegar, share (full-1000)",42\%,0.417,True
+rung 5 mean shuffled DDI (confirm-lesion),$+3.60$,3.60116151506062,True
+"lesion A vinegar mean, rung 5 (confirm-lesion)",+2.60,2.6029587541428425,True
+"lesion A raises vinegar, share (confirm-lesion)",3\%,0.03,True
+32-seed native re-ranked (full-1000),"0/1{,}000",0.0,True
+32-seed native re-ranked (confirm-lesion),"41/1{,}000",41.0,True
+native DDI 32 seeds,"14.12$\,Hz [11.96, 16.27]",14.11834173835814,True
+"native d'(B,loom) CI","[14.55, 18.20]",16.374999968335032,True
+"native d'(B,vin) CI","[$-0.11$, 0.14]",0.0111686475574969,True
+"native d'(A,vin) CI","[$-4.03$, $-3.50$]",-3.7663228809833527,True
+"native d'(A,loom) CI","[$-2.57$, $-0.47$]",-1.5208332985639572,True
+A selectivity,$-2.25$,-2.245489582419395,True
+calibration FPR range,3.8--6.8\%,,True
+calibration min uniformity p,0.40,0.403305910753103,True
+spectral radius,"3{,}777",3776.8389409212627,True
+ER spectral radius,152,151.8053927551156,True
+NMF k and explained,"$k=12$, 81\%",0.812394617648294,True
+appendix perm p,0.0066,0.006593406593407,True
+appendix Cliff delta,"0.89$ [0.56, 1.0]",0.8888888888888888,True
+appendix Welch p,Welch $p = 0.30$,0.3040027375932117,True
+appendix shape r,$r = 0.28$,0.282626418627404,True
+"RL - native, P","+0.63 [0.48, 0.77]",0.6324579971873144,True
+"RL - native, H1","+4.4\,Hz [3.6, 5.2]",4.411603180993407,True
+GF extra spikes,10.2\pm3.0,10.25,True
+local DNp01 response,13.7\pm4.0,13.666666746139526,True
+DNp02/04 looming,29.7\pm3.4,29.708333730697632,True
+local MBON response,6.77\pm0.22,6.7731956243515015,True
+"MBON mean, KC->MBON cut",5.20,5.201030492782593,True
+"MBON mean, other KC outputs cut",21.8,21.821305751800537,True
+"MBON mean, lesion A local",10.05,10.051546812057495,True
+"MBON mean, matched control local",5.92,5.9158071875572205,True
+KC responding >2Hz,21\%,0.20801220295439943,True
+KC any spike,31\%,0.3110950545921644,True
+"mechanism intact, DPM inhibitory",5.75,5.749140918254852,True
+"mechanism A, DPM inhibitory",1.51,1.5137457475066185,True
+"mechanism intact, no MBON->MBON",6.20,6.1958765387535095,True
+"mechanism A, no MBON->MBON",16.6,16.63230264186859,True
+DPM inhibitory: lesion A change,-74\%,,True
+whole-brain mean rate,"11.0\,Hz",11.010188579559326,True
+gamma KC spontaneous,"35.7\,Hz",35.67630100250244,True
+MBON spontaneous,"138\,Hz",137.8384895324707,True
+PPL1 spontaneous,"218\,Hz",217.5000038146973,True
+V-PN spontaneous,"239\,Hz",239.4999961853027,True
+APL at ceiling,"400\,Hz",400.0,True
+synapses gamma KC->MBON,"196{,}722",196722.0,True
+synapses gamma KC->APL,"90{,}162",90162.0,True
+synapses gamma KC->DPM,"40{,}738",40738.0,True
+synapses APL->gamma KC,"90{,}457",90457.0,True
+"RL vs random weights, female Holm",0.045,0.045,True
+"RL vs random weights, E Holm",0.040,0.04,True
+"RL vs random weights, looming share",31\%,0.3115577889447236,True

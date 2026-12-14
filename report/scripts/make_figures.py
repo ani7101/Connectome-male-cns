@@ -569,7 +569,8 @@ def copy_rl():
              "pilot-v2/rl_base_learning.png": "rl_pilot_learning.png",
              "pilot-v2/rl_base_test_bars.png": "rl_pilot_test_bars.png",
              "rl_base_test_retention.png": "rl_v1_test_retention.png",
-             "rl_base_gains.png": "rl_v1_gains.png"}
+             "rl_base_gains.png": "rl_v1_gains.png",
+             "vs-shuffle/rl_vs_shuffle_scale.png": "rl_vs_shuffle_scale.png"}
     for src, dst in files.items():
         if (RLD / src).exists():
             shutil.copy(RLD / src, OUT / "rl" / dst)
@@ -582,30 +583,43 @@ if __name__ == "__main__":
 # ----------------------------------------------------------------------------------------------
 # Appendix figures: simulation versus published experimental data
 # ----------------------------------------------------------------------------------------------
-LIT = [  # (pathway, comparison, verdict) -- verdicts from the literature comparison in Appendix F
+LIT = [  # (pathway, comparison, verdict) -- verdicts from Appendix E
+    ("Structure", "KC, ORN, PN, LPLC2/LC4, DN transmitters (ACh, +)", "agrees"),
+    ("Structure", "MBON transmitters vs immunostaining (6 types)", "agrees"),
+    ("Structure", "Glutamate and GABA treated as inhibitory", "partial"),
+    ("Structure", "DPM transmitter (model: dopamine, +)", "disagrees"),
+    ("Structure", "Dopamine/serotonin as fast excitation", "n/c"),
+    ("Regime", "Driven ORN rate (77 Hz) vs odor-evoked ORNs", "agrees"),
+    ("Regime", "Spontaneous KC and PN rates", "disagrees"),
+    ("Regime", "APL / DPM pinned at the rate ceiling", "disagrees"),
     ("Looming", "LPLC2 + LC4 carry the GF's visual drive", "agrees"),
     ("Looming", "LPLC2 activation excites the GF", "partial"),
     ("Looming", "GF output pattern (spikes per loom)", "disagrees"),
     ("Looming", "LC4 drive to DNp02 / DNp04", "partial"),
     ("Looming", "GF loss vs escape behaviour", "n/c"),
     ("Olfaction", "Vinegar input glomeruli (DM1, VA2)", "partial"),
-    ("Olfaction", "KC silencing on MBON odor response", "disagrees"),
-    ("Olfaction", "KC output block raises KC activity (APL)", "n/c"),
+    ("Olfaction", "Direct KC→MBON synapses are excitatory", "agrees"),
+    ("Olfaction", "KC silencing on mean MBON response", "disagrees"),
+    ("Olfaction", "KC response sparseness", "disagrees"),
+    ("Olfaction", "MBON11 odor response (Hige 2015)", "disagrees"),
     ("Olfaction", "gamma-KC odor time course", "disagrees"),
     ("Olfaction", "CO2 labelled line (V glomerulus)", "agrees"),
     ("Olfaction", "DANs weakly drive MBONs (modulatory)", "agrees"),
     ("Olfaction", "Innate attraction is MB-independent", "n/c"),
+    ("Social", "LC10a drives the AOTU relay", "agrees"),
     ("Social", "LC10a (+P1) drives steering output", "disagrees"),
     ("Social", "pIP10 drives song premotor cells", "agrees"),
     ("Locomotion", "MDN drives backward-walking circuit", "partial"),
     ("Benchmark", "Whole-brain LIF validation (Shiu 2024)", "n/c"),
 ]
+AOUT = ROOT / "report/analysis/out" if (ROOT / "report/analysis/out").exists() \
+    else ROOT / "Connectome-male-cns/report/analysis/out"
 VCOL = {"agrees": "#41ab5d", "partial": "#fec44f", "disagrees": "#de2d26", "n/c": "#d9d9d9"}
 VLAB = {"agrees": "agrees", "partial": "partially agrees", "disagrees": "disagrees", "n/c": "not comparable / caveat"}
 
 
 def fig_literature_scorecard():
-    fig, ax = plt.subplots(figsize=(7.2, 4.4))
+    fig, ax = plt.subplots(figsize=(7.2, 6.4))
     n = len(LIT)
     for i, (path, comp, v) in enumerate(LIT):
         y = n - 1 - i
@@ -616,8 +630,8 @@ def fig_literature_scorecard():
     ax.set_xlim(-1.6, 7.5), ax.set_ylim(-0.8, n - 0.2), ax.axis("off")
     counts = {k: sum(1 for *_, v in LIT if v == k) for k in VCOL}
     from matplotlib.patches import Patch
-    ax.legend(handles=[Patch(fc=VCOL[k], label=f"{VLAB[k]} ({counts[k]})") for k in VCOL], loc="upper right",
-              fontsize=7, bbox_to_anchor=(1.0, 1.02))
+    ax.legend(handles=[Patch(fc=VCOL[k], label=f"{VLAB[k]} ({counts[k]})") for k in VCOL], loc="upper center",
+              fontsize=7, ncol=4, bbox_to_anchor=(0.5, 0.0))
     ax.set_title("Simulated MaleCNS vs published experiments: agreement per comparison", fontsize=9)
     save(fig, "figA1_literature_scorecard")
 
@@ -626,10 +640,11 @@ def fig_literature_quant():
     real_csv = (ROOT / "data/aragon_gamma_2p.csv") if (ROOT / "data/aragon_gamma_2p.csv").exists() \
         else ROOT / "Connectome-male-cns/data/aragon_gamma_2p.csv"
     app = json.load(open(DATA / "confirm-h1/report.json"))["appendix"]
-    fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.6), gridspec_kw=dict(width_ratios=[1, 1.25, 1.3]))
+    fig, axs = plt.subplots(2, 2, figsize=(7.2, 5.2))
+    axes = [axs[0, 0], axs[0, 1], axs[1, 0], axs[1, 1]]
     # a. GF / DNp01 output per looming trial
     ax = axes[0]
-    sim_spikes = 14.6 * 0.75  # native DNp01 rate change (Hz, 32 seeds) x scoring window (s)
+    sim_spikes = float(pd.read_csv(AOUT / "sim_summary.csv").query("task == 'looming_threat'")["GF extra spikes per neuron"].mean())
     ax.bar([0], [sim_spikes], color=C["rl"], width=0.6)
     ax.bar([1], [2], color="#bdbdbd", width=0.6)
     ax.bar([1], [1], color=C["native"], width=0.6)
@@ -669,9 +684,122 @@ def fig_literature_quant():
     ax.set_xlabel("time from odor onset (s)"), ax.set_ylabel("baseline-subtracted, max-normalised")
     ax.set_title("γKC vinegar onset (Aragon 2022)", fontsize=8.5), ax.legend(fontsize=6)
     panel(ax, "c")
+    # d. KC response sparseness
+    ax = axes[3]
+    sm = pd.read_csv(AOUT / "sim_summary.csv").query("task == 'vinegar' and condition == 'intact'")
+    vals = [sm["gammaKC responding (dHz>2)"].mean(), sm["gammaKC any extra spike"].mean(), 0.06, 1 / 15]
+    errs = [np.nan, np.nan, 0.05, np.nan]
+    cols = [C["rl"], C["rl"], C["native"], C["native"]]
+    labs = ["model γKC\nΔ>2 Hz", "model γKC\nany extra spike", "flies, all KCs\n(6 ± 5%)", "flies, γKCs\nspiking (1/15)"]
+    ax.bar(range(4), [100 * v for v in vals], yerr=[100 * e for e in errs], color=cols, capsize=3, width=0.6)
+    for i, v in enumerate(vals):
+        ax.text(i, 100 * v + 2, f"{100*v:.0f}%", ha="center", fontsize=7)
+    ax.set_xticks(range(4), labs, fontsize=6.3), ax.set_ylabel("% of Kenyon cells responding")
+    ax.set_title("KC sparseness (Turner 2008)", fontsize=8.5)
+    panel(ax, "d")
     fig.tight_layout()
     save(fig, "figA2_literature_quant")
 
 
 if __name__ == "__main__":
     fig_literature_scorecard(); fig_literature_quant()
+
+
+# ----------------------------------------------------------------------------------------------
+# Appendix figures from the local real-vs-simulated checks (report/analysis/out)
+# ----------------------------------------------------------------------------------------------
+
+
+def _ci(x):
+    x = np.asarray(x, float)
+    return x.mean(), stats.t.ppf(0.975, len(x) - 1) * x.std(ddof=1) / np.sqrt(len(x))
+
+
+def fig_mb_mechanism():
+    s = pd.read_csv(AOUT / "sim_summary.csv"); s = s[s.task == "vinegar"]
+    m = pd.read_csv(AOUT / "mech_summary.csv")
+    conds = [("intact", s, "intact", "#7f7f7f"),
+             ("lesion A\n(all γKC outputs)", s, "A: all gamma-KC outputs", C["native"]),
+             ("matched\ncontrol", s, "A_ctrl: matched control", "#bdbdbd"),
+             ("cut KC→MBON\nsynapses only", s, "KC->MBON synapses only", "#2b8cbe"),
+             ("cut all other\nKC outputs", s, "all other KC outputs", "#fdae6b"),
+             ("lesion A,\nno MBON→MBON", m, "A, no MBON->MBON", "#9e9ac8"),
+             ("intact,\nDPM inhibitory", m, "intact, DPM inhibitory", "#a1d99b"),
+             ("lesion A,\nDPM inhibitory", m, "A, DPM inhibitory", C["rung5"])]
+    fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.9), gridspec_kw=dict(width_ratios=[1.5, 1]))
+    ax = axes[0]
+    for i, (lab, df, key, col) in enumerate(conds):
+        mu, h = _ci(df[df.condition == key]["dHz:MBON"])
+        ax.bar(i, mu, color=col, width=0.7); ax.errorbar(i, mu, yerr=h, color="k", capsize=2, lw=0.8)
+        ax.text(i, mu + h + 0.4, f"{mu:.1f}", ha="center", fontsize=6.3)
+    ax.set_xticks(range(len(conds)), [c[0].replace("\n", " ") for c in conds], fontsize=6.2, rotation=35, ha="right")
+    ax.set_ylabel("MBON vinegar response, ΔHz (97 cells)")
+    ax.set_title("What drives the MBON increase after γKC lesion?", fontsize=8.5)
+    panel(ax, "a")
+    ax = axes[1]
+    per = pd.concat([pd.read_csv(AOUT / "sim_mbon_types.csv"), pd.read_csv(AOUT / "mech_mbon_types.csv")])
+    types = ["MBON01", "MBON30", "MBON22", "MBON09", "MBON05", "MBON11", "MBON32"]
+    tx = pd.read_csv(AOUT / "audit_mbon_types.csv").set_index("type").transmitter
+    show = [("intact", "#7f7f7f"), ("A: all gamma-KC outputs", C["native"]), ("A, DPM inhibitory", C["rung5"])]
+    w = 0.26
+    for j, (key, col) in enumerate(show):
+        vals = [per[(per.condition == key) & (per.type == t)].dHz.mean() for t in types]
+        ax.barh(np.arange(len(types)) + (j - 1) * w, vals, height=w, color=col,
+                label={"intact": "intact", "A: all gamma-KC outputs": "lesion A", "A, DPM inhibitory": "lesion A, DPM inhib."}[key])
+    ax.set_yticks(range(len(types)), [f"{t} ({tx[t][:4]})" for t in types], fontsize=6.5)
+    ax.invert_yaxis(); ax.axvline(0, color="k", lw=0.6)
+    ax.set_xlabel("ΔHz"); ax.set_title("Per MBON type", fontsize=8.5); ax.legend(fontsize=6, loc="lower right")
+    panel(ax, "b")
+    fig.tight_layout()
+    save(fig, "figA3_mb_mechanism")
+
+
+def fig_regime_and_relay():
+    b = pd.read_csv(AOUT / "baseline_rates.csv").set_index("superclass")
+    groups = [("ALL", "whole brain"), ("group: ORN DM1/VA2/vinegar", "vinegar ORNs"), ("group: gamma KC", "γ Kenyon cells"), ("group: MBON", "MBONs"),
+              ("group: PPL1", "PPL1 DANs"), ("group: PAM", "PAM DANs"), ("group: APL", "APL"), ("group: DPM", "DPM"),
+              ("group: V-glomerulus PN", "V-glom. PNs"), ("group: LPLC2", "LPLC2"), ("group: LC10a", "LC10a"),
+              ("group: DNp01 (giant fibre)", "DNp01 (GF)")]
+    fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.0), gridspec_kw=dict(width_ratios=[1, 1.15]))
+    ax = axes[0]
+    y = np.arange(len(groups))
+    mean = [b.loc[g, "mean_Hz"] for g, _ in groups]; med = [b.loc[g, "median_Hz"] for g, _ in groups]
+    ax.barh(y, mean, color=[C["native"] if v > 100 else "#9ecae1" for v in mean], height=0.6, label="mean")
+    ax.scatter(med, y, color="k", s=10, zorder=3, label="median")
+    ax.axvline(400, color="k", ls=":", lw=0.8); ax.text(400, -0.9, "rate ceiling", fontsize=6, ha="right")
+    for yy, (g, lab) in zip(y, groups):
+        if g in LIT_RATE:
+            lo, hi = LIT_RATE[g]
+            ax.plot([max(lo, 0.02), hi], [yy - 0.42, yy - 0.42], color=C["rung5"], lw=3, solid_capstyle="butt")
+    ax.set_xscale("symlog", linthresh=1); ax.set_xlim(0, 600)
+    ax.set_yticks(y, [lab for _, lab in groups], fontsize=6.8); ax.invert_yaxis()
+    ax.set_xlabel("spontaneous rate (Hz, blank trials)")
+    ax.set_title("Firing regime (green: published range)", fontsize=8.5); ax.legend(fontsize=6, loc="lower right")
+    panel(ax, "a")
+    ax = axes[1]
+    rel = pd.read_csv(AOUT / "sim_courtship_relay.csv").groupby("type").dHz.mean()
+    dna = pd.read_csv(AOUT / "mech_dna02_inputs.csv").groupby("type").mean(numeric_only=True)
+    items = [("LC10a", rel.get("LC10a"), "#2ca02c", "driven input"),
+             ("TuTuA_2", rel.get("TuTuA_2"), "#2ca02c", "LC10a target"),
+             ("AOTU014", rel.get("AOTU014"), "#2ca02c", "LC10a target"),
+             ("AOTU041", rel.get("AOTU041"), "#2ca02c", "LC10a target")]
+    dna = dna.loc[dna.signed_synapses_to_DNa02.abs().sort_values(ascending=False).index[:10]].sort_values("signed_synapses_to_DNa02")
+    for t, r in dna.iterrows():
+        items.append((t, r.dHz, C["native"] if r.signed_synapses_to_DNa02 < 0 else "#2b8cbe",
+                      f"{'inhib.' if r.signed_synapses_to_DNa02 < 0 else 'excit.'} → DNa02 ({abs(r.signed_synapses_to_DNa02):.0f})"))
+    items.append(("DNa02", rel.get("DNa02"), "k", "readout"))
+    items = [i for i in items if i[1] is not None]
+    yy = np.arange(len(items))
+    ax.barh(yy, [i[1] for i in items], color=[i[2] for i in items], height=0.65)
+    ax.set_yticks(yy, [f"{i[0]}  [{i[3]}]" for i in items], fontsize=5.6); ax.invert_yaxis()
+    ax.set_xscale("symlog", linthresh=1); ax.axvline(0, color="k", lw=0.6)
+    ax.set_xlabel("courtship-drive response, ΔHz"); ax.set_title("Where the LC10a signal stops", fontsize=8.5)
+    panel(ax, "b")
+    fig.tight_layout()
+    save(fig, "figA4_regime_relay")
+
+
+LIT_RATE = {"group: ORN DM1/VA2/vinegar": (1.0, 30.0), "group: gamma KC": (0.0, 0.5), "group: V-glomerulus PN": (0.4, 8.8)}  # Turner 2008: KC 0.1 +/- 0.4 Hz, PN 4.6 +/- 4.2 Hz
+
+if __name__ == "__main__":
+    fig_mb_mechanism(); fig_regime_and_relay()
