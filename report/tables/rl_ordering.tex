@@ -1,0 +1,19 @@
+\begin{table}[ht]\centering\small
+\caption{Random $<$ native $<$ RL. Shuffles: confirmatory run A (5,000 draws per rung); native and RL (\texttt{pilot\_top1}): 32 seeds. $\pi_{\text{nat}}$: share of shuffles $\ge$ native (Holm $p$); $\pi_{\text{RL}}$: share of shuffles $\ge$ RL (descriptive); RL$-$native: paired difference with sign-flip $p$.}\label{tab:rlorder}
+\resizebox{\linewidth}{!}{\begin{tabular}{llrrrrrrl}\toprule Metric & Rung & Native & Shuffle mean & $\pi_{\text{nat}}$ (\%) & Holm $p$ & RL & $\pi_{\text{RL}}$ (\%) & Verdict\\\midrule
+H1 (Hz) & 3 & 7.18 & 3.3 & 14.9 & 0.448 & 13.2 & 8.52 & native $<$ RL, native not above random\\
+H1 (Hz) & 4 & 7.18 & 0.86 & 1.88 & 0.076 & 13.2 & 0.58 & native $<$ RL, native not above random\\
+H1 (Hz) & 5 & 7.18 & 0.898 & 0.00 & 1.0e-03 & 13.2 & 0.00 & random $<$ native $<$ RL\\
+Task performance $P$ & 3 & -0.029 & -1.48 & 0.70 & 0.0216 & 0.653 & 0.00 & random $<$ native $<$ RL\\
+Task performance $P$ & 4 & -0.029 & -1.53 & 0.30 & 0.0128 & 0.653 & 0.00 & random $<$ native $<$ RL\\
+Task performance $P$ & 5 & -0.029 & -1.38 & 0.00 & 1.0e-03 & 0.653 & 0.00 & random $<$ native $<$ RL\\
+Looming (Hz) & 3 & 12 & 6.35 & 16.5 & 0.494 & 23.7 & 9.56 & native $<$ RL, native not above random\\
+Looming (Hz) & 4 & 12 & 1.13 & 2.24 & 0.0904 & 23.7 & 0.68 & native $<$ RL, native not above random\\
+Looming (Hz) & 5 & 12 & 0.0129 & 0.00 & 1.0e-03 & 23.7 & 0.00 & random $<$ native $<$ RL\\
+Vinegar (Hz) & 3 & 2.37 & 0.247 & 0.00 & 1.0e-03 & 2.72 & 0.00 & random $<$ native $<$ RL\\
+Vinegar (Hz) & 4 & 2.37 & 0.594 & 0.00 & 1.0e-03 & 2.72 & 0.00 & random $<$ native $<$ RL\\
+Vinegar (Hz) & 5 & 2.37 & 1.78 & 2.00 & 0.0606 & 2.72 & 1.04 & native $<$ RL, native not above random\\
+Female fly (Hz) & 3 & -0.333 & -0.447 & 80.7 & 1 & 1.33 & 4.12 & native $<$ RL, native not above random\\
+Female fly (Hz) & 4 & -0.333 & -0.181 & 88.9 & 1 & 1.33 & 3.96 & native $<$ RL, native not above random\\
+Female fly (Hz) & 5 & -0.333 & 3.33e-05 & 99.7 & 1 & 1.33 & 0.04 & native $<$ RL, native not above random\\
+\bottomrule\end{tabular}}\end{table}

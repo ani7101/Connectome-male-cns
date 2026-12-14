@@ -1,0 +1,539 @@
+\documentclass[10pt,a4paper]{article}
+
+% ---------------------------------------------------------------------------------------------
+% Project report: Does the wiring of the male fly connectome matter?
+% Reference document for manuscript preparation. Figures: scripts/make_figures.py;
+% tables: scripts/make_tables.py (both read the result tables in Connectome-male-cns/outputs/power-study).
+% ---------------------------------------------------------------------------------------------
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsfonts,bm}
+\usepackage{graphicx}
+\usepackage{booktabs,longtable,tabularx,multirow,array}
+\usepackage[table]{xcolor}
+\usepackage{caption,subcaption}
+\usepackage{enumitem}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{microtype}
+\usepackage{float}
+\usepackage{pifont}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\captionsetup{font=small,labelfont=bf,labelsep=period}
+\setlist{itemsep=1pt,topsep=3pt}
+\renewcommand{\arraystretch}{1.12}
+\newcommand{\pihat}{\hat\pi}
+\newcommand{\DDI}{\mathrm{DDI}}
+\newcommand{\checkyes}{\ding{51}}
+\newcommand{\checkno}{\ding{55}}
+\definecolor{boxgrey}{gray}{0.95}
+\newcommand{\keybox}[1]{\par\smallskip\noindent\colorbox{boxgrey}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small #1}}\par\smallskip}
+
+\title{\textbf{Does wiring matter? Constrained randomization, lesions and reinforcement learning on the complete male \emph{Drosophila} connectome}\\[4pt]
+\large Project report and reference for manuscript preparation}
+\author{[Author list to be finalised]}
+\date{14 December 2026}
+
+\begin{document}
+\maketitle
+
+% =============================================================================================
+\begin{abstract}
+\noindent Complete connectomes now exist for the adult fruit fly, but it is still unclear which features of a wiring diagram are needed to produce the activity it supports. We simulated the complete male \emph{Drosophila} central nervous system (MaleCNS; 165{,}122 neurons, 6.2 million connections of at least five synapses) as a network of leaky integrate-and-fire neurons, and compared the native wiring with a five-rung ladder of constrained randomizations. Each rung keeps more of the real structure: edge count and weights (rung 1), excitatory/inhibitory synapse budgets (rung 2), every neuron's in- and out-degree and strength (rung 3), region-to-region connection counts (rung 4), and the spatial locality of connections within 160\,$\mu$m (rung 5). Exchangeable shuffles were drawn with the Besag--Clifford method and tested with Holm-corrected Monte Carlo rank tests. We also ran lesion experiments targeting $\gamma$ Kenyon cells (1{,}557 cells) and the LPLC2/LC4 looming pathway (311 cells) with matched random controls, a non-negative matrix factorization (NMF) analysis of whole-brain activity, a power and confidence-interval study of every test, and a pre-registered confirmatory rerun on fresh random draws (5{,}000 shuffles per rung). Three results replicated. (i) The native sensory response (7.2\,Hz) exceeded all 5{,}000 spatially constrained shuffles ($\hat\pi = 0$, upper 95\% bound 0.07\%; Glass's $\Delta = 41.5$), but not region- or degree-preserving shuffles ($\pi = 1.9\%$ and $14.9\%$). (ii) Task separability in NMF space exceeded degree-preserving shuffles ($\pi = 0.10\%$) but was reproduced by region and spatial shuffles. (iii) On the native wiring, lesioning LPLC2/LC4 abolished the looming response ($16.4$\,Hz [14.6, 18.2]) without affecting the odor response, while lesioning $\gamma$ Kenyon cells \emph{increased} the odor response at mushroom-body outputs ($-3.8$\,Hz [$-4.0$, $-3.5$]); this is a single dissociation (32 seeds, $p = 10^{-4}$), not a double dissociation. The earlier finding that the lesion dissociation index exceeds spatial shuffles did not replicate. We traced this to the dependence of the Monte Carlo null on the Besag--Clifford hub graph, a source of variance that adding draws cannot remove. Finally, a reinforcement-learning (RL) agent that learns only per-block synaptic gains on the native wiring improved trained-task performance beyond native (paired $p = 10^{-4}$), giving the ordering random $<$ native $<$ RL on trained tasks, at the cost of some untrained behaviours. We discuss what each level of wiring structure explains, the statistical lessons for connectome null models, and a path towards anchoring connectome simulations to recorded whole-brain activity.
+\end{abstract}
+
+\keybox{\textbf{Key findings at a glance.}
+\begin{itemize}[leftmargin=12pt]
+\item \textbf{Specific partner identity matters for the sensory response:} native wiring beats every spatially constrained shuffle (0/5{,}000), replicated across both random seeds.
+\item \textbf{Task separability is a mesoscale property:} it beats degree-preserving shuffles (0.10\%) but region and spatial structure already reproduce it.
+\item \textbf{Native lesions give a robust single dissociation:} LPLC2/LC4 lesion removes looming (16.4\,Hz); $\gamma$KC lesion disinhibits the odor response; there is no crossover.
+\item \textbf{The lesion pattern is not shown to be wiring-specific:} it beats shuffles on one hub but not another (rung 5 $\pi$: 0\% vs 5.8\%).
+\item \textbf{Methodological lesson:} single-hub Besag--Clifford nulls can be valid yet non-replicable; power analyses must include between-hub variance.
+\item \textbf{RL on native weights:} random $<$ native $<$ RL on trained-task performance at all three informative rungs; RL trades off untrained behaviours.
+\end{itemize}}
+
+\tableofcontents
+\newpage
+
+% =============================================================================================
+\section{Introduction}
+% =============================================================================================
+
+Electron-microscopy connectomics has produced synapse-resolution wiring diagrams of entire adult fly brains: the female FAFB/FlyWire brain~\citep{zheng2018,dorkenwald2024,schlegel2024}, the hemibrain~\citep{scheffer2020} and, most recently, the complete male central nervous system (MaleCNS), which joins brain and ventral nerve cord~\citep{malecns2025}. These maps make it possible to simulate whole-brain dynamics directly from anatomy. Shiu et al.~\citep{shiu2024} showed that a leaky integrate-and-fire (LIF) model built on FlyWire, with weights set by synapse counts and signs by predicted neurotransmitter, predicts which neurons drive feeding and grooming. Lappalainen et al.~\citep{lappalainen2024} showed that a connectome-constrained network of the optic lobe, with unknown parameters trained on a visual task, predicts measured neural responses across dozens of studies.
+
+These successes raise a basic question that simulations rarely address directly: \emph{which aspects of the wiring are actually responsible for the simulated function?} A connectome specifies many layers of structure at once. These include how many synapses each neuron makes, the balance of excitation and inhibition, which brain regions connect to which, how far connections travel, and, finally, which specific partners each neuron chooses. If a coarser description such as degree sequences or a region-to-region matrix reproduces a simulated behaviour, then the detailed partner identities are not needed to explain it. Network neuroscience answers this kind of question with null models: randomized graphs that keep some properties fixed and destroy others~\citep{maslov2002,lin2024}. Applying such nulls to a whole-brain spiking simulation brings three problems. The nulls must keep the simulation in a comparable dynamical regime. The randomization must produce valid significance tests on a graph with millions of edges. And the multiplicity of nulls, tasks and readouts must be controlled.
+
+We address these problems with a \emph{randomization ladder}: five nested null models of increasing structural fidelity, applied to the full MaleCNS. Each rung asks a separate question. For example, rung 3 asks whether partner choices add anything beyond each neuron's total connection counts and strengths, and rung 5 asks whether anything beyond spatially local connectivity is needed. Shuffles are sampled with the Besag--Clifford hub method~\citep{besag1989}, which gives exactly valid Monte Carlo $p$-values without requiring the Markov chain to mix. Every inference is Holm-corrected across rungs~\citep{holm1979}, checked against known-null calibration, and accompanied by effect sizes and confidence intervals.
+
+We test four families of hypotheses: the intact sensory response (H1), the separability of task representations in a latent space found by non-negative matrix factorization (NMF)~\citep{leeseung1999}, and a lesion-based double dissociation~\citep{teuber1955,shallice1988}, evaluated both on the native wiring and against shuffled wirings. We then ran a power and confidence-interval study of every test and a pre-registered confirmatory rerun. The rerun revealed a statistical subtlety with practical consequences: a single-hub Monte Carlo null can give non-replicable conclusions, even though each test is valid. Finally, we introduce a reinforcement-learning arm that keeps the native wiring fixed and learns only synaptic gains, and compare random, native and RL-tuned brains on the same measurements.
+
+% =============================================================================================
+\section{Previous work}
+% =============================================================================================
+
+\paragraph{Whole-brain connectomes and simulations.}
+FAFB/FlyWire provides a complete adult female brain with about 139{,}000 neurons and cell-type annotations~\citep{zheng2018,dorkenwald2024,schlegel2024}. The hemibrain covers much of one central brain at high reconstruction quality~\citep{scheffer2020}, and MaleCNS adds the male brain and nerve cord together~\citep{malecns2025}. Network statistics of the whole brain, including rich clubs and reciprocity, were compared with configuration-model nulls by Lin et al.~\citep{lin2024}. Shiu et al.~\citep{shiu2024} ran an LIF whole-brain model on FlyWire and validated its predictions with optogenetics; an independent replication reproduced most of its benchmarks. Our simulator uses the same model class (current-based LIF with synapse-count weights and transmitter-predicted signs) but applies it to MaleCNS and, crucially, to hundreds of thousands of randomized wirings.
+
+\paragraph{Connectome-constrained models fitted to activity.}
+Lappalainen et al.~\citep{lappalainen2024} trained the unknown single-neuron and synapse parameters of a 64-cell-type optic-lobe model on a motion task and obtained predictions that match recordings across 24 studies. Beiran and Litwin-Kumar~\citep{beiran2024} showed that a connectome alone often does not determine network dynamics, because unknown single-neuron gains and biases leave many solutions. Recording a small number of neurons removes most of this ambiguity, and the number needed scales with the dimensionality of the dynamics rather than with network size. In \emph{C. elegans}, Randi et al.~\citep{randi2023} found that measured signal propagation differs from anatomy-based predictions, partly because of extrasynaptic peptidergic signalling. These works motivate anchoring connectome simulations to recorded activity, which we propose as future work (Section~\ref{sec:future}).
+
+\paragraph{Null models and connectome-versus-random comparisons.}
+Degree-preserving rewiring~\citep{maslov2002} and its spatial and modular extensions are the standard nulls of network neuroscience. Reservoir-computing studies have compared connectome-based networks with Erd\H{o}s--R\'enyi, configuration-model and stochastic-block-model nulls~\citep{damicelli2022,suarez2021,suarez2024}. Advantages of the connectome appear in some regimes, but matched-statistics random graphs (for example Watts--Strogatz graphs~\citep{wattsstrogatz1998} matched in size, density and strength) can equal or beat the connectome~\citep{newborn2026}. This shows that the choice of null determines the conclusion, and it is the motivation for a \emph{ladder} of nulls rather than a single random baseline.
+
+\paragraph{Monte Carlo inference on constrained randomizations.}
+When the null distribution can be sampled only by a Markov chain (here, edge swaps that keep constraints), naive chains give invalid $p$-values unless they mix. Besag and Clifford~\citep{besag1989} showed that running a chain backwards from the observation to a ``hub'' and then forwards from the hub yields draws that are exchangeable with the observation under the null, so rank-based $p$-values are exact. The add-one $p$-value $(1+k)/(n+1)$ prevents zero $p$-values~\citep{phipson2010}.
+
+\paragraph{Lesions and dissociations.}
+Double dissociation~\citep{teuber1955,shallice1988} is the classical logic for inferring separate functional systems: lesion A impairs task X but not Y, and lesion B impairs Y but not X. The fly circuits used here have well-studied roles. LPLC2 and LC4 visual projection neurons feed the giant-fibre escape pathway and encode looming~\citep{klapoetke2017,ache2019}. Vinegar attraction depends on DM1 and VA2 glomeruli~\citep{semmelhack2009}, and the mushroom body $\gamma$ lobe relays odor information to output neurons (MBONs) that guide valence~\citep{aso2014}. LC10a neurons and P1/pC1 arousal neurons mediate courtship pursuit~\citep{ribeiro2018,hindmarshsten2021}.
+
+\paragraph{Reinforcement learning on connectomes and foundation models of activity.}
+Vaxenburg et al.~\citep{vaxenburg2024} trained deep-RL controllers for a biomechanical fly body. FlyGM/flyGNN~\citep{jin2026flygm} used the FlyWire connectome itself as an RL policy and reported higher sample efficiency than degree-rewired and random graphs. In mammals and humans, foundation models trained on large recordings now predict responses to new stimuli and subjects: a mouse visual-cortex digital twin~\citep{wang2025foundation}, and TRIBE v2, which predicts human fMRI from video, audio and text over more than 1{,}000 hours of data and reproduces classical localizer contrasts \emph{in silico}~\citep{dascoli2026tribe}. These activity-first models contain no wiring. Our project goes the other way, from wiring to dynamics, and the two approaches meet in the validation strategy we propose: in-silico experiments scored against recorded data and its noise ceiling.
+
+% =============================================================================================
+\section{Hypotheses and pre-registration}\label{sec:hyp}
+% =============================================================================================
+
+All hypotheses are one-sided: the alternative states that the native brain scores \emph{higher} than its null. Table~\ref{tab:hyp} lists every hypothesis, its null, the test and its pre-registered status. The rules for the confirmatory rerun were committed before any rerun result was computed: activity-guard floor, task set, calibration seed, design, confirmatory families, relevance rule and expected power. They were not changed afterwards.
+
+\begin{table}[H]
+\centering\small
+\caption{Hypotheses. $T(G)$: statistic of graph $G$. ``Rung $r$ null'': conditional on the constraints of rung $r$, the native graph is exchangeable with graphs sampled from that rung.}\label{tab:hyp}
+\begin{tabularx}{\linewidth}{@{}p{1.6cm}X X p{2.6cm}p{1.9cm}@{}}
+\toprule
+ID & Alternative (what we want to show) & Null $H_0$ & Test & Status\\
+\midrule
+H1$_r$ & The native wiring gives a larger sensory response (mean $\Delta$rate over looming and vinegar) than rung-$r$ shuffles & Native is exchangeable with rung-$r$ shuffles & Monte Carlo rank, Holm over 5 rungs & Confirmatory\\
+H-SEP$_r$ & Tasks recruit more distinct NMF latent patterns in native than in rung-$r$ shuffles & Same & Same & Confirmatory\\
+H-DDI$_r$ & The lesion double-dissociation index of the native wiring exceeds that of rung-$r$ shuffles (the lesion pattern is wiring-specific) & Same & Same & Confirmatory\\
+H-NAT & On the native wiring, mean $\DDI > 0$: on balance, each lesion impairs its own task more than the other & Per-seed DDIs are symmetric about 0 & Exact one-sided sign-flip & Confirmatory\\
+H-X & Double dissociation: $d'(A,\text{vin})>0$, $d'(B,\text{loom})>0$, both brackets $>0$ & -- & Crossover criterion & Confirmatory (descriptive check)\\
+H-LAT$_r$ & Latent (NMF) DDI exceeds shuffles & Same as H1 & Rank test & Descriptive\\
+H-APP & Simulated $\gamma$KC odor responses have the same distribution as recorded flies & Group labels exchangeable & Exact permutation (Wasserstein) & Descriptive (3 flies)\\
+H-RL & Random $<$ native $<$ RL on task performance & -- & Rank test + paired sign-flip & Pre-stated (RL arm)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Decision and relevance rules.}
+A rung is \emph{rejected} if its Holm-adjusted $p \le 0.05$. An effect is \emph{relevant} if it is rejected \emph{and} the upper 95\% Clopper--Pearson bound of $\pi$ is at most $1\%$, that is, the native graph beats at least 99\% of the shuffles. Invalid shuffles (activity-guard failures) count as exceedances, which makes the test conservative.
+
+% =============================================================================================
+\section{Results}
+% =============================================================================================
+
+\subsection{A whole-brain simulation pipeline for randomized and lesioned connectomes}
+
+\begin{figure}[t]
+\centering\includegraphics[width=\linewidth]{figures/fig01_pipeline.pdf}
+\caption{\textbf{Pipeline.} Every job is a tuple (rung, draw, lesion, task, seed). The wiring is the native MaleCNS graph or a Besag--Clifford draw from one of five randomization rungs. Lesions are applied \emph{after} rewiring by silencing all outgoing synapses of the targeted neurons or of a matched random control set. A paired LIF simulation runs the same seed with and without the stimulus. The readout is the stimulus-minus-blank firing-rate change on the task's registered output cells, and an activity guard flags runaway or silent networks. One statistic per whole graph enters Monte Carlo rank tests with Holm correction, sign-flip tests and an NMF latent analysis.}
+\label{fig:pipeline}
+\end{figure}
+
+We simulated MaleCNS (165{,}122 neurons; 6{,}206{,}071 directed connections with at least five synapses; weights equal to synapse counts; signs from predicted neurotransmitter) as a current-based LIF network (Methods). Three tasks drive defined input populations and read out defined downstream cells (Table~\ref{tab:tasks}). Stimulus intensity was calibrated on the intact graph from the firing rate of the \emph{driven input} population only (target 40\,Hz), never from the readout, so calibration cannot favour the native wiring. After calibration the native responses were 15.7\,Hz (looming) and 2.35\,Hz (vinegar). Courtship stayed at 0.17\,Hz, below the 1\,Hz response gate, so courtship was pre-registered as descriptive and H1 uses looming and vinegar.
+
+\begin{table}[H]
+\centering\small
+\caption{Tasks. Readout counts refer to MaleCNS. Lesion analyses use readouts that exclude every lesioned and control cell, which leaves 97 MBONs for vinegar.}\label{tab:tasks}
+\begin{tabularx}{\linewidth}{@{}lXXrl@{}}
+\toprule
+Task & Driven input & Readout & Cells & Role\\
+\midrule
+Looming threat & LPLC2 (ramp 30\%$\to$100\%) & Escape DNs (DNp01) & 2 & H1, lesions\\
+Vinegar & ORN\_vinegar, DM1, VA2 & $\gamma$ Kenyon cells + MBONs & 1{,}654 (97) & H1, lesions\\
+Female fly (courtship) & LC10a + pC1 modulation & DNa02, pIP10 & 4 & descriptive (0.17\,Hz)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{The randomization ladder}\label{sec:ladder}
+
+\begin{figure}[p]
+\centering\includegraphics[width=\linewidth]{figures/fig02_rungs.pdf}
+\caption{\textbf{The five-rung randomization ladder.} \textbf{a}, Toy illustration on a 12-neuron network with three regions (shaded), excitatory (open) and inhibitory (filled) neurons, and integer weights (arrow width). Each panel shows one random draw; orange arrows are connections that the shuffle moved. Rung 1 places every weight at a random position. Rung 2 does the same within each presynaptic sign class. Rungs 3--5 swap the targets of two equal-weight edges ($a\to b$, $c\to d$ becomes $a\to d$, $c\to b$), which keeps every in- and out-degree and strength; rung 4 restricts swaps to edges whose target lies in the same region, and rung 5 additionally requires both new edges to be shorter than the radius $R$. \textbf{b}, Structure preserved by each rung. Each rung inherits every constraint of the rung above, so the ladder interpolates between ``any graph with these weights'' and ``the exact native graph''.}
+\label{fig:rungs}
+\end{figure}
+
+The ladder (Fig.~\ref{fig:rungs}) is the conceptual core of the project. Each rung defines a set of graphs $\mathcal{G}_r$ that share a progressively larger set of invariants with the native graph $G_0$. Rejecting H$_r$ means that native wiring has an advantage \emph{beyond} what the invariants of rung $r$ explain. Let $W$ be the weighted adjacency matrix (rows postsynaptic, columns presynaptic), $s_j \in \{+1,-1\}$ the sign of presynaptic neuron $j$, $\rho(i)$ the region (superclass) of neuron $i$, and $\mathbf{x}_i$ its soma position. Self-loops are held fixed on every rung.
+
+\begin{description}[leftmargin=0pt,style=nextline]
+\item[Rung 1 --- full shuffle.] \textbf{Keeps} the number of edges and the multiset of weights $\{w_e\}$. \textbf{Destroys} everything else. Every weight is placed at a uniformly random distinct off-diagonal position. Because a neuron's sign is fixed but its outgoing synapses are redistributed, the network's excitatory and inhibitory synapse budgets change. \emph{Question:} is there any advantage over a graph with the same weights placed anywhere?
+\item[Rung 2 --- sign shuffle.] \textbf{Adds} the excitatory/inhibitory budget: the weights originally emitted by sign-class $s$ are placed only on presynaptic neurons of class $s$. \emph{Question:} does an advantage survive once the global E/I organisation is fixed?
+\item[Rung 3 --- degree/strength swap.] \textbf{Adds} every neuron's in-degree, out-degree, in-strength and out-strength. Two edges with \emph{equal} weight, $a\to b$ and $c\to d$, exchange targets ($a\to d$, $c\to b$) if neither new edge exists and no self-loop is created. Swapping only equal weights keeps the row and column sums of $|W|$ and of the signed $W$ exactly, a weighted version of Maslov--Sneppen rewiring~\citep{maslov2002}. \emph{Question:} do partner choices matter beyond per-neuron totals?
+\item[Rung 4 --- region swap.] \textbf{Adds} the region-to-region weight matrix: swaps are allowed only between edges in the same bucket (weight, target region, source region), so every (source region, target region) pair keeps its connection count and weight. \emph{Question:} is there an advantage within the regional map?
+\item[Rung 5 --- spatial swap.] \textbf{Adds} spatial locality: a swap is accepted only if both new edges have soma distance $\le R$, and native edges longer than $R$ are kept fixed. We pre-registered $R = 20{,}000$ source units (160\,$\mu$m), the median soma distance between neurons of the same superclass and hemisphere. \emph{Question:} is there an advantage once each neuron's connections stay within its spatial neighbourhood, so that only the specific partner identities change?
+\end{description}
+
+Each swap chain attempts $\max(100, 10|E|)$ swaps (about $6.2\times10^7$ on MaleCNS). Swap acceptance, turnover and invariants are logged for every draw, and a detailed-balance test checks that the rung 3--5 swap kernels are symmetric.
+
+\paragraph{Why rungs 1--2 are uninformative on MaleCNS.}
+Both broad shuffles over-excite large sensory and visual-projection regions (visual projection, 9{,}201 cells; central-brain sensory, 4{,}868 cells) to 1.37--1.50$\times$ the native rate. Every rung 1--2 draw therefore failed the activity guard in every run (30{,}000/30{,}000 in the 1{,}000-draw run), so these rungs always give $p = 1$. Rungs 3--5 keep activity in the native regime (0--3 failures in 30{,}000 draws). This is itself informative: the native per-neuron degree and strength distribution is needed for the network to stay in a stable dynamical regime.
+
+\subsection{Besag--Clifford sampling and the hub}
+
+\begin{figure}[t]
+\centering\includegraphics[width=\linewidth]{figures/fig03_hub_schematic.pdf}
+\caption{\textbf{Besag--Clifford hub sampling.} \textbf{a}, Design used in all runs: one chain from the observed graph (red) to a hub (square), then $B$ independent forward chains from the hub. The draws are exchangeable with the observation under $H_0$, so the rank $p$-value is exact, but all draws share one hub. \textbf{b}, Proposed multi-hub design: $H$ independent hubs with $B/H$ draws each, giving the hub-to-hub spread of $\pi$ and a hub-robust combined $p$-value.}
+\label{fig:hub}
+\end{figure}
+
+For each rung, the runner derives a hub seed from the run seed, rewires the native graph once to obtain the hub, and then rewires the hub independently for each draw (Fig.~\ref{fig:hub}a). The $p$-value $(1+k)/(n+1)$, where $k$ counts draws at or above native plus invalid draws, is exactly valid~\citep{besag1989,phipson2010}. But the null distribution it uses is \emph{conditional on one hub}. Section~\ref{sec:hubresult} shows that this matters in practice.
+
+\subsection{Validity checks: calibration, activity guard and variance}
+
+\begin{figure}[t]
+\centering\includegraphics[width=\linewidth]{figures/fig10_calibration_variance.pdf}
+\caption{\textbf{Validity checks.} \textbf{a}, Known-null calibration: 500 structureless synthetic graphs for which $H_0$ holds by construction, each ranked among 19 draws of the same rung at the production swap budget. Ranks are uniform (all $\chi^2$ $p \ge 0.40$) and false-positive rates are 3.8--6.8\% at nominal 5\%. \textbf{b}, Variance decomposition of the per-task responses in run A. Differences between tasks dominate. Among the wiring-related components, graph-to-graph variation exceeds seed noise, so adding seeds barely helps the shuffle tests.}
+\label{fig:cal}
+\end{figure}
+
+All five rungs pass the pre-registered calibration (Fig.~\ref{fig:cal}a; Table~\ref{tab:cal} in Appendix~\ref{app:tables}). An earlier 100-graph calibration had failed at rungs 3 and 5. A diagnosis with 50 fresh seeds $\times$ 100 graphs gave failure rates of 0/50 and 1/50, consistent with chance, so the swap code was left unchanged and the calibration was enlarged to 500 graphs. With ten checks (5 rungs $\times$ 2 tests) at level 0.01, a correct method fails at least one check with probability $1-0.99^{10} = 9.6\%$. This is why the confirmatory runs fix the calibration seed rather than redraw it.
+
+The activity guard originally checked every region, and the 100-draw run lost \emph{all} H1 draws to failures in regions of only 1--94 cells (for example, 4 efferent descending cells at 3.4$\times$ native). We pre-registered a 200-cell floor for the per-region check, keeping all whole-brain checks. We confirmed that re-evaluating the guard from archived rates with no floor reproduces all 15{,}030 archived flags exactly.
+
+\subsection{H1: the native sensory response beats spatial shuffles, not region or degree shuffles}
+
+\begin{figure}[t]
+\centering\includegraphics[width=\linewidth]{figures/fig04_h1_nulls.pdf}
+\caption{\textbf{H1 in the confirmatory run} (5{,}000 shuffles per rung, seed 20261213). Histograms: H1 score (mean $\Delta$rate over looming and vinegar) of each shuffled graph (log scale). Red line: native (7.18\,Hz). $\pi$: share of shuffles $\ge$ native with Clopper--Pearson 95\% CI.}
+\label{fig:h1}
+\end{figure}
+
+In the confirmatory run (Fig.~\ref{fig:h1}), rung 5 shuffles cluster tightly around 0.9\,Hz and none reaches the native 7.18\,Hz ($\pi = 0/5{,}000$, CI [0, 0.07\%]; Holm $p = 0.001$; Glass's $\Delta = 41.5$ [36.9, 46.7]). \textbf{H1$_5$ is significant and relevant.} Rung 4 shuffles have a similar typical value (0.86\,Hz) but a long right tail: 1.88\% [1.52, 2.30] reproduce or exceed the native response, probably when a swap happens to keep the LPLC2$\to$escape pathway. With Holm $p = 0.076$, H1$_4$ is not rejected. The earlier 1{,}000-draw run gave $\pi = 0.9\%$ (Holm 0.040), so rung 4 is borderline and hub-dependent. At rung 3, 14.9\% of degree-preserving shuffles match the native brain: much of the response follows from how many connections the key neurons have.
+
+\keybox{\textbf{Interpretation.} Rung 5 keeps degrees, strengths, the regional map and spatial locality, and changes only \emph{which} nearby neuron each connection targets. The collapse of the response under rung 5 therefore shows that the specific partner identities in the sensory-to-output pathways carry the response. The ladder is not monotone for this statistic: rung 5 keeps more structure than rung 4, yet the native brain beats it more decisively, because a region-level swap can occasionally preserve a pathway that a local spatial swap scrambles.}
+
+\subsection{NMF task separability is a mesoscale property}
+
+\begin{figure}[t]
+\centering\includegraphics[width=\linewidth]{figures/fig05_separability.pdf}
+\caption{\textbf{Task separability} in NMF latent space ($k=12$ components, 81\% variance explained, directly driven cells excluded), run A. The native graph (0.994) beats degree-preserving shuffles (\textbf{a}) but not region (\textbf{b}) or spatial (\textbf{c}) shuffles.}
+\label{fig:sep}
+\end{figure}
+
+One NMF basis was fitted on all valid jobs (native and shuffled, all three tasks), symmetric across conditions, after excluding directly driven input and modulator cells. Separability is the mean pairwise cosine distance between task centroids in latent space. Native separability (0.994) beat rung 3 ($\pi = 0.10\%$ [0.03, 0.23], Holm $p = 0.006$; \textbf{significant and relevant}). It did not beat rung 4 ($\pi = 1.9\%$) or rung 5 ($10.9\%$) (Fig.~\ref{fig:sep}). The result replicated across both seeds (rung 3: 0/100, 0/1{,}000 and 5/5{,}000). Distinct task representations therefore arise from region- and space-level organisation; fine partner identity is not needed.
+
+\subsection{Native lesions: a robust single dissociation driven by the looming pathway}
+
+\begin{figure}[t]
+\centering\includegraphics[width=\linewidth]{figures/fig07_native_lesion.pdf}
+\caption{\textbf{Native lesion experiment} (run C, 32 seeds). \textbf{a}, Control-subtracted deficits $d'(L,T)$ = (intact $-$ lesion $L$) $-$ (intact $-$ matched control), with per-seed points and $t$-based 95\% CIs. Positive means the lesion impaired the response. \textbf{b}, Lesion selectivities and their sum, the DDI. \textbf{c}, Exact sign-flip null of the mean DDI (10{,}000 flips); the observed mean (14.1\,Hz) exceeds all of them.}
+\label{fig:native}
+\end{figure}
+
+Lesion A silences all outgoing synapses of the 1{,}557 $\gamma$ Kenyon cells; lesion B silences the 311 LPLC2 and LC4 neurons. Each has a random control set of identical size, matched exactly on region and degree quartile (0 region and 0 degree-bin mismatches), that avoids readout and target cells. With 32 seeds (Fig.~\ref{fig:native}, Table~\ref{tab:native}):
+\begin{itemize}
+\item Lesion B removed the looming response, $d'(B,\text{loom}) = 16.37$\,Hz [14.55, 18.20], and left vinegar unchanged, $d'(B,\text{vin}) = 0.01$ [$-0.11$, 0.14].
+\item Lesion A did \emph{not} impair vinegar. It \emph{raised} the MBON vinegar response, $d'(A,\text{vin}) = -3.77$ [$-4.03$, $-3.50$], and slightly raised looming ($-1.52$ [$-2.57$, $-0.47$]).
+\item $\DDI = 14.12$\,Hz [11.96, 16.27], sign-flip $p = 1.0\times10^{-4}$ (the minimum attainable). H-NAT's null of zero mean DDI is rejected.
+\item The crossover criterion is false. All of the DDI comes from lesion B's selectivity (+16.4); lesion A's selectivity is negative ($-2.25$).
+\end{itemize}
+The pattern replicated across 8, 12 and 32 seeds, with independent matched controls. \textbf{The native result is a single dissociation plus mushroom-body disinhibition, not a double dissociation.}
+
+\subsection{Lesion DDI against shuffles is hub-dependent}\label{sec:hubresult}
+
+\begin{figure}[t]
+\centering\includegraphics[width=\linewidth]{figures/fig08_ddi_hub.pdf}
+\caption{\textbf{Hub dependence of the lesion DDI null.} \textbf{a, b}, DDI of shuffled graphs at rungs 4 and 5 for two Besag--Clifford hubs (grey: 1{,}000-draw run, seed 0; colour: confirmatory run B, seed 20261213). Dashed lines: each run's own native DDI. Red: 32-seed native DDI. \textbf{c}, The rung-5 difference comes from lesion A's raw vinegar deficit, which is mostly negative on hub 1 (lesion A raises vinegar in 42\% of graphs) and positive on hub 2 (3\%).}
+\label{fig:hubddi}
+\end{figure}
+
+The 1{,}000-draw run found that the native DDI beat every rung 5 shuffle (0/1{,}000, Holm 0.005). The pre-registered confirmatory run B, on a fresh seed, found no rung rejecting: rung 3 $\pi = 16.1\%$, rung 4 $1.1\%$ [0.55, 1.96] (Holm 0.060), rung 5 $5.8\%$ [4.4, 7.4] (Holm 0.236). The non-replication has a specific cause (Fig.~\ref{fig:hubddi}). At rung 5 the mean shuffled DDI moved from $-3.07$\,Hz (hub 1) to $+3.60$\,Hz (hub 2), because lesion A's vinegar deficit changed sign: its mean was $-2.35$\,Hz on hub 1 and $+2.60$\,Hz on hub 2. The two CIs for $\pi$ do not overlap, so this is a real hub effect, not sampling noise. Re-ranking the 32-seed native DDI (14.1\,Hz) gives 0/1{,}000 exceedances against hub 1 and 41/1{,}000 against hub 2.
+
+Each test is valid for its own hub. Draws from one hub, however, seem to stay near it, which suggests slow mixing of the rung 5 swap chain at the production budget. The pre-registered power calculation treated $\pi$ as a fixed property of the rung and therefore ignored between-hub variance. A second, smaller factor is that the native DDI itself was noisy with few seeds: 20.9\,Hz on 2 seeds, 12.0 on 4 and 14.1 on 32.
+
+\subsection{Power, effect sizes and confidence intervals of every test}
+
+\begin{figure}[t]
+\centering\includegraphics[width=\linewidth]{figures/fig06_forest.pdf}
+\caption{\textbf{Every Monte Carlo test at rungs 3--5}, across the 100-draw re-analysis, the 1{,}000-draw run and the confirmatory runs. Points: $\hat\pi$ with Clopper--Pearson 95\% CI (log scale; $\hat\pi=0$ drawn at 0.03\%). Filled markers: Holm-significant. Green band: relevance region. Dotted lines: the working Holm cut-offs (rungs 1--2 always give $p=1$, so the three informative rungs face thresholds of 1\%, 1.25\% and 1.67\%).}
+\label{fig:forest}
+\end{figure}
+
+\begin{figure}[t]
+\centering\includegraphics[width=\linewidth]{figures/fig09_power.pdf}
+\caption{\textbf{Power.} \textbf{a}, Holm power as a function of draws per rung, simulated with $k_r\sim\mathrm{Binomial}(B,\pi_r)$ at the confirmatory $\hat\pi$ of all rungs jointly. \textbf{b}, Probability of reaching $p \le 1.25\%$ for fixed $\pi$: more draws help only when $\pi$ is below the cut-off; above it, power \emph{falls} as $B$ grows. \textbf{c}, Exact sign-flip power for the native DDI as a function of seeds; with $n\le4$ the smallest attainable $p$ is $2^{-n} \ge 0.0625$, so power is zero.}
+\label{fig:power}
+\end{figure}
+
+For each test and rung we estimated $\pi$ with an exact CI, the raw difference and Glass's $\Delta$ with bootstrap CIs, Holm power as a function of draws, and assurance, i.e. power averaged over a Jeffreys posterior for $\pi$ (Methods; full results in Table~\ref{tab:mc}). Four conclusions follow.
+\begin{enumerate}
+\item \textbf{Draws help only below the cut-off.} If the true $\pi$ exceeds its Holm threshold, more draws narrow the CI but make significance \emph{less} likely (Fig.~\ref{fig:power}b). This rules out, in advance, every rung 3 test, separability at rungs 4--5, DDI at rung 4 and the latent DDI.
+\item \textbf{Seeds versus wiring.} For DDI, graph-to-graph SD (4.8--11.3\,Hz) exceeds seed SD (2.3--4.2\,Hz), so seeds barely help the shuffle tests. They matter greatly for the native estimate.
+\item \textbf{Native seeds.} The sign-flip test needs at least 5 seeds; with 5 or more it has power $\ge 0.96$ (Fig.~\ref{fig:power}c).
+\item \textbf{Calibration power.} The 500-graph calibration has 97\% power to detect a method with a true 10\% false-positive rate, compared with 30\% for the earlier 100-graph check.
+\end{enumerate}
+
+\begin{table}[H]
+\centering\small
+\caption{Pre-registered expected power versus confirmatory outcome.}\label{tab:expected}
+\begin{tabular}{llccl}
+\toprule
+Test & Rung & Expected power & Outcome & Comment\\
+\midrule
+H1 & 5 & $\approx 1.0$ & \checkyes\ rejected, relevant & 0/5{,}000\\
+H1 & 4 & $\approx 0.99$ & \checkno\ not rejected & $\hat\pi$ 1.88\% (vs 0.9\% before): hub-dependent\\
+Separability & 3 & $\approx 1.0$ & \checkyes\ rejected, relevant & 5/5{,}000\\
+Lesion DDI & 5 & $\approx 1.0$ & \checkno\ not rejected & $\hat\pi$ 5.8\% (vs 0\% before): hub-dependent\\
+Native sign-flip & -- & $\approx 1.0$ & \checkyes\ $p=10^{-4}$ & single dissociation\\
+All other rungs & -- & $\approx 0$ & \checkyes\ not rejected & as predicted\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Summary of the shuffle experiments}
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.72\linewidth]{figures/fig12_summary.pdf}
+\caption{\textbf{Which level of structure explains which property} (confirmatory runs). Green: the native graph beats the rung (Holm-significant and relevant). Yellow: borderline. Grey: the rung's shuffles reproduce the property.}
+\label{fig:summary}
+\end{figure}
+
+\subsection{Simulated versus recorded $\gamma$ Kenyon-cell odor responses (appendix study)}
+
+\begin{figure}[t]
+\centering\includegraphics[width=\linewidth]{figures/fig11_appendix.pdf}
+\caption{\textbf{Model versus fly $\gamma$KC vinegar response.} \textbf{a}, Simulated $\gamma$KC response (calcium-filtered rate) around odor onset. \textbf{b}, Recorded two-photon response~\citep{aragon2022}, averaged over $\gamma2$--$\gamma5$. \textbf{c}, Dimensionless onset-response scores of 12 independent simulated batches and 3 flies.}
+\label{fig:app}
+\end{figure}
+
+Model and fly scores differ (exact Wasserstein permutation test over 455 partitions, $p = 0.0066$ in the original analysis and $0.013$ in the confirmatory run; trace-shape correlation $r = 0.28$). The difference is mainly in spread rather than in mean: model SD 0.0045 versus fly SD 0.85; Cliff's $\delta = 0.89$ [0.56, 1.0]; Welch $p = 0.30$. With 3 flies the mean comparison has about 13\% power, and about 15 flies would be needed for 80\%. Model fidelity for the mushroom-body pathway is therefore not established.
+
+\subsection{Reinforcement learning on the native wiring}\label{sec:rl}
+
+The proposal's RL arm asks whether a learner that keeps every native synapse and sign, and changes only weights, can make the brain better at its tasks, and how such a brain compares with random wirings. The RL problem is a one-step policy search. Neurons are grouped into labelled groups: pathway cell types (for example DNp01, LPLC2, LC10a, uPNs, antennal-lobe LNs, AOTU/TuTuA, PVLP, LAL/PS steering, LH) or, otherwise, their superclass. A \emph{block} is the set of synapses from one group to another. The policy outputs one multiplicative gain per block (clipped to $\times0.5$--$\times2$), so the tuned weight matrix is $W'_{ij} = g_{b(i,j)} W_{ij}$, and $\theta = 0$ reproduces $W$ exactly. The learner is antithetic natural evolution strategies~\citep{wierstra2014,salimans2017} with Adam~\citep{kingma2015} and common random numbers. Reward is computed from paired simulations under the same activity guard as the shuffle experiments.
+
+\paragraph{Version 1 (generalist).}
+39 groups give 242 trainable blocks covering 100\% of synapses. One gain vector was trained jointly on looming, female fly and vinegar, with drive $\times$0.8--1.2 per iteration (16 antithetic samples $\times$ 30 iterations). Reward: mean over tasks of $\mathrm{clip}(\Delta\mathrm{Hz}/\max(\text{base},1), -1, 1)$ minus 0.25 times the synapse-weighted mean $|\log_2 g|$; a failed activity check scored $-2.25$. Checkpoints were chosen on held-out drives ($\times$0.7, $\times$1.3). On 8 held-out seeds and 6 never-trained tasks, the generalist met four of five pre-stated generalization criteria (unseen mean retention 1.09 $\ge$ 0.9; all activity checks pass; validation gain 0.465 versus training 0.497; better than a size-matched random gain control, 1.09 vs 0.98). It failed the fifth: CO$_2$ avoidance dropped to $\times$0.28 and courtship song to $\times$0.71. It also over-drove looming ($\times$10.9), because the reward placed no limit on overshoot.
+
+\paragraph{Version 2 (band reward, cross-talk and do-no-harm).}
+The reward was redesigned. Each candidate is compared with the untuned graph on the same drives and seeds. Tasks earn credit for landing in a target band (1--1.5$\times$ base for looming and vinegar; 3--10\,Hz for female fly), credits combine by a soft minimum, and penalties are added for cross-talk between task readouts and for changes in blank-trial activity of neuron groups not involved in the tasks. The group set grew to 46 groups (380 trainable blocks). In a 15-iteration pilot (930 candidate evaluations, all passing the activity check), the policy reached looming 1.27$\times$, female fly 5.3\,Hz (base 0.25) and vinegar 1.18$\times$. Ablations localised the side effects. The vinegar gain and the CO$_2$ loss come from the same antennal-lobe blocks (ORN, uPN and LN groups shared across glomeruli). The courtship-song loss comes from a single central-brain-intrinsic block holding 17\% of synapses.
+
+\paragraph{Random $<$ native $<$ RL.}
+We then measured random (confirmatory run A shuffles), native and RL-tuned (\texttt{pilot\_top1}) brains the same way, using 32 seeds for native and RL (Table~\ref{tab:rlorder}, Fig.~\ref{fig:rl}). We first checked reproduction: native on run A's seeds reproduced run A's responses to $1.8\times10^{-9}$\,Hz, all 300 rebuilt shuffles matched run A's fingerprints, and the H1 Holm $p$-values equalled run A's report. Results:
+\begin{itemize}
+\item \textbf{Task performance $P$} (mean band credit of the trained tasks): random $<$ native at rungs 3, 4 and 5 ($\pi$ = 0.70\%, 0.30\%, 0\%) and native $<$ RL (+0.63 [0.48, 0.77], $p = 10^{-4}$). The full ordering holds at all three informative rungs. RL beat all 15{,}000 shuffles. This partly reflects how $P$ is defined, because the bands start at native and $P$ is RL's training objective.
+\item \textbf{H1 and looming:} random $<$ native $<$ RL at rung 5 only (RL $-$ native on H1: +4.4\,Hz [3.6, 5.2]). \textbf{Vinegar:} random $<$ native $<$ RL at rungs 3--4. \textbf{Female fly:} native (0.05\,Hz) is no better than shuffles, so the ordering is random $\approx$ native $<$ RL.
+\item \textbf{Untrained tasks:} shuffling mostly \emph{over}-drives untrained pathways (backward walk 6--12$\times$ native at every rung; CO$_2$ 6--11$\times$ at rungs 3--4), whereas RL suppresses CO$_2$ (0.39$\times$) and backward walk (0.19$\times$). Measured as $|\log_2|$ distance from native, RL is closer than the median shuffle in 10 of 12 comparisons. On untrained tasks the ordering is therefore random $<$ RL $<$ native.
+\item A larger response is not better performance: the v1 generalist had H1 = 73\,Hz (looming 9.7$\times$ native) but $P$ below native.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/rl/rl_vs_shuffle_ladder.png}\\[2pt]
+\includegraphics[width=\linewidth]{figures/rl/rl_pilot_learning.png}
+\caption{\textbf{RL arm.} Top: random (rung 3--5 shuffles; boxes 25--75\%, whiskers 2.5--97.5\%), native and RL (\texttt{pilot\_top1}; mean and 95\% CI over 32 seeds). Shaded: RL target band. Percentages: share of each rung's shuffles below native; *: Holm-significant. Bottom: v2 pilot learning curves (training and validation reward, per-task responses relative to their target bands, and penalties).}
+\label{fig:rl}
+\end{figure}
+
+% =============================================================================================
+\section{Discussion}
+% =============================================================================================
+
+\paragraph{What each level of structure explains.}
+The ladder separates three properties that are usually discussed together. \emph{Dynamical stability} needs per-neuron degree and strength: graphs without them (rungs 1--2) run away in large sensory regions. \emph{Task-separable representations} need region- and space-level organisation but not fine wiring: separability beats rung 3 only. \emph{The magnitude of sensory-to-output transmission} needs specific partner identities: the native response beats every spatial shuffle. This graded picture fits the view that mesoscale structure sets the computational ``scaffold'' while cell-type-specific connectivity routes particular signals~\citep{lin2024,lappalainen2024}. It also fits the warning from reservoir computing that the advantage of a connectome depends on the null it is compared with~\citep{damicelli2022,newborn2026}.
+
+\paragraph{Lesions.}
+The native lesion pattern is robust but asymmetric. Silencing LPLC2/LC4 removes looming-evoked escape output, as expected from the established role of these cells~\citep{klapoetke2017,ache2019}. Silencing $\gamma$ Kenyon cells raises, rather than lowers, MBON odor responses in the model. A plausible explanation is the loss of KC-driven feedforward inhibition onto MBONs (for example via APL or MBON-intrinsic inhibition); this needs a dedicated circuit analysis. Because the DDI rewards enhancement of the other task as well as impairment of the own task, the DDI alone overstates the evidence for a double dissociation. Reporting the four deficits and the crossover criterion, as pre-registered, avoids this.
+
+\paragraph{The hub lesson.}
+Besag--Clifford sampling guarantees exactness, not replicability. When the swap chain moves little from its starting point within the swap budget, the draws from one hub sample a neighbourhood of that hub rather than the whole null set. Two valid tests can then disagree because they condition on different hubs. Our power study, built on per-hub estimates of $\pi$, promised near-certain detection for two tests that then failed. This is a general caution for connectome null-model studies: report the between-hub variance, use multi-hub designs with dependence-robust $p$-value combination~\citep{vovk2020}, and run mixing diagnostics.
+
+\paragraph{The value of pre-registration.}
+Without the pre-registered confirmatory rerun, the lesion-DDI rung-5 rejection ($p = 0.005$) would have been reported as evidence that the lesion pattern is wiring-specific. The confirmatory design, with fresh draws, fresh simulation noise, fresh matched controls and fixed rules, exposed the non-replication and pointed to its cause.
+
+\paragraph{RL.}
+A weight-only learner on the native wiring can raise task performance above native while keeping the brain in the same activity regime, but it trades off untrained behaviours that share circuitry with the trained ones (the antennal lobe for CO$_2$; central-brain-intrinsic blocks for song). The ordering random $<$ native $<$ RL on trained tasks, and random $<$ RL $<$ native on untrained tasks, suggests that native weights are a compromise across many behaviours rather than an optimum for any single one.
+
+% =============================================================================================
+\section{Limitations}
+% =============================================================================================
+\begin{itemize}
+\item \textbf{Model class.} Current-based LIF with synapse-count weights and predicted signs; no neuromodulation, gap junctions, plasticity, dendritic computation or extrasynaptic signalling~\citep{randi2023}. Claims concern what the wiring implies under this model, not measured behaviour.
+\item \textbf{Readouts.} The looming readout has only 2 neurons (DNp01), so its rates move in coarse steps. Courtship fell below the response gate and is descriptive only.
+\item \textbf{Hub dependence.} All Monte Carlo results condition on a single hub per rung and run seed. H1$_5$ and H-SEP$_3$ replicated across two seeds, but not yet across many hubs.
+\item \textbf{Rungs 1--2} are uninformative on MaleCNS because every draw fails the activity guard.
+\item \textbf{Single connectome.} All results use MaleCNS. Replication on FlyWire (female) would separate wiring principles from specimen-specific features and reconstruction differences.
+\item \textbf{Validation against data.} Only the $\gamma$KC appendix compares with recordings, and it has 3 flies.
+\item \textbf{RL.} The v2 results come from a 15-iteration pilot. The task-performance metric is RL's own objective, and band edges are set from native responses.
+\end{itemize}
+
+% =============================================================================================
+\section{Future work}\label{sec:future}
+% =============================================================================================
+\begin{enumerate}
+\item \textbf{Multi-hub robustness test.} Draw $H=20$ independent hubs $\times$ 50 draws at rungs 4--5 for H1 and lesion DDI. Estimate the hub-to-hub distribution of $\pi$, combine $p$-values with a dependence-robust rule (twice the mean, or twice the median)~\citep{vovk2020}, and pre-register the combination rule. Add mixing diagnostics (turnover versus swap budget) and consider raising the rung 5 swap budget.
+\item \textbf{Cross-connectome replication.} Run the full pipeline (same tasks, lesions and ladder) on FlyWire. Agreement between two individuals and sexes would support conclusions about fly wiring rather than about one specimen. The gap between connectomes also gives a biological reference for the size of shuffle effects.
+\item \textbf{Anchoring to recorded activity.} Compare simulated spontaneous and evoked activity with whole-brain imaging (Brezovec et al.~\citep{brezovec2024}, DANDI 000727; Aimon et al.~\citep{aimon2019}) at the region level, and ask whether the native wiring predicts real activity better than rungs 3--5. Then fit a small set of per-cell-type parameters on a fixed connectome~\citep{beiran2024,lappalainen2024} and use the fit gap between native and shuffled graphs as a data-anchored measure of wiring specificity. Score in-silico experiments against recordings and noise ceilings, as done for TRIBE v2~\citep{dascoli2026tribe}.
+\item \textbf{Random versus native starting points for learning.} Train the same RL or fitting procedure from a ladder of initial graphs: Erd\H{o}s--R\'enyi~\citep{erdos1959}, matched-statistics random graphs (configuration, stochastic block, Watts--Strogatz~\citep{wattsstrogatz1998}), rungs 3--5 and native. Measure sample efficiency, final performance, fit to data and the distance travelled in weight space~\citep{jin2026flygm}, with multiple hubs and seeds.
+\item \textbf{Mechanism of $\gamma$KC disinhibition.} Trace the KC$\to$MBON and APL inhibitory loops and test with targeted sub-lesions.
+\item \textbf{More recordings for the appendix.} About 15 flies are needed for 80\% power on the mean difference.
+\item \textbf{RL consolidation.} Run full v2 training with explicit retention constraints on untrained tasks (CO$_2$, song, backward walk), and evaluate on independent hubs.
+\end{enumerate}
+
+% =============================================================================================
+\section{Conclusion}
+% =============================================================================================
+A graded ladder of constrained randomizations, applied to whole-brain simulations of the complete male fly CNS, separates what each level of wiring structure explains. Per-neuron degrees and strengths are needed for stable dynamics. Region- and space-level organisation is enough for task-separable representations. Specific partner identities are needed for the strength of sensory-to-output transmission. Native lesions show a robust single dissociation together with mushroom-body disinhibition. The apparent wiring-specificity of the lesion pattern did not survive a pre-registered confirmatory rerun, and we traced the discrepancy to single-hub Monte Carlo nulls, an issue that affects any study using Markov-chain randomizations of large graphs. Finally, weight-only RL on the native wiring improves trained behaviours beyond native at the cost of untrained ones. Together, these results provide a statistically careful basis for asking which aspects of a connectome matter, and a roadmap for anchoring such conclusions to recorded brain activity.
+
+% =============================================================================================
+\section{Methods}
+% =============================================================================================
+
+\subsection{Connectome}
+MaleCNS v1.0 was loaded from flat binary files (neuron table, signed transmitter predictions, CSR graph). Connections with fewer than five synapses were removed, leaving 165{,}122 neurons and 6{,}206{,}071 directed edges. Edge weight equals synapse count, and each neuron's sign (excitatory $+1$, inhibitory $-1$) comes from its predicted neurotransmitter. Regions are superclasses (for example visual projection, central-brain intrinsic, central-brain sensory, VNC efferent), and soma coordinates come in the source units of the dataset. The graph's spectral radius is 3{,}777, versus 152 for an Erd\H{o}s--R\'enyi graph of the same size and edge density, and its participation ratio is 12.7.
+
+\subsection{Leaky integrate-and-fire simulator}
+Each neuron obeys
+\[
+\tau_m \frac{dV_i}{dt} = -(V_i - V_\text{rest}) + I_i^\text{syn}(t) + I_i^\text{bg}(t) + I_i^\text{stim}(t) + \sigma\,\xi_i(t),
+\qquad
+\tau_s \frac{dI^\text{syn}_i}{dt} = -I^\text{syn}_i + w_\text{s} \sum_j g_j\,s_j\,W_{ij} \sum_k \delta(t - t_j^k),
+\]
+with a spike and reset to $V_\text{reset}$ when $V_i \ge V_\text{th}$, followed by a refractory period. Here $g_j = 1$ for excitatory and $g_j = g_\text{inh}$ for inhibitory presynaptic neurons. Parameters: $\Delta t = 0.5$\,ms; trial 1{,}000\,ms; stimulus onset 250\,ms; $\tau_m = 20$\,ms; $\tau_s = 5$\,ms; $V_\text{rest} = V_\text{reset} = -52$\,mV; $V_\text{th} = -45$\,mV; refractory 2\,ms; $w_\text{s} = 0.15$; $g_\text{inh} = 1.1$; Poisson background at 25\,Hz with amplitude 4.5; noise SD 1.0. Synaptic input is accumulated event by event (sparse spike propagation); spike counts were verified to be identical to the original dense kernel on MaleCNS. Every trial is paired: the blank run uses the same seed with the stimulus turned off. The task score is the readout cells' mean rate over the last 750\,ms, stimulus minus blank ($\Delta$rate).
+
+\subsection{Tasks and drive calibration}
+Drives are constant (vinegar), ramped (looming, 30\% to 100\%) or combined with a modulatory input (female fly: LC10a plus pC1). Drive amplitudes were calibrated on the intact graph so that the driven input population fires at 40\,Hz (looming 34, vinegar 30, female fly 39), using the input population only. The same calibrated drives were applied to every wiring and lesion.
+
+\subsection{Activity guard}
+For every job, the stimulus and blank runs are compared with the corresponding native runs of the same task and seed. A run fails if the whole-brain rate ratio is outside [0.25, 2.5], if fewer than 1\% of neurons are active, if the mean rate exceeds 200\,Hz, or if any region with at least 200 cells has a rate ratio outside [0.25, 2.5]. The 200-cell floor was pre-registered. Failed draws count as exceedances in every rank test.
+
+\subsection{Randomization rungs}
+Rungs 1 and 2 sample distinct off-diagonal positions for the off-diagonal edges (rung 2 separately per presynaptic sign class) and assign them a random permutation of the original weights. Rungs 3--5 run equal-weight target-swap chains. Edges are bucketed by weight (rung 3), by (weight, target region, source region) (rung 4), or additionally restricted to edges of length $\le R$ (rung 5; longer native edges are fixed). A swap picks a bucket with probability proportional to its number of edge pairs, picks two edges, and is accepted if it creates no self-loop or duplicate and, for rung 5, if both new edges have length $\le R$. The budget is $\max(100, 10|E|)$ attempts. $R = 20{,}000$ source units (160\,$\mu$m) was pre-registered from the median same-superclass, same-hemisphere soma distance.
+
+\subsection{Besag--Clifford draws}
+For rung $r$ and run seed $s$, a generator seeded from $(s, r)$ produces a hub seed and $B$ draw seeds. The hub is $\text{rewire}_r(G_0; \text{hub seed})$ and draw $b$ is $\text{rewire}_r(\text{hub}; \text{seed}_b)$. Under $H_0$, $G_0$ and the draws are exchangeable~\citep{besag1989}. Every rewired graph is fingerprinted with SHA-256 for reproducibility.
+
+\subsection{Monte Carlo rank test, Holm correction and relevance}
+For a statistic $T$, $k = \#\{b: T(G_b) \ge T(G_0)\} + \#\{\text{invalid } b\}$ and $p = (1+k)/(B+1)$. Decisions require at least 99 valid draws per rung. Holm's step-down procedure~\citep{holm1979} controls the family-wise error rate over the five rungs at $\alpha = 0.05$. Because rungs 1--2 give $p = 1$, the informative rungs face thresholds of $0.05/5 = 1\%$, $0.05/4 = 1.25\%$ and $0.05/3 = 1.67\%$. The exceedance probability $\pi$ is estimated by $\hat\pi = k/B$ with the Clopper--Pearson interval~\citep{clopper1934}. Effects are reported as the raw difference $T(G_0) - \bar T$ and Glass's $\Delta = (T(G_0) - \bar T)/s_T$~\citep{glass1981}, both with 4{,}000-sample bootstrap CIs~\citep{efron1993}.
+
+\subsection{Lesions, matched controls and the dissociation index}
+Lesions silence all outgoing synapses of the target set: A = $\gamma$ Kenyon cells (KCg; 1{,}557 cells), B = LPLC2 and LC4 (311 cells). Each lesion has a random control mask of the same size, drawn within (region, degree-quartile) strata and excluding readout and lesion-target cells. Lesions are applied after rewiring. For lesion $L$, task $T$ and graph--seed pair, the deficit is $d(L,T) = \Delta\text{rate}_\text{intact} - \Delta\text{rate}_L$, and the specific deficit is $d'(L,T) = d(L,T) - d(L_\text{ctrl},T)$. The dissociation index is
+\[
+\DDI = \underbrace{[d'(A,\text{vin}) - d'(A,\text{loom})]}_{\text{A selectivity}} + \underbrace{[d'(B,\text{loom}) - d'(B,\text{vin})]}_{\text{B selectivity}}.
+\]
+A crossover (double dissociation) additionally requires $d'(A,\text{vin}) > 0$, $d'(B,\text{loom}) > 0$ and both brackets positive. Native inference uses the exact one-sided sign-flip test on per-seed DDIs (full enumeration for $n \le 16$; otherwise 10{,}000 random flips with add-one correction). The shuffle test uses one DDI per graph, averaged over seeds.
+
+\subsection{NMF latent analysis}
+Population activity (cell-type-grouped rates) from all valid intact jobs, native and shuffled, was factorized with NMF~\citep{leeseung1999} after excluding directly driven input and modulator cells. The number of components is the smallest $k$ reaching 90\% explained variance, capped at 12 (run A: $k=12$, 81\%; run C: $k=7$, 90\%). Separability per graph is the mean pairwise cosine distance between task centroids. A graph is invalid if any task centroid has norm below 10\% of the median centroid norm over valid graphs. The latent DDI applies the DDI formula to latent activity.
+
+\subsection{Known-null calibration}
+For each rung, 500 structureless synthetic graphs (where $H_0$ holds by construction) were each ranked among 19 draws of the rung at the production swap budget. The checks are uniformity of the ranks (5-bin $\chi^2$, $p \ge 0.01$) and no excess rejections at $\alpha = 0.05$ (one-sided binomial, $p \ge 0.01$). The calibration seed is fixed at 0 for confirmatory runs.
+
+\subsection{Power and confidence-interval study}
+Holm power for $B$ draws per rung was obtained by simulating $k_r \sim \mathrm{Binomial}(B, \pi_r)$ for all rungs jointly, with $p_{1,2} = 1$, and applying Holm. We report power at $\hat\pi$, at the upper 95\% bound of $\pi$, and assurance (power averaged over a Jeffreys $\mathrm{Beta}(k+\tfrac12, B-k+\tfrac12)$ posterior). Native sign-flip power was obtained by resampling per-seed DDIs. Calibration power is the probability that the excess test flags a method with a true false-positive rate of 7.5\% or 10\%. Appendix effect sizes are Hedges' $g$, Cliff's $\delta$~\citep{cliff1993} and the Welch test. The analysis script reproduces every reported $p$ and Holm value exactly.
+
+\subsection{Run designs}
+\begin{table}[H]
+\centering\small
+\caption{Runs. Guard failures are counts of failed jobs at rungs 1, 2, 3, 4, 5.}\label{tab:runs}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}p{2.9cm}Xrrp{2.2cm}p{3.1cm}@{}}
+\toprule
+Run & Purpose & Draws/rung & Seeds & Tasks & Guard failures (rungs 1--5)\\
+\midrule
+100 draws, original guard & first full design & 100 & 2 & loom, vin, court & 3000, 3000, 2594, 2562, 2225\\
+100 draws, re-analysis & pre-registered guard and H1 tasks & 100 & 2 & same & 3000, 3000, 0, 0, 0\\
+1{,}000 draws & lower $p$ floor & 1{,}000 & 2 & same & 30000, 30000, 0, 3, 0\\
+12 native seeds & native lesion test & -- & 12 & same & 0/180 native\\
+Confirmatory A & H1 + separability & 5{,}000 & 2 & same (H1: loom, vin) & all rung 1--2; 0 at 3--5\\
+Confirmatory B & lesion DDI & 1{,}000 & 4 & loom, vin & 40000, 39999, 0, 0, 0\\
+Confirmatory C & native lesions & -- & 32 & loom, vin, court & 0/480 native\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Reinforcement learning}
+Policy parameters $\theta$ (one per block, the $\log_2$ gain) are clipped to $[-1, 1]$ and map to gains $g = 2^{\theta} \in [0.5, 2]$. Antithetic NES estimates $\nabla_\theta \mathbb{E}[R]$ from $\pm\sigma\epsilon$ perturbations evaluated with common random numbers, and updates with Adam. Version 2 used 62 antithetic candidates per iteration, $\sigma$ annealed from 0.2 to 0.05, learning rate from 0.03 to 0.01 (cosine), 2 seeds and 2 stratified drives per task. Band credit per task is $1 - \min(\log_2 \text{distance to band}, 4)$ with $\epsilon = 0.5$\,Hz, and tasks combine by soft minimum ($\tau = 0.5$). The cross-talk penalty (weight 0.5) is the normalised rise of each non-target trained readout under each stimulus. The do-no-harm penalty (weight 2.0) is the mean over neuron groups of at least 20 cells of $|\log_2((r+1)/(r_0+1))|$ on blank trials, capped at 2. Splits: training drives $\times$0.8--1.2 on fresh seeds; validation $\times$0.7/$\times$1.3 plus LC4 escape and backward walk; test on 8 held-out seeds, with CO$_2$ avoidance, courtship song, reward DAN and punishment DAN used only at test.
+
+\section*{Data and code availability}
+Code, result tables (including per-graph statistics for every run) and the scripts that generate every figure and table in this report are in the project repository (\texttt{Connectome-male-cns}, branch with the confirmatory results; RL code on the RL branch). Large per-graph tables are stored with Git LFS. Raw per-simulation archives are available on request.
+
+\section*{Author contributions}
+[To be completed.]
+
+\section*{Competing interests}
+[To be completed.]
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+% =============================================================================================
+\appendix
+\clearpage
+\section{Glossary}\label{app:glossary}
+\begin{description}[leftmargin=0pt,itemsep=2pt]
+\item[Rung] One null model of the randomization ladder (Section~\ref{sec:ladder}).
+\item[Draw] One randomized graph sampled from a rung.
+\item[Hub] The intermediate graph from which all Besag--Clifford draws of a rung are generated.
+\item[$\pi$ (exceedance probability)] Share of shuffled graphs scoring at least as high as the native graph; small $\pi$ means native is exceptional.
+\item[Holm correction] Step-down family-wise error control over the five rungs.
+\item[Relevant] Holm-significant and upper 95\% CI of $\pi$ at most 1\%.
+\item[Glass's $\Delta$] (native $-$ shuffle mean) / shuffle SD.
+\item[Deficit, specific deficit] Intact minus lesioned response; minus the matched-control deficit.
+\item[DDI] Double-dissociation index (Methods); positive when lesions on balance impair their own task.
+\item[Crossover] Both lesions impair their own task; required for a double dissociation.
+\item[Activity guard] Check that rewired or lesioned networks stay within the native activity regime.
+\item[Known-null calibration] Test of the rank-test machinery on graphs where $H_0$ holds by construction.
+\item[Assurance] Power averaged over the posterior uncertainty in $\pi$.
+\end{description}
+
+\section{Outcome map for every hypothesis}\label{app:outcomes}
+For each shuffle test and rung there are five possible outcomes:
+\begin{description}[leftmargin=0pt,itemsep=2pt]
+\item[O1: significant and relevant] Holm $p \le 0.05$ and upper CI of $\pi \le 1\%$; native beats at least 99\% of shuffles.
+\item[O2: significant, not relevant] Holm $p \le 0.05$ but upper CI $> 1\%$; detectable but modest.
+\item[O3: inconclusive] Not significant; the CI of $\pi$ straddles the cut-off.
+\item[O4: conclusive null] Not significant; the CI lies above the cut-off, so the rung's invariants reproduce the effect.
+\item[O5: withheld] Calibration failure, native guard or response-gate failure, or fewer than 99 valid draws.
+\end{description}
+For H-NAT the outcomes are double dissociation ($p\le0.05$, crossover), single dissociation ($p \le 0.05$, no crossover), no dissociation ($p > 0.05$), or withheld (fewer than 5 seeds, or control-matching failure).
+
+\begin{table}[H]
+\centering\small
+\caption{Confirmatory outcomes.}
+\begin{tabular}{lccc}
+\toprule
+Test & Rung 3 & Rung 4 & Rung 5\\
+\midrule
+H1 & O4 (14.9\% [13.9, 15.9]) & O4 (1.88\% [1.52, 2.30]) & \textbf{O1} (0/5{,}000; $\Delta$ 41.5)\\
+NMF separability & \textbf{O1} (0.10\% [0.03, 0.23]) & O4 (1.88\%) & O4 (10.9\%)\\
+Lesion DDI & O4 (16.1\%) & O3 (1.1\% [0.55, 1.96]) & O4 for this hub (5.8\% [4.4, 7.4])\\
+Latent DDI (descr.) & O4 (80.5\%) & O4 (74.4\%) & O4 (70.3\%)\\
+\midrule
+H-NAT & \multicolumn{3}{c}{\textbf{Single dissociation}: DDI 14.1\,Hz [12.0, 16.3], $p = 10^{-4}$, crossover false}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Full result tables}\label{app:tables}
+{\footnotesize\setlength{\tabcolsep}{2.6pt}\input{tables/mc_tests.tex}}
+\input{tables/native.tex}
+\input{tables/calibration.tex}
+\input{tables/rl_ordering.tex}
+
+\section{Project timeline}\label{app:timeline}
+\begin{enumerate}[itemsep=1pt]
+\item \textbf{Pipeline and synthetic validation.} Modular framework (data, wiring rungs, simulator, runner, aggregation, hypothesis tests, lesions, NMF); 150-neuron synthetic tests.
+\item \textbf{MaleCNS pilot.} All responses were below 1\,Hz because of weak drive (LPLC2 at 3.6\,Hz). Input-only drive calibration raised looming to 15.7\,Hz and vinegar to 2.35\,Hz; courtship stayed at 0.17\,Hz.
+\item \textbf{Native 2$\times$2 (8 seeds).} Single dissociation, no crossover.
+\item \textbf{Full design, 100 draws} ($R = 20{,}000$). Blocked by four issues: all H1 draws invalid (tiny-region guard failures), calibration failures at rungs 3 and 5, courtship below gate, 1 of 2 native seeds valid.
+\item \textbf{Pre-registered fixes and re-analysis.} 200-cell guard floor, two-task H1, 500-graph calibration, 12 native seeds. H1 and DDI rejected rung 5 at the $1/101$ floor; separability rejected rung 3.
+\item \textbf{1{,}000 draws per rung.} H1 rejected rungs 4--5; DDI rejected rung 5; separability rejected rung 3.
+\item \textbf{Power, effect-size and CI study} of every run, including the appendix.
+\item \textbf{Pre-registered confirmatory rerun} (seed 20261213). H1$_5$, separability$_3$ and native lesions confirmed; H1$_4$ and DDI$_5$ not; hub dependence identified.
+\item \textbf{RL arm.} v1 generalist; v2 pilot with band reward; random $<$ native $<$ RL comparison.
+\end{enumerate}
+
+\section{Additional RL figures}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/rl/rl_vs_shuffle_untrained.png}
+\caption{Untrained tasks: response relative to native for rung 3--5 shuffles (100 rebuilt draws per rung) and the RL model.}
+\end{figure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/rl/rl_v1_test_retention.png}
+\caption{RL v1 generalist: held-out test retention for trained and unseen tasks, compared with single-task specialists and a size-matched random gain control.}
+\end{figure}
+
+\end{document}
