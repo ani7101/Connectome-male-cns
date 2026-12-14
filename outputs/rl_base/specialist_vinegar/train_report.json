@@ -1,0 +1,110 @@
+{
+  "command": "train",
+  "args": {
+    "command": "train",
+    "synthetic": "False",
+    "data_dir": "input",
+    "drive_calibration": "config/malecns_drive_calibration.json",
+    "duration_ms": "None",
+    "min_block_edges": "20",
+    "n_jobs": "32",
+    "out_dir": "outputs/specialist_vinegar",
+    "seed": "0",
+    "tasks": "['vinegar']",
+    "name": "specialist_vinegar",
+    "iterations": "30",
+    "pop_size": "16",
+    "seeds_per_iter": "2",
+    "val_every": "3",
+    "sigma": "0.2",
+    "lr": "0.05",
+    "top_k": "3",
+    "cap": "1.0",
+    "models": "None",
+    "unseen": "['lc4_escape', 'co2_avoidance', 'reward_dan', 'punishment_dan', 'courtship_song', 'backward_walk']",
+    "test_seeds": "8",
+    "seeds": "4"
+  },
+  "source": {
+    "synthetic": false,
+    "data_dir": "input",
+    "calibration": "config/malecns_drive_calibration.json",
+    "duration_ms": null
+  },
+  "graph": {
+    "n_neurons": 165122,
+    "nnz": 6206071,
+    "wiring_fingerprint": "3b2110f0a6a52eb7f565211d79f62b8247a96b811596aa1001f18557d82877e8"
+  },
+  "elapsed_min": 26.536533828576406,
+  "tasks": [
+    "vinegar"
+  ],
+  "targets_hz": {
+    "vinegar": 2.501007556915283
+  },
+  "val_targets_hz": {
+    "vinegar_x0.7": 1.6670697927474976,
+    "vinegar_x1.3": 2.6199114322662354
+  },
+  "blocks": 242,
+  "models": [
+    "outputs/specialist_vinegar/models/specialist_vinegar_top1.json",
+    "outputs/specialist_vinegar/models/specialist_vinegar_top2.json",
+    "outputs/specialist_vinegar/models/specialist_vinegar_top3.json"
+  ],
+  "checkpoints": [
+    {
+      "iteration": 3,
+      "val_reward": 0.979705472030024,
+      "train_reward": 0.9808506281084272
+    },
+    {
+      "iteration": 6,
+      "val_reward": 0.9777734666476322,
+      "train_reward": 0.9779680242227382
+    },
+    {
+      "iteration": 15,
+      "val_reward": 0.9772212220064302,
+      "train_reward": 0.9764225616283864
+    },
+    {
+      "iteration": 30,
+      "val_reward": 0.9772195540993388,
+      "train_reward": 0.9757675177774946
+    },
+    {
+      "iteration": 12,
+      "val_reward": 0.9757577037829377,
+      "train_reward": 0.9745921287012465
+    },
+    {
+      "iteration": 21,
+      "val_reward": 0.9756403033778251,
+      "train_reward": 0.9742829094601568
+    },
+    {
+      "iteration": 18,
+      "val_reward": 0.9753936130424627,
+      "train_reward": 0.9768257510494678
+    },
+    {
+      "iteration": 27,
+      "val_reward": 0.9743992862768227,
+      "train_reward": 0.9739118479832781
+    },
+    {
+      "iteration": 24,
+      "val_reward": 0.9739997538115925,
+      "train_reward": 0.9746769980710053
+    },
+    {
+      "iteration": 9,
+      "val_reward": 0.9738079739984211,
+      "train_reward": 0.9741869483008205
+    }
+  ],
+  "train_gain_last5": 0.022392514853111577,
+  "val_gain_top1": -0.020294527969975995
+}

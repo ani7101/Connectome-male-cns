@@ -1,0 +1,28 @@
+{
+  "command": "shuffles",
+  "main_run": {
+    "seed": 20261213,
+    "radius": 20000.0,
+    "n_seeds": 2,
+    "h1_tasks": [
+      "looming_threat",
+      "vinegar"
+    ]
+  },
+  "source": {
+    "synthetic": false,
+    "data_dir": "input",
+    "calibration": "config/malecns_drive_calibration.json",
+    "duration_ms": null
+  },
+  "elapsed_min": 37.22193995714188,
+  "rung": "rung4_region_swap",
+  "draws": [
+    0,
+    100
+  ],
+  "hub_seed": 1472409716,
+  "radius": 20000.0,
+  "runs": 800,
+  "fingerprints_checked": 100
+}

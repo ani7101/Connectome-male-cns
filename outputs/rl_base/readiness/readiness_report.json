@@ -1,0 +1,123 @@
+{
+  "command": "readiness",
+  "args": {
+    "command": "readiness",
+    "synthetic": "False",
+    "data_dir": "input",
+    "drive_calibration": "config/malecns_drive_calibration.json",
+    "duration_ms": "None",
+    "min_block_edges": "20",
+    "n_jobs": "32",
+    "out_dir": "outputs/readiness",
+    "seed": "0",
+    "tasks": "None",
+    "name": "generalist",
+    "iterations": "30",
+    "pop_size": "16",
+    "seeds_per_iter": "2",
+    "val_every": "3",
+    "sigma": "0.2",
+    "lr": "0.05",
+    "top_k": "3",
+    "cap": "1.0",
+    "models": "None",
+    "unseen": "['lc4_escape', 'co2_avoidance', 'reward_dan', 'punishment_dan', 'courtship_song', 'backward_walk']",
+    "test_seeds": "8",
+    "seeds": "4"
+  },
+  "source": {
+    "synthetic": false,
+    "data_dir": "input",
+    "calibration": "config/malecns_drive_calibration.json",
+    "duration_ms": null
+  },
+  "graph": {
+    "n_neurons": 165122,
+    "nnz": 6206071,
+    "wiring_fingerprint": "3b2110f0a6a52eb7f565211d79f62b8247a96b811596aa1001f18557d82877e8"
+  },
+  "elapsed_min": 1.1063092867533366,
+  "readiness": [
+    {
+      "task": "looming_threat",
+      "delta_hz": 14.000000238418579,
+      "sd_hz": 3.925227303660092,
+      "n_input": 185,
+      "n_readout": 2,
+      "passed": true,
+      "responds_1hz": true
+    },
+    {
+      "task": "female_fly",
+      "delta_hz": 0.0833333358168602,
+      "sd_hz": 0.1666666716337204,
+      "n_input": 275,
+      "n_readout": 4,
+      "passed": true,
+      "responds_1hz": false
+    },
+    {
+      "task": "vinegar",
+      "delta_hz": 2.4298670887947083,
+      "sd_hz": 0.11655236698381409,
+      "n_input": 157,
+      "n_readout": 1654,
+      "passed": true,
+      "responds_1hz": true
+    },
+    {
+      "task": "lc4_escape",
+      "delta_hz": 207.72222900390625,
+      "sd_hz": 20.953697750127173,
+      "n_input": 126,
+      "n_readout": 6,
+      "passed": true,
+      "responds_1hz": true
+    },
+    {
+      "task": "co2_avoidance",
+      "delta_hz": 10.000000476837158,
+      "sd_hz": 0.6085795167155601,
+      "n_input": 55,
+      "n_readout": 4,
+      "passed": true,
+      "responds_1hz": true
+    },
+    {
+      "task": "reward_dan",
+      "delta_hz": 0.9896911531686783,
+      "sd_hz": 0.19471688072669635,
+      "n_input": 316,
+      "n_readout": 97,
+      "passed": true,
+      "responds_1hz": false
+    },
+    {
+      "task": "punishment_dan",
+      "delta_hz": 0.5945015102624893,
+      "sd_hz": 0.15321947064444758,
+      "n_input": 16,
+      "n_readout": 97,
+      "passed": true,
+      "responds_1hz": false
+    },
+    {
+      "task": "courtship_song",
+      "delta_hz": 11.161616563796997,
+      "sd_hz": 3.3333333208103837,
+      "n_input": 2,
+      "n_readout": 33,
+      "passed": true,
+      "responds_1hz": true
+    },
+    {
+      "task": "backward_walk",
+      "delta_hz": 1.3888889327645302,
+      "sd_hz": 1.6765141798913066,
+      "n_input": 4,
+      "n_readout": 6,
+      "passed": true,
+      "responds_1hz": true
+    }
+  ]
+}

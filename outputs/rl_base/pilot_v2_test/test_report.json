@@ -1,0 +1,1428 @@
+{
+  "command": "test",
+  "args": {
+    "command": "test",
+    "synthetic": "False",
+    "data_dir": "input",
+    "drive_calibration": "config/malecns_drive_calibration.json",
+    "duration_ms": "None",
+    "min_block_edges": "20",
+    "max_log2_gain": "1.0",
+    "n_jobs": "32",
+    "out_dir": "outputs/pilot_v2_test",
+    "seed": "0",
+    "tasks": "None",
+    "val_tasks": "['lc4_escape', 'backward_walk']",
+    "name": "generalist",
+    "iterations": "60",
+    "pop_size": "62",
+    "seeds_per_iter": "2",
+    "scales_per_task": "2",
+    "val_every": "3",
+    "sigma": "0.2",
+    "sigma_end": "0.05",
+    "lr": "0.03",
+    "lr_end": "0.01",
+    "top_k": "3",
+    "band": "[1.0, 1.5]",
+    "keep_band": "[0.8, 1.25]",
+    "female_band": "[3.0, 10.0]",
+    "tau": "0.5",
+    "sel_weight": "0.5",
+    "harm_weight": "2.0",
+    "cost": "0.25",
+    "models": "[PosixPath('outputs/pilot_v2/models/pilot_top1.json'), PosixPath('outputs/pilot_v2/models/pilot_top2.json'), PosixPath('outputs/pilot_v2/models/pilot_top3.json'), PosixPath('outputs/generalist/models/generalist_top1.json')]",
+    "unseen": "['lc4_escape', 'backward_walk', 'co2_avoidance', 'courtship_song', 'reward_dan', 'punishment_dan']",
+    "test_seeds": "8",
+    "seeds": "4",
+    "reward": "Reward(band=(1.0, 1.5), keep_band=(0.8, 1.25), abs_bands=(('female_fly', 3.0, 10.0),), slack_hz=1.0, eps_hz=0.5, max_miss=4.0, tau=0.5, sel=0.5, harm=2.0, cost=0.25)"
+  },
+  "source": {
+    "synthetic": false,
+    "data_dir": "input",
+    "calibration": "config/malecns_drive_calibration.json",
+    "duration_ms": null
+  },
+  "graph": {
+    "n_neurons": 165122,
+    "nnz": 6206071,
+    "wiring_fingerprint": "3b2110f0a6a52eb7f565211d79f62b8247a96b811596aa1001f18557d82877e8"
+  },
+  "elapsed_min": 7.107300106684367,
+  "test_seeds": [
+    2100000001,
+    2100000002,
+    2100000003,
+    2100000004,
+    2100000005,
+    2100000006,
+    2100000007,
+    2100000008
+  ],
+  "reward": {
+    "band": [
+      1.0,
+      1.5
+    ],
+    "keep_band": [
+      0.8,
+      1.25
+    ],
+    "abs_bands": [
+      [
+        "female_fly",
+        3.0,
+        10.0
+      ]
+    ],
+    "slack_hz": 1.0,
+    "eps_hz": 0.5,
+    "max_miss": 4.0,
+    "tau": 0.5,
+    "sel": 0.5,
+    "harm": 2.0,
+    "cost": 0.25
+  },
+  "summary": [
+    {
+      "model": "base",
+      "task": "looming_threat",
+      "split": "train_task",
+      "delta_hz": 13.166666693985462,
+      "base_hz": 13.166666693985462,
+      "retention": 1.0,
+      "retention_ci95": [
+        1.0,
+        1.0
+      ],
+      "band_lo_hz": 13.166666693985462,
+      "band_hi_hz": 19.750000040978193,
+      "in_band": true,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.0
+    },
+    {
+      "model": "base",
+      "task": "female_fly",
+      "split": "train_task",
+      "delta_hz": -0.1666666679084301,
+      "base_hz": -0.1666666679084301,
+      "retention": 1.0,
+      "retention_ci95": null,
+      "band_lo_hz": 3.0,
+      "band_hi_hz": 10.0,
+      "in_band": false,
+      "informative": false,
+      "passed": true,
+      "blank_harm": 0.0
+    },
+    {
+      "model": "base",
+      "task": "vinegar",
+      "split": "train_task",
+      "delta_hz": 2.404373259514462,
+      "base_hz": 2.404373259514462,
+      "retention": 1.0,
+      "retention_ci95": [
+        1.0,
+        1.0
+      ],
+      "band_lo_hz": 2.404373259514462,
+      "band_hi_hz": 3.606559889271693,
+      "in_band": true,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.0
+    },
+    {
+      "model": "base",
+      "task": "lc4_escape",
+      "split": "val_task",
+      "delta_hz": 191.5277775004506,
+      "base_hz": 191.5277775004506,
+      "retention": 1.0,
+      "retention_ci95": [
+        1.0,
+        1.0
+      ],
+      "band_lo_hz": 153.2222220003605,
+      "band_hi_hz": 239.40972187556326,
+      "in_band": true,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.0
+    },
+    {
+      "model": "base",
+      "task": "backward_walk",
+      "split": "val_task",
+      "delta_hz": 2.4722222313284874,
+      "base_hz": 2.4722222313284874,
+      "retention": 1.0,
+      "retention_ci95": [
+        1.0,
+        1.0
+      ],
+      "band_lo_hz": 1.97777778506279,
+      "band_hi_hz": 3.4722222313284874,
+      "in_band": true,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.0
+    },
+    {
+      "model": "base",
+      "task": "co2_avoidance",
+      "split": "test_task",
+      "delta_hz": 9.500001356005669,
+      "base_hz": 9.500001356005669,
+      "retention": 1.0,
+      "retention_ci95": [
+        1.0,
+        1.0
+      ],
+      "band_lo_hz": 7.600001084804536,
+      "band_hi_hz": 11.875001695007086,
+      "in_band": true,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.0
+    },
+    {
+      "model": "base",
+      "task": "courtship_song",
+      "split": "test_task",
+      "delta_hz": 12.848484901316237,
+      "base_hz": 12.848484901316237,
+      "retention": 1.0,
+      "retention_ci95": [
+        1.0,
+        1.0
+      ],
+      "band_lo_hz": 10.27878792105299,
+      "band_hi_hz": 16.060606126645297,
+      "in_band": true,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.0
+    },
+    {
+      "model": "base",
+      "task": "reward_dan",
+      "split": "test_task",
+      "delta_hz": 0.8556704954388216,
+      "base_hz": 0.8556704954388216,
+      "retention": 1.0,
+      "retention_ci95": null,
+      "band_lo_hz": 0.6845363963510573,
+      "band_hi_hz": 1.8556704954388215,
+      "in_band": true,
+      "informative": false,
+      "passed": true,
+      "blank_harm": 0.0
+    },
+    {
+      "model": "base",
+      "task": "punishment_dan",
+      "split": "test_task",
+      "delta_hz": 0.5206189270793777,
+      "base_hz": 0.5206189270793777,
+      "retention": 1.0,
+      "retention_ci95": null,
+      "band_lo_hz": 0.4164951416635022,
+      "band_hi_hz": 1.5206189270793777,
+      "in_band": true,
+      "informative": false,
+      "passed": true,
+      "blank_harm": 0.0
+    },
+    {
+      "model": "pilot_top1",
+      "task": "looming_threat",
+      "split": "train_task",
+      "delta_hz": 24.58333333581686,
+      "base_hz": 13.166666693985462,
+      "retention": 1.867088603909639,
+      "retention_ci95": [
+        1.6157793690754694,
+        2.2615789319404787
+      ],
+      "band_lo_hz": 13.166666693985462,
+      "band_hi_hz": 19.750000040978193,
+      "in_band": false,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.07276612779859278
+    },
+    {
+      "model": "pilot_top1",
+      "task": "female_fly",
+      "split": "train_task",
+      "delta_hz": 2.8749999962747097,
+      "base_hz": -0.1666666679084301,
+      "retention": -17.249999849125743,
+      "retention_ci95": null,
+      "band_lo_hz": 3.0,
+      "band_hi_hz": 10.0,
+      "in_band": false,
+      "informative": false,
+      "passed": true,
+      "blank_harm": 0.07276612779859278
+    },
+    {
+      "model": "pilot_top1",
+      "task": "vinegar",
+      "split": "train_task",
+      "delta_hz": 2.7318621876738525,
+      "base_hz": 2.404373259514462,
+      "retention": 1.136205527516773,
+      "retention_ci95": [
+        1.1001961792194395,
+        1.169008199543985
+      ],
+      "band_lo_hz": 2.404373259514462,
+      "band_hi_hz": 3.606559889271693,
+      "in_band": true,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.07276612779859278
+    },
+    {
+      "model": "pilot_top1",
+      "task": "lc4_escape",
+      "split": "val_task",
+      "delta_hz": 178.444444236656,
+      "base_hz": 191.5277775004506,
+      "retention": 0.9316896304309498,
+      "retention_ci95": [
+        0.9001252371171201,
+        0.9533960885487007
+      ],
+      "band_lo_hz": 153.2222220003605,
+      "band_hi_hz": 239.40972187556326,
+      "in_band": true,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.07276612779859278
+    },
+    {
+      "model": "pilot_top1",
+      "task": "backward_walk",
+      "split": "val_task",
+      "delta_hz": 0.5555555745959282,
+      "base_hz": 2.4722222313284874,
+      "retention": 0.22471910799758146,
+      "retention_ci95": [
+        0.032220844507887,
+        0.468147699868546
+      ],
+      "band_lo_hz": 1.97777778506279,
+      "band_hi_hz": 3.4722222313284874,
+      "in_band": false,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.07276612779859278
+    },
+    {
+      "model": "pilot_top1",
+      "task": "co2_avoidance",
+      "split": "test_task",
+      "delta_hz": 3.625000726431608,
+      "base_hz": 9.500001356005669,
+      "retention": 0.38157896936930136,
+      "retention_ci95": [
+        0.3422222189426425,
+        0.42467463192324095
+      ],
+      "band_lo_hz": 7.600001084804536,
+      "band_hi_hz": 11.875001695007086,
+      "in_band": false,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.07276612779859278
+    },
+    {
+      "model": "pilot_top1",
+      "task": "courtship_song",
+      "split": "test_task",
+      "delta_hz": 11.989898939927418,
+      "base_hz": 12.848484901316237,
+      "retention": 0.9331760929025287,
+      "retention_ci95": [
+        0.8357086237334563,
+        1.0252341051084566
+      ],
+      "band_lo_hz": 10.27878792105299,
+      "band_hi_hz": 16.060606126645297,
+      "in_band": true,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.07276612779859278
+    },
+    {
+      "model": "pilot_top1",
+      "task": "reward_dan",
+      "split": "test_task",
+      "delta_hz": 2.185567130286669,
+      "base_hz": 0.8556704954388216,
+      "retention": 2.55421583651289,
+      "retention_ci95": null,
+      "band_lo_hz": 0.6845363963510573,
+      "band_hi_hz": 1.8556704954388215,
+      "in_band": false,
+      "informative": false,
+      "passed": true,
+      "blank_harm": 0.07276612779859278
+    },
+    {
+      "model": "pilot_top1",
+      "task": "punishment_dan",
+      "split": "test_task",
+      "delta_hz": 0.7611684252306358,
+      "base_hz": 0.5206189270793777,
+      "retention": 1.4620452419982455,
+      "retention_ci95": null,
+      "band_lo_hz": 0.4164951416635022,
+      "band_hi_hz": 1.5206189270793777,
+      "in_band": true,
+      "informative": false,
+      "passed": true,
+      "blank_harm": 0.07276612779859278
+    },
+    {
+      "model": "pilot_top2",
+      "task": "looming_threat",
+      "split": "train_task",
+      "delta_hz": 22.91666667163372,
+      "base_hz": 13.166666693985462,
+      "retention": 1.7405063258798874,
+      "retention_ci95": [
+        1.5418577020348239,
+        2.0556591753400735
+      ],
+      "band_lo_hz": 13.166666693985462,
+      "band_hi_hz": 19.750000040978193,
+      "in_band": false,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.07353400369015185
+    },
+    {
+      "model": "pilot_top2",
+      "task": "female_fly",
+      "split": "train_task",
+      "delta_hz": 4.66666666418314,
+      "base_hz": -0.1666666679084301,
+      "retention": -27.999999776482582,
+      "retention_ci95": null,
+      "band_lo_hz": 3.0,
+      "band_hi_hz": 10.0,
+      "in_band": true,
+      "informative": false,
+      "passed": true,
+      "blank_harm": 0.07353400369015185
+    },
+    {
+      "model": "pilot_top2",
+      "task": "vinegar",
+      "split": "train_task",
+      "delta_hz": 2.777811385474946,
+      "base_hz": 2.404373259514462,
+      "retention": 1.1553162032902895,
+      "retention_ci95": [
+        1.1169289293029925,
+        1.206144248961183
+      ],
+      "band_lo_hz": 2.404373259514462,
+      "band_hi_hz": 3.606559889271693,
+      "in_band": true,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.07353400369015185
+    },
+    {
+      "model": "pilot_top2",
+      "task": "lc4_escape",
+      "split": "val_task",
+      "delta_hz": 174.9722225939234,
+      "base_hz": 191.5277775004506,
+      "retention": 0.9135605543875313,
+      "retention_ci95": [
+        0.8854469784451783,
+        0.9397294364694951
+      ],
+      "band_lo_hz": 153.2222220003605,
+      "band_hi_hz": 239.40972187556326,
+      "in_band": true,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.07353400369015185
+    },
+    {
+      "model": "pilot_top2",
+      "task": "backward_walk",
+      "split": "val_task",
+      "delta_hz": 0.3888888979951541,
+      "base_hz": 2.4722222313284874,
+      "retention": 0.1573033738905335,
+      "retention_ci95": [
+        0.027266585504686778,
+        0.29268293361457093
+      ],
+      "band_lo_hz": 1.97777778506279,
+      "band_hi_hz": 3.4722222313284874,
+      "in_band": false,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.07353400369015185
+    },
+    {
+      "model": "pilot_top2",
+      "task": "co2_avoidance",
+      "split": "test_task",
+      "delta_hz": 3.291666992008686,
+      "base_hz": 9.500001356005669,
+      "retention": 0.3464912128594355,
+      "retention_ci95": [
+        0.29165765584234676,
+        0.3990830446350924
+      ],
+      "band_lo_hz": 7.600001084804536,
+      "band_hi_hz": 11.875001695007086,
+      "in_band": false,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.07353400369015185
+    },
+    {
+      "model": "pilot_top2",
+      "task": "courtship_song",
+      "split": "test_task",
+      "delta_hz": 11.166666663957365,
+      "base_hz": 12.848484901316237,
+      "retention": 0.8691037698003925,
+      "retention_ci95": [
+        0.7757894771967082,
+        0.9940184829414899
+      ],
+      "band_lo_hz": 10.27878792105299,
+      "band_hi_hz": 16.060606126645297,
+      "in_band": true,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.07353400369015185
+    },
+    {
+      "model": "pilot_top2",
+      "task": "reward_dan",
+      "split": "test_task",
+      "delta_hz": 1.9776631186610643,
+      "base_hz": 0.8556704954388216,
+      "retention": 2.3112437897567575,
+      "retention_ci95": null,
+      "band_lo_hz": 0.6845363963510573,
+      "band_hi_hz": 1.8556704954388215,
+      "in_band": false,
+      "informative": false,
+      "passed": true,
+      "blank_harm": 0.07353400369015185
+    },
+    {
+      "model": "pilot_top2",
+      "task": "punishment_dan",
+      "split": "test_task",
+      "delta_hz": 0.628865965094763,
+      "base_hz": 0.5206189270793777,
+      "retention": 1.2079199052993344,
+      "retention_ci95": null,
+      "band_lo_hz": 0.4164951416635022,
+      "band_hi_hz": 1.5206189270793777,
+      "in_band": true,
+      "informative": false,
+      "passed": true,
+      "blank_harm": 0.07353400369015185
+    },
+    {
+      "model": "pilot_top3",
+      "task": "looming_threat",
+      "split": "train_task",
+      "delta_hz": 19.33333344757557,
+      "base_hz": 13.166666693985462,
+      "retention": 1.4683544360097642,
+      "retention_ci95": [
+        1.3131696810290232,
+        1.6531139729439743
+      ],
+      "band_lo_hz": 13.166666693985462,
+      "band_hi_hz": 19.750000040978193,
+      "in_band": true,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.06207270515085196
+    },
+    {
+      "model": "pilot_top3",
+      "task": "female_fly",
+      "split": "train_task",
+      "delta_hz": 1.9166666716337204,
+      "base_hz": -0.1666666679084301,
+      "retention": -11.499999944120646,
+      "retention_ci95": null,
+      "band_lo_hz": 3.0,
+      "band_hi_hz": 10.0,
+      "in_band": false,
+      "informative": false,
+      "passed": true,
+      "blank_harm": 0.06207270515085196
+    },
+    {
+      "model": "pilot_top3",
+      "task": "vinegar",
+      "split": "train_task",
+      "delta_hz": 2.5791011626912144,
+      "base_hz": 2.404373259514462,
+      "retention": 1.0726708727462877,
+      "retention_ci95": [
+        1.0480271460419401,
+        1.1012845069225887
+      ],
+      "band_lo_hz": 2.404373259514462,
+      "band_hi_hz": 3.606559889271693,
+      "in_band": true,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.06207270515085196
+    },
+    {
+      "model": "pilot_top3",
+      "task": "lc4_escape",
+      "split": "val_task",
+      "delta_hz": 178.4722226212422,
+      "base_hz": 191.5277775004506,
+      "retention": 0.9318346662317548,
+      "retention_ci95": [
+        0.9092872604485616,
+        0.9486954352141944
+      ],
+      "band_lo_hz": 153.2222220003605,
+      "band_hi_hz": 239.40972187556326,
+      "in_band": true,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.06207270515085196
+    },
+    {
+      "model": "pilot_top3",
+      "task": "backward_walk",
+      "split": "val_task",
+      "delta_hz": 0.4444444552063942,
+      "base_hz": 2.4722222313284874,
+      "retention": 0.17977528458983438,
+      "retention_ci95": [
+        0.1494252906283168,
+        0.2142857177068992
+      ],
+      "band_lo_hz": 1.97777778506279,
+      "band_hi_hz": 3.4722222313284874,
+      "in_band": false,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.06207270515085196
+    },
+    {
+      "model": "pilot_top3",
+      "task": "co2_avoidance",
+      "split": "test_task",
+      "delta_hz": 4.166667636483908,
+      "base_hz": 9.500001356005669,
+      "retention": 0.4385965307099501,
+      "retention_ci95": [
+        0.3944955123390061,
+        0.48430488029539326
+      ],
+      "band_lo_hz": 7.600001084804536,
+      "band_hi_hz": 11.875001695007086,
+      "in_band": false,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.06207270515085196
+    },
+    {
+      "model": "pilot_top3",
+      "task": "courtship_song",
+      "split": "test_task",
+      "delta_hz": 12.833333284565896,
+      "base_hz": 12.848484901316237,
+      "retention": 0.9988207468143743,
+      "retention_ci95": [
+        0.9194497106122401,
+        1.0955153465297032
+      ],
+      "band_lo_hz": 10.27878792105299,
+      "band_hi_hz": 16.060606126645297,
+      "in_band": true,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.06207270515085196
+    },
+    {
+      "model": "pilot_top3",
+      "task": "reward_dan",
+      "split": "test_task",
+      "delta_hz": 1.8298967880072052,
+      "base_hz": 0.8556704954388216,
+      "retention": 2.1385530969707705,
+      "retention_ci95": null,
+      "band_lo_hz": 0.6845363963510573,
+      "band_hi_hz": 1.8556704954388215,
+      "in_band": true,
+      "informative": false,
+      "passed": true,
+      "blank_harm": 0.06207270515085196
+    },
+    {
+      "model": "pilot_top3",
+      "task": "punishment_dan",
+      "split": "test_task",
+      "delta_hz": 0.6357390413579252,
+      "base_hz": 0.5206189270793777,
+      "retention": 1.2211216463534285,
+      "retention_ci95": null,
+      "band_lo_hz": 0.4164951416635022,
+      "band_hi_hz": 1.5206189270793777,
+      "in_band": true,
+      "informative": false,
+      "passed": true,
+      "blank_harm": 0.06207270515085196
+    },
+    {
+      "model": "generalist_top1",
+      "task": "looming_threat",
+      "split": "train_task",
+      "delta_hz": 143.5833330154419,
+      "base_hz": 13.166666693985462,
+      "retention": 10.905063244369268,
+      "retention_ci95": [
+        9.266586068308863,
+        13.175798496867735
+      ],
+      "band_lo_hz": 13.166666693985462,
+      "band_hi_hz": 19.750000040978193,
+      "in_band": false,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.1312093890098592
+    },
+    {
+      "model": "generalist_top1",
+      "task": "female_fly",
+      "split": "train_task",
+      "delta_hz": 3.958333380520344,
+      "base_hz": -0.1666666679084301,
+      "retention": -23.750000106170774,
+      "retention_ci95": null,
+      "band_lo_hz": 3.0,
+      "band_hi_hz": 10.0,
+      "in_band": true,
+      "informative": false,
+      "passed": true,
+      "blank_harm": 0.1312093890098592
+    },
+    {
+      "model": "generalist_top1",
+      "task": "vinegar",
+      "split": "train_task",
+      "delta_hz": 4.556731125734016,
+      "base_hz": 2.404373259514462,
+      "retention": 1.8951845798909777,
+      "retention_ci95": [
+        1.8334381874770216,
+        1.951433621740461
+      ],
+      "band_lo_hz": 2.404373259514462,
+      "band_hi_hz": 3.606559889271693,
+      "in_band": false,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.1312093890098592
+    },
+    {
+      "model": "generalist_top1",
+      "task": "lc4_escape",
+      "split": "val_task",
+      "delta_hz": 245.5277782554428,
+      "base_hz": 191.5277775004506,
+      "retention": 1.2819434416235793,
+      "retention_ci95": [
+        1.2255751950789373,
+        1.3600667842148788
+      ],
+      "band_lo_hz": 153.2222220003605,
+      "band_hi_hz": 239.40972187556326,
+      "in_band": false,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.1312093890098592
+    },
+    {
+      "model": "generalist_top1",
+      "task": "backward_walk",
+      "split": "val_task",
+      "delta_hz": 5.194444467624029,
+      "base_hz": 2.4722222313284874,
+      "retention": 2.1011235971422817,
+      "retention_ci95": [
+        1.56189824740764,
+        3.896608102076202
+      ],
+      "band_lo_hz": 1.97777778506279,
+      "band_hi_hz": 3.4722222313284874,
+      "in_band": false,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.1312093890098592
+    },
+    {
+      "model": "generalist_top1",
+      "task": "co2_avoidance",
+      "split": "test_task",
+      "delta_hz": 2.625000476837158,
+      "base_hz": 9.500001356005669,
+      "retention": 0.2763158002264597,
+      "retention_ci95": [
+        0.19633842801490345,
+        0.35021142847641434
+      ],
+      "band_lo_hz": 7.600001084804536,
+      "band_hi_hz": 11.875001695007086,
+      "in_band": false,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.1312093890098592
+    },
+    {
+      "model": "generalist_top1",
+      "task": "courtship_song",
+      "split": "test_task",
+      "delta_hz": 9.126262605641827,
+      "base_hz": 12.848484901316237,
+      "retention": 0.7102987376127831,
+      "retention_ci95": [
+        0.636445247216814,
+        0.7893782042517806
+      ],
+      "band_lo_hz": 10.27878792105299,
+      "band_hi_hz": 16.060606126645297,
+      "in_band": false,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.1312093890098592
+    },
+    {
+      "model": "generalist_top1",
+      "task": "reward_dan",
+      "split": "test_task",
+      "delta_hz": 2.331614982836025,
+      "base_hz": 0.8556704954388216,
+      "retention": 2.7248981883385857,
+      "retention_ci95": null,
+      "band_lo_hz": 0.6845363963510573,
+      "band_hi_hz": 1.8556704954388215,
+      "in_band": false,
+      "informative": false,
+      "passed": true,
+      "blank_harm": 0.1312093890098592
+    },
+    {
+      "model": "generalist_top1",
+      "task": "punishment_dan",
+      "split": "test_task",
+      "delta_hz": 0.6701028348551583,
+      "base_hz": 0.5206189270793777,
+      "retention": 1.2871273017567206,
+      "retention_ci95": null,
+      "band_lo_hz": 0.4164951416635022,
+      "band_hi_hz": 1.5206189270793777,
+      "in_band": true,
+      "informative": false,
+      "passed": true,
+      "blank_harm": 0.1312093890098592
+    },
+    {
+      "model": "random_like_pilot_top1",
+      "task": "looming_threat",
+      "split": "train_task",
+      "delta_hz": 36.24999998509884,
+      "base_hz": 13.166666693985462,
+      "retention": 2.7531645501179014,
+      "retention_ci95": [
+        2.3811960130436103,
+        3.2030074618644315
+      ],
+      "band_lo_hz": 13.166666693985462,
+      "band_hi_hz": 19.750000040978193,
+      "in_band": false,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.1105886456578719
+    },
+    {
+      "model": "random_like_pilot_top1",
+      "task": "female_fly",
+      "split": "train_task",
+      "delta_hz": -0.1666666716337204,
+      "base_hz": -0.1666666679084301,
+      "retention": 1.0000000223517416,
+      "retention_ci95": null,
+      "band_lo_hz": 3.0,
+      "band_hi_hz": 10.0,
+      "in_band": false,
+      "informative": false,
+      "passed": true,
+      "blank_harm": 0.1105886456578719
+    },
+    {
+      "model": "random_like_pilot_top1",
+      "task": "vinegar",
+      "split": "train_task",
+      "delta_hz": 2.434804524888511,
+      "base_hz": 2.404373259514462,
+      "retention": 1.0126566311006946,
+      "retention_ci95": [
+        0.9784151646284601,
+        1.0511844909296646
+      ],
+      "band_lo_hz": 2.404373259514462,
+      "band_hi_hz": 3.606559889271693,
+      "in_band": true,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.1105886456578719
+    },
+    {
+      "model": "random_like_pilot_top1",
+      "task": "lc4_escape",
+      "split": "val_task",
+      "delta_hz": 185.86111142237982,
+      "base_hz": 191.5277775004506,
+      "retention": 0.9704133460324967,
+      "retention_ci95": [
+        0.9108585595131816,
+        1.102023956905283
+      ],
+      "band_lo_hz": 153.2222220003605,
+      "band_hi_hz": 239.40972187556326,
+      "in_band": true,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.1105886456578719
+    },
+    {
+      "model": "random_like_pilot_top1",
+      "task": "backward_walk",
+      "split": "val_task",
+      "delta_hz": 7.222222154339154,
+      "base_hz": 2.4722222313284874,
+      "retention": 2.921348276387831,
+      "retention_ci95": [
+        2.5564483196569796,
+        3.816431167515005
+      ],
+      "band_lo_hz": 1.97777778506279,
+      "band_hi_hz": 3.4722222313284874,
+      "in_band": false,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.1105886456578719
+    },
+    {
+      "model": "random_like_pilot_top1",
+      "task": "co2_avoidance",
+      "split": "test_task",
+      "delta_hz": 6.125000562518835,
+      "base_hz": 9.500001356005669,
+      "retention": 0.6447368092896912,
+      "retention_ci95": [
+        0.5857740932347552,
+        0.7089201494344961
+      ],
+      "band_lo_hz": 7.600001084804536,
+      "band_hi_hz": 11.875001695007086,
+      "in_band": false,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.1105886456578719
+    },
+    {
+      "model": "random_like_pilot_top1",
+      "task": "courtship_song",
+      "split": "test_task",
+      "delta_hz": 11.479797981002115,
+      "base_hz": 12.848484901316237,
+      "retention": 0.8934748391871551,
+      "retention_ci95": [
+        0.7801216973795441,
+        0.9978531626229254
+      ],
+      "band_lo_hz": 10.27878792105299,
+      "band_hi_hz": 16.060606126645297,
+      "in_band": true,
+      "informative": true,
+      "passed": true,
+      "blank_harm": 0.1105886456578719
+    },
+    {
+      "model": "random_like_pilot_top1",
+      "task": "reward_dan",
+      "split": "test_task",
+      "delta_hz": 1.187285119725257,
+      "base_hz": 0.8556704954388216,
+      "retention": 1.3875494434529618,
+      "retention_ci95": null,
+      "band_lo_hz": 0.6845363963510573,
+      "band_hi_hz": 1.8556704954388215,
+      "in_band": true,
+      "informative": false,
+      "passed": true,
+      "blank_harm": 0.1105886456578719
+    },
+    {
+      "model": "random_like_pilot_top1",
+      "task": "punishment_dan",
+      "split": "test_task",
+      "delta_hz": 0.567010188686479,
+      "base_hz": 0.5206189270793777,
+      "retention": 1.0891079044462555,
+      "retention_ci95": null,
+      "band_lo_hz": 0.4164951416635022,
+      "band_hi_hz": 1.5206189270793777,
+      "in_band": true,
+      "informative": false,
+      "passed": true,
+      "blank_harm": 0.1105886456578719
+    }
+  ],
+  "cross_talk": [
+    {
+      "model": "base",
+      "stimulus": "looming_threat",
+      "readout": "female_fly",
+      "delta_hz": -0.3333333395421505,
+      "base_hz": -0.3333333395421505,
+      "increase_hz": 0.0
+    },
+    {
+      "model": "base",
+      "stimulus": "looming_threat",
+      "readout": "vinegar",
+      "delta_hz": -0.0014107022637179258,
+      "base_hz": -0.0014107022637179258,
+      "increase_hz": 0.0
+    },
+    {
+      "model": "base",
+      "stimulus": "female_fly",
+      "readout": "looming_threat",
+      "delta_hz": 0.0,
+      "base_hz": 0.0,
+      "increase_hz": 0.0
+    },
+    {
+      "model": "base",
+      "stimulus": "female_fly",
+      "readout": "vinegar",
+      "delta_hz": -0.009270467638897347,
+      "base_hz": -0.009270467638897347,
+      "increase_hz": 0.0
+    },
+    {
+      "model": "base",
+      "stimulus": "vinegar",
+      "readout": "looming_threat",
+      "delta_hz": 0.0,
+      "base_hz": 0.0,
+      "increase_hz": 0.0
+    },
+    {
+      "model": "base",
+      "stimulus": "vinegar",
+      "readout": "female_fly",
+      "delta_hz": -0.1666666679084301,
+      "base_hz": -0.1666666679084301,
+      "increase_hz": 0.0
+    },
+    {
+      "model": "pilot_top1",
+      "stimulus": "looming_threat",
+      "readout": "female_fly",
+      "delta_hz": -0.3333333395421505,
+      "base_hz": -0.3333333395421505,
+      "increase_hz": 0.0
+    },
+    {
+      "model": "pilot_top1",
+      "stimulus": "looming_threat",
+      "readout": "vinegar",
+      "delta_hz": -0.023679986343850826,
+      "base_hz": -0.0014107022637179258,
+      "increase_hz": -0.0222692840801329
+    },
+    {
+      "model": "pilot_top1",
+      "stimulus": "female_fly",
+      "readout": "looming_threat",
+      "delta_hz": 0.0,
+      "base_hz": 0.0,
+      "increase_hz": 0.0
+    },
+    {
+      "model": "pilot_top1",
+      "stimulus": "female_fly",
+      "readout": "vinegar",
+      "delta_hz": -0.02146312831354833,
+      "base_hz": -0.009270467638897347,
+      "increase_hz": -0.012192660674650984
+    },
+    {
+      "model": "pilot_top1",
+      "stimulus": "vinegar",
+      "readout": "looming_threat",
+      "delta_hz": 0.0,
+      "base_hz": 0.0,
+      "increase_hz": 0.0
+    },
+    {
+      "model": "pilot_top1",
+      "stimulus": "vinegar",
+      "readout": "female_fly",
+      "delta_hz": 0.5833333246409893,
+      "base_hz": -0.1666666679084301,
+      "increase_hz": 0.7499999925494194
+    },
+    {
+      "model": "pilot_top2",
+      "stimulus": "looming_threat",
+      "readout": "female_fly",
+      "delta_hz": -0.6666666679084301,
+      "base_hz": -0.3333333395421505,
+      "increase_hz": -0.3333333283662796
+    },
+    {
+      "model": "pilot_top2",
+      "stimulus": "looming_threat",
+      "readout": "vinegar",
+      "delta_hz": -0.011285759274371445,
+      "base_hz": -0.0014107022637179258,
+      "increase_hz": -0.00987505701065352
+    },
+    {
+      "model": "pilot_top2",
+      "stimulus": "female_fly",
+      "readout": "looming_threat",
+      "delta_hz": 0.0,
+      "base_hz": 0.0,
+      "increase_hz": 0.0
+    },
+    {
+      "model": "pilot_top2",
+      "stimulus": "female_fly",
+      "readout": "vinegar",
+      "delta_hz": -0.006146718577865822,
+      "base_hz": -0.009270467638897347,
+      "increase_hz": 0.0031237490610315256
+    },
+    {
+      "model": "pilot_top2",
+      "stimulus": "vinegar",
+      "readout": "looming_threat",
+      "delta_hz": 0.0,
+      "base_hz": 0.0,
+      "increase_hz": 0.0
+    },
+    {
+      "model": "pilot_top2",
+      "stimulus": "vinegar",
+      "readout": "female_fly",
+      "delta_hz": 0.2083333395421505,
+      "base_hz": -0.1666666679084301,
+      "increase_hz": 0.3750000074505806
+    },
+    {
+      "model": "pilot_top3",
+      "stimulus": "looming_threat",
+      "readout": "female_fly",
+      "delta_hz": -0.3333333432674408,
+      "base_hz": -0.3333333395421505,
+      "increase_hz": -3.725290298461914e-09
+    },
+    {
+      "model": "pilot_top3",
+      "stimulus": "looming_threat",
+      "readout": "vinegar",
+      "delta_hz": -0.05159210425406298,
+      "base_hz": -0.0014107022637179258,
+      "increase_hz": -0.050181401990345056
+    },
+    {
+      "model": "pilot_top3",
+      "stimulus": "female_fly",
+      "readout": "looming_threat",
+      "delta_hz": 0.0,
+      "base_hz": 0.0,
+      "increase_hz": 0.0
+    },
+    {
+      "model": "pilot_top3",
+      "stimulus": "female_fly",
+      "readout": "vinegar",
+      "delta_hz": -0.03637647160307528,
+      "base_hz": -0.009270467638897347,
+      "increase_hz": -0.02710600396417793
+    },
+    {
+      "model": "pilot_top3",
+      "stimulus": "vinegar",
+      "readout": "looming_threat",
+      "delta_hz": 0.0,
+      "base_hz": 0.0,
+      "increase_hz": 0.0
+    },
+    {
+      "model": "pilot_top3",
+      "stimulus": "vinegar",
+      "readout": "female_fly",
+      "delta_hz": -0.2500000037252903,
+      "base_hz": -0.1666666679084301,
+      "increase_hz": -0.0833333358168602
+    },
+    {
+      "model": "generalist_top1",
+      "stimulus": "looming_threat",
+      "readout": "female_fly",
+      "delta_hz": -1.7500000149011612,
+      "base_hz": -0.3333333395421505,
+      "increase_hz": -1.4166666753590107
+    },
+    {
+      "model": "generalist_top1",
+      "stimulus": "looming_threat",
+      "readout": "vinegar",
+      "delta_hz": -0.04474002434596185,
+      "base_hz": -0.0014107022637179258,
+      "increase_hz": -0.04332932208224392
+    },
+    {
+      "model": "generalist_top1",
+      "stimulus": "female_fly",
+      "readout": "looming_threat",
+      "delta_hz": 0.0,
+      "base_hz": 0.0,
+      "increase_hz": 0.0
+    },
+    {
+      "model": "generalist_top1",
+      "stimulus": "female_fly",
+      "readout": "vinegar",
+      "delta_hz": 0.058847230508869475,
+      "base_hz": -0.009270467638897347,
+      "increase_hz": 0.06811769814776682
+    },
+    {
+      "model": "generalist_top1",
+      "stimulus": "vinegar",
+      "readout": "looming_threat",
+      "delta_hz": 0.0,
+      "base_hz": 0.0,
+      "increase_hz": 0.0
+    },
+    {
+      "model": "generalist_top1",
+      "stimulus": "vinegar",
+      "readout": "female_fly",
+      "delta_hz": 0.2500000596046448,
+      "base_hz": -0.1666666679084301,
+      "increase_hz": 0.4166667275130749
+    },
+    {
+      "model": "random_like_pilot_top1",
+      "stimulus": "looming_threat",
+      "readout": "female_fly",
+      "delta_hz": -0.0833333358168602,
+      "base_hz": -0.3333333395421505,
+      "increase_hz": 0.2500000037252903
+    },
+    {
+      "model": "random_like_pilot_top1",
+      "stimulus": "looming_threat",
+      "readout": "vinegar",
+      "delta_hz": 0.014913334181259737,
+      "base_hz": -0.0014107022637179258,
+      "increase_hz": 0.016324036444977662
+    },
+    {
+      "model": "random_like_pilot_top1",
+      "stimulus": "female_fly",
+      "readout": "looming_threat",
+      "delta_hz": 0.0,
+      "base_hz": 0.0,
+      "increase_hz": 0.0
+    },
+    {
+      "model": "random_like_pilot_top1",
+      "stimulus": "female_fly",
+      "readout": "vinegar",
+      "delta_hz": -0.00594518930981208,
+      "base_hz": -0.009270467638897347,
+      "increase_hz": 0.003325278329085268
+    },
+    {
+      "model": "random_like_pilot_top1",
+      "stimulus": "vinegar",
+      "readout": "looming_threat",
+      "delta_hz": 0.0,
+      "base_hz": 0.0,
+      "increase_hz": 0.0
+    },
+    {
+      "model": "random_like_pilot_top1",
+      "stimulus": "vinegar",
+      "readout": "female_fly",
+      "delta_hz": -0.0833333358168602,
+      "base_hz": -0.1666666679084301,
+      "increase_hz": 0.0833333320915699
+    }
+  ],
+  "verdict": {
+    "pilot_top1": {
+      "train_in_band": {
+        "looming_threat": false,
+        "female_fly": false,
+        "vinegar": true
+      },
+      "train_hz": {
+        "looming_threat": 24.58333333581686,
+        "female_fly": 2.8749999962747097,
+        "vinegar": 2.7318621876738525
+      },
+      "val_task_retention": {
+        "lc4_escape": 0.9316896304309498,
+        "backward_walk": 0.22471910799758146
+      },
+      "test_task_mean_retention": 0.657377531135915,
+      "test_tasks_informative": [
+        "co2_avoidance",
+        "courtship_song"
+      ],
+      "every_test_ci_reaches_0.8": false,
+      "beats_random_control_on_test_tasks": false,
+      "all_checks_pass": true,
+      "max_cross_talk_increase_hz": 0.7499999925494194,
+      "blank_harm": 0.07276612779859278
+    },
+    "pilot_top2": {
+      "train_in_band": {
+        "looming_threat": false,
+        "female_fly": true,
+        "vinegar": true
+      },
+      "train_hz": {
+        "looming_threat": 22.91666667163372,
+        "female_fly": 4.66666666418314,
+        "vinegar": 2.777811385474946
+      },
+      "val_task_retention": {
+        "lc4_escape": 0.9135605543875313,
+        "backward_walk": 0.1573033738905335
+      },
+      "test_task_mean_retention": 0.607797491329914,
+      "test_tasks_informative": [
+        "co2_avoidance",
+        "courtship_song"
+      ],
+      "every_test_ci_reaches_0.8": false,
+      "beats_random_control_on_test_tasks": false,
+      "all_checks_pass": true,
+      "max_cross_talk_increase_hz": 0.3750000074505806,
+      "blank_harm": 0.07353400369015185
+    },
+    "pilot_top3": {
+      "train_in_band": {
+        "looming_threat": true,
+        "female_fly": false,
+        "vinegar": true
+      },
+      "train_hz": {
+        "looming_threat": 19.33333344757557,
+        "female_fly": 1.9166666716337204,
+        "vinegar": 2.5791011626912144
+      },
+      "val_task_retention": {
+        "lc4_escape": 0.9318346662317548,
+        "backward_walk": 0.17977528458983438
+      },
+      "test_task_mean_retention": 0.7187086387621622,
+      "test_tasks_informative": [
+        "co2_avoidance",
+        "courtship_song"
+      ],
+      "every_test_ci_reaches_0.8": false,
+      "beats_random_control_on_test_tasks": false,
+      "all_checks_pass": true,
+      "max_cross_talk_increase_hz": 0.0,
+      "blank_harm": 0.06207270515085196
+    },
+    "generalist_top1": {
+      "train_in_band": {
+        "looming_threat": false,
+        "female_fly": true,
+        "vinegar": false
+      },
+      "train_hz": {
+        "looming_threat": 143.5833330154419,
+        "female_fly": 3.958333380520344,
+        "vinegar": 4.556731125734016
+      },
+      "val_task_retention": {
+        "lc4_escape": 1.2819434416235793,
+        "backward_walk": 2.1011235971422817
+      },
+      "test_task_mean_retention": 0.4933072689196214,
+      "test_tasks_informative": [
+        "co2_avoidance",
+        "courtship_song"
+      ],
+      "every_test_ci_reaches_0.8": false,
+      "beats_random_control_on_test_tasks": false,
+      "all_checks_pass": true,
+      "max_cross_talk_increase_hz": 0.4166667275130749,
+      "blank_harm": 0.1312093890098592
+    },
+    "random_like_pilot_top1": {
+      "train_in_band": {
+        "looming_threat": false,
+        "female_fly": false,
+        "vinegar": true
+      },
+      "train_hz": {
+        "looming_threat": 36.24999998509884,
+        "female_fly": -0.1666666716337204,
+        "vinegar": 2.434804524888511
+      },
+      "val_task_retention": {
+        "lc4_escape": 0.9704133460324967,
+        "backward_walk": 2.921348276387831
+      },
+      "test_task_mean_retention": 0.7691058242384232,
+      "test_tasks_informative": [
+        "co2_avoidance",
+        "courtship_song"
+      ],
+      "every_test_ci_reaches_0.8": false,
+      "beats_random_control_on_test_tasks": false,
+      "all_checks_pass": true,
+      "max_cross_talk_increase_hz": 0.2500000037252903,
+      "blank_harm": 0.1105886456578719
+    }
+  }
+}

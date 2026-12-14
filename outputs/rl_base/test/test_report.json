@@ -1,0 +1,1146 @@
+{
+  "command": "test",
+  "args": {
+    "command": "test",
+    "synthetic": "False",
+    "data_dir": "input",
+    "drive_calibration": "config/malecns_drive_calibration.json",
+    "duration_ms": "None",
+    "min_block_edges": "20",
+    "n_jobs": "32",
+    "out_dir": "outputs/test",
+    "seed": "0",
+    "tasks": "None",
+    "name": "generalist",
+    "iterations": "30",
+    "pop_size": "16",
+    "seeds_per_iter": "2",
+    "val_every": "3",
+    "sigma": "0.2",
+    "lr": "0.05",
+    "top_k": "3",
+    "cap": "1.0",
+    "models": "[PosixPath('outputs/generalist/models/generalist_top1.json'), PosixPath('outputs/generalist/models/generalist_top2.json'), PosixPath('outputs/generalist/models/generalist_top3.json'), PosixPath('outputs/specialist_looming_threat/models/specialist_looming_threat_top1.json'), PosixPath('outputs/specialist_female_fly/models/specialist_female_fly_top1.json'), PosixPath('outputs/specialist_vinegar/models/specialist_vinegar_top1.json')]",
+    "unseen": "['lc4_escape', 'co2_avoidance', 'reward_dan', 'punishment_dan', 'courtship_song', 'backward_walk']",
+    "test_seeds": "8",
+    "seeds": "4"
+  },
+  "source": {
+    "synthetic": false,
+    "data_dir": "input",
+    "calibration": "config/malecns_drive_calibration.json",
+    "duration_ms": null
+  },
+  "graph": {
+    "n_neurons": 165122,
+    "nnz": 6206071,
+    "wiring_fingerprint": "3b2110f0a6a52eb7f565211d79f62b8247a96b811596aa1001f18557d82877e8"
+  },
+  "elapsed_min": 9.361931681632996,
+  "test_seeds": [
+    2100000001,
+    2100000002,
+    2100000003,
+    2100000004,
+    2100000005,
+    2100000006,
+    2100000007,
+    2100000008
+  ],
+  "summary": [
+    {
+      "model": "base",
+      "task": "looming_threat",
+      "split": "train_task",
+      "delta_hz": 13.166666686534882,
+      "base_hz": 13.166666686534882,
+      "retention": 1.0,
+      "retention_ci95": [
+        1.0,
+        1.0
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.0
+    },
+    {
+      "model": "base",
+      "task": "female_fly",
+      "split": "train_task",
+      "delta_hz": -0.1666666679084301,
+      "base_hz": -0.1666666679084301,
+      "retention": 1.0,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.0
+    },
+    {
+      "model": "base",
+      "task": "vinegar",
+      "split": "train_task",
+      "delta_hz": 2.404373288154602,
+      "base_hz": 2.404373288154602,
+      "retention": 1.0,
+      "retention_ci95": [
+        1.0,
+        1.0
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.0
+    },
+    {
+      "model": "base",
+      "task": "lc4_escape",
+      "split": "unseen_task",
+      "delta_hz": 191.52777862548828,
+      "base_hz": 191.52777862548828,
+      "retention": 1.0,
+      "retention_ci95": [
+        1.0,
+        1.0
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.0
+    },
+    {
+      "model": "base",
+      "task": "co2_avoidance",
+      "split": "unseen_task",
+      "delta_hz": 9.500001430511475,
+      "base_hz": 9.500001430511475,
+      "retention": 1.0,
+      "retention_ci95": [
+        1.0,
+        1.0
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.0
+    },
+    {
+      "model": "base",
+      "task": "reward_dan",
+      "split": "unseen_task",
+      "delta_hz": 0.8556705079972744,
+      "base_hz": 0.8556705079972744,
+      "retention": 1.0,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.0
+    },
+    {
+      "model": "base",
+      "task": "punishment_dan",
+      "split": "unseen_task",
+      "delta_hz": 0.5206189202144742,
+      "base_hz": 0.5206189202144742,
+      "retention": 1.0,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.0
+    },
+    {
+      "model": "base",
+      "task": "courtship_song",
+      "split": "unseen_task",
+      "delta_hz": 12.848484992980957,
+      "base_hz": 12.848484992980957,
+      "retention": 1.0,
+      "retention_ci95": [
+        1.0,
+        1.0
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.0
+    },
+    {
+      "model": "base",
+      "task": "backward_walk",
+      "split": "unseen_task",
+      "delta_hz": 2.4722221717238426,
+      "base_hz": 2.4722221717238426,
+      "retention": 1.0,
+      "retention_ci95": [
+        1.0,
+        1.0
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.0
+    },
+    {
+      "model": "generalist_top1",
+      "task": "looming_threat",
+      "split": "train_task",
+      "delta_hz": 143.58333206176758,
+      "base_hz": 13.166666686534882,
+      "retention": 10.905063178109122,
+      "retention_ci95": [
+        9.387512277248405,
+        13.09974048578324
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.14117475320239306
+    },
+    {
+      "model": "generalist_top1",
+      "task": "female_fly",
+      "split": "train_task",
+      "delta_hz": 3.9583333507180214,
+      "base_hz": -0.1666666679084301,
+      "retention": -23.74999992735684,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.14117475320239306
+    },
+    {
+      "model": "generalist_top1",
+      "task": "vinegar",
+      "split": "train_task",
+      "delta_hz": 4.556731164455414,
+      "base_hz": 2.404373288154602,
+      "retention": 1.8951845734207036,
+      "retention_ci95": [
+        1.8309312599854257,
+        1.955436823493922
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.14117475320239306
+    },
+    {
+      "model": "generalist_top1",
+      "task": "lc4_escape",
+      "split": "unseen_task",
+      "delta_hz": 245.52778434753418,
+      "base_hz": 191.52777862548828,
+      "retention": 1.2819434659012938,
+      "retention_ci95": [
+        1.2259459986907526,
+        1.3618069037358602
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.14117475320239306
+    },
+    {
+      "model": "generalist_top1",
+      "task": "co2_avoidance",
+      "split": "unseen_task",
+      "delta_hz": 2.625000476837158,
+      "base_hz": 9.500001430511475,
+      "retention": 0.27631579805939355,
+      "retention_ci95": [
+        0.1931293373587792,
+        0.3482193631994281
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.14117475320239306
+    },
+    {
+      "model": "generalist_top1",
+      "task": "reward_dan",
+      "split": "unseen_task",
+      "delta_hz": 2.33161498606205,
+      "base_hz": 0.8556705079972744,
+      "retention": 2.724898152116138,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.14117475320239306
+    },
+    {
+      "model": "generalist_top1",
+      "task": "punishment_dan",
+      "split": "unseen_task",
+      "delta_hz": 0.6701028272509575,
+      "base_hz": 0.5206189202144742,
+      "retention": 1.2871273041227582,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.14117475320239306
+    },
+    {
+      "model": "generalist_top1",
+      "task": "courtship_song",
+      "split": "unseen_task",
+      "delta_hz": 9.126262545585632,
+      "base_hz": 12.848484992980957,
+      "retention": 0.7102987278711264,
+      "retention_ci95": [
+        0.6303272478360722,
+        0.7900566007959906
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.14117475320239306
+    },
+    {
+      "model": "generalist_top1",
+      "task": "backward_walk",
+      "split": "unseen_task",
+      "delta_hz": 5.194444477558136,
+      "base_hz": 2.4722221717238426,
+      "retention": 2.101123651818125,
+      "retention_ci95": [
+        1.5618107192545576,
+        3.7636441372003975
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.14117475320239306
+    },
+    {
+      "model": "generalist_top2",
+      "task": "looming_threat",
+      "split": "train_task",
+      "delta_hz": 125.50000286102295,
+      "base_hz": 13.166666686534882,
+      "retention": 9.531645772530089,
+      "retention_ci95": [
+        8.208533754068723,
+        11.523157993119906
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.14737908415038706
+    },
+    {
+      "model": "generalist_top2",
+      "task": "female_fly",
+      "split": "train_task",
+      "delta_hz": 4.249999970197678,
+      "base_hz": -0.1666666679084301,
+      "retention": -25.499999631196264,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.14737908415038706
+    },
+    {
+      "model": "generalist_top2",
+      "task": "vinegar",
+      "split": "train_task",
+      "delta_hz": 4.946795761585236,
+      "base_hz": 2.404373288154602,
+      "retention": 2.0574158704707566,
+      "retention_ci95": [
+        1.997066102676067,
+        2.127954377329677
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.14737908415038706
+    },
+    {
+      "model": "generalist_top2",
+      "task": "lc4_escape",
+      "split": "unseen_task",
+      "delta_hz": 267.8611030578613,
+      "base_hz": 191.52777862548828,
+      "retention": 1.3985496254391097,
+      "retention_ci95": [
+        1.2586218765015957,
+        1.678072565961602
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.14737908415038706
+    },
+    {
+      "model": "generalist_top2",
+      "task": "co2_avoidance",
+      "split": "unseen_task",
+      "delta_hz": 2.2083334922790527,
+      "base_hz": 9.500001430511475,
+      "retention": 0.2324561220787266,
+      "retention_ci95": [
+        0.19454407178513508,
+        0.27536225571300954
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.14737908415038706
+    },
+    {
+      "model": "generalist_top2",
+      "task": "reward_dan",
+      "split": "unseen_task",
+      "delta_hz": 2.2938146889209747,
+      "base_hz": 0.8556705079972744,
+      "retention": 2.6807219221446874,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.14737908415038706
+    },
+    {
+      "model": "generalist_top2",
+      "task": "punishment_dan",
+      "split": "unseen_task",
+      "delta_hz": 0.7766322940587997,
+      "base_hz": 0.5206189202144742,
+      "retention": 1.4917481172963485,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.14737908415038706
+    },
+    {
+      "model": "generalist_top2",
+      "task": "courtship_song",
+      "split": "unseen_task",
+      "delta_hz": 9.000000178813934,
+      "base_hz": 12.848484992980957,
+      "retention": 0.7004717041527133,
+      "retention_ci95": [
+        0.6069412906629098,
+        0.812365853874698
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.14737908415038706
+    },
+    {
+      "model": "generalist_top2",
+      "task": "backward_walk",
+      "split": "unseen_task",
+      "delta_hz": 4.72222226858139,
+      "base_hz": 2.4722221717238426,
+      "retention": 1.9101124173191348,
+      "retention_ci95": [
+        1.4365738827126884,
+        3.1725477571758858
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.14737908415038706
+    },
+    {
+      "model": "generalist_top3",
+      "task": "looming_threat",
+      "split": "train_task",
+      "delta_hz": 109.33333396911621,
+      "base_hz": 13.166666686534882,
+      "retention": 8.303797504111486,
+      "retention_ci95": [
+        7.128325441303047,
+        9.888059521403923
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.163137059839225
+    },
+    {
+      "model": "generalist_top3",
+      "task": "female_fly",
+      "split": "train_task",
+      "delta_hz": 3.666666567325592,
+      "base_hz": -0.1666666679084301,
+      "retention": -21.999999240040786,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.163137059839225
+    },
+    {
+      "model": "generalist_top3",
+      "task": "vinegar",
+      "split": "train_task",
+      "delta_hz": 5.261285603046417,
+      "base_hz": 2.404373288154602,
+      "retention": 2.1882149618641558,
+      "retention_ci95": [
+        2.1524219456663936,
+        2.2286815527350465
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.163137059839225
+    },
+    {
+      "model": "generalist_top3",
+      "task": "lc4_escape",
+      "split": "unseen_task",
+      "delta_hz": 249.44444465637207,
+      "base_hz": 191.52777862548828,
+      "retention": 1.302393033775709,
+      "retention_ci95": [
+        1.2453496356783276,
+        1.398091287163035
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.163137059839225
+    },
+    {
+      "model": "generalist_top3",
+      "task": "co2_avoidance",
+      "split": "unseen_task",
+      "delta_hz": 2.2083330154418945,
+      "base_hz": 9.500001430511475,
+      "retention": 0.23245607188534909,
+      "retention_ci95": [
+        0.1885245561527721,
+        0.2830187645511228
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.163137059839225
+    },
+    {
+      "model": "generalist_top3",
+      "task": "reward_dan",
+      "split": "unseen_task",
+      "delta_hz": 2.0773196816444397,
+      "base_hz": 0.8556705079972744,
+      "retention": 2.42770980445087,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.163137059839225
+    },
+    {
+      "model": "generalist_top3",
+      "task": "punishment_dan",
+      "split": "unseen_task",
+      "delta_hz": 0.4329897011630237,
+      "base_hz": 0.5206189202144742,
+      "retention": 0.8316826076636809,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.163137059839225
+    },
+    {
+      "model": "generalist_top3",
+      "task": "courtship_song",
+      "split": "unseen_task",
+      "delta_hz": 10.93434363603592,
+      "base_hz": 12.848484992980957,
+      "retention": 0.8510220187056512,
+      "retention_ci95": [
+        0.788217938592678,
+        0.9131838136237332
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.163137059839225
+    },
+    {
+      "model": "generalist_top3",
+      "task": "backward_walk",
+      "split": "unseen_task",
+      "delta_hz": 4.444444425404072,
+      "base_hz": 2.4722221717238426,
+      "retention": 1.7977528380084986,
+      "retention_ci95": [
+        1.2460606356273527,
+        2.943634813766466
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.163137059839225
+    },
+    {
+      "model": "specialist_looming_threat_top1",
+      "task": "looming_threat",
+      "split": "train_task",
+      "delta_hz": 207.75,
+      "base_hz": 13.166666686534882,
+      "retention": 15.778480988848841,
+      "retention_ci95": [
+        13.510732350045682,
+        18.893149700878975
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.0626100300121303
+    },
+    {
+      "model": "specialist_looming_threat_top1",
+      "task": "female_fly",
+      "split": "train_task",
+      "delta_hz": 0.0,
+      "base_hz": -0.1666666679084301,
+      "retention": -0.0,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.0626100300121303
+    },
+    {
+      "model": "specialist_looming_threat_top1",
+      "task": "vinegar",
+      "split": "train_task",
+      "delta_hz": 1.5172310173511505,
+      "base_hz": 2.404373288154602,
+      "retention": 0.6310297260520855,
+      "retention_ci95": [
+        0.6159735138431465,
+        0.6473413770306131
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.0626100300121303
+    },
+    {
+      "model": "specialist_looming_threat_top1",
+      "task": "lc4_escape",
+      "split": "unseen_task",
+      "delta_hz": 229.2222194671631,
+      "base_hz": 191.52777862548828,
+      "retention": 1.1968092624066935,
+      "retention_ci95": [
+        1.1305309635663245,
+        1.3049109192486241
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.0626100300121303
+    },
+    {
+      "model": "specialist_looming_threat_top1",
+      "task": "co2_avoidance",
+      "split": "unseen_task",
+      "delta_hz": 8.916666626930237,
+      "base_hz": 9.500001430511475,
+      "retention": 0.9385963457113047,
+      "retention_ci95": [
+        0.8513483977668783,
+        1.0322616884510216
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.0626100300121303
+    },
+    {
+      "model": "specialist_looming_threat_top1",
+      "task": "reward_dan",
+      "split": "unseen_task",
+      "delta_hz": 0.8487976565957069,
+      "base_hz": 0.8556705079972744,
+      "retention": 0.9919678762592232,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.0626100300121303
+    },
+    {
+      "model": "specialist_looming_threat_top1",
+      "task": "punishment_dan",
+      "split": "unseen_task",
+      "delta_hz": 0.5378009639680386,
+      "base_hz": 0.5206189202144742,
+      "retention": 1.033003110502565,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.0626100300121303
+    },
+    {
+      "model": "specialist_looming_threat_top1",
+      "task": "courtship_song",
+      "split": "unseen_task",
+      "delta_hz": 18.76262664794922,
+      "base_hz": 12.848484992980957,
+      "retention": 1.4602987557053706,
+      "retention_ci95": [
+        1.3068366994153966,
+        1.6268104749733856
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.0626100300121303
+    },
+    {
+      "model": "specialist_looming_threat_top1",
+      "task": "backward_walk",
+      "split": "unseen_task",
+      "delta_hz": 6.361111119389534,
+      "base_hz": 2.4722221717238426,
+      "retention": 2.5730337637713316,
+      "retention_ci95": [
+        1.8036286529981684,
+        3.77466946736259
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.0626100300121303
+    },
+    {
+      "model": "specialist_female_fly_top1",
+      "task": "looming_threat",
+      "split": "train_task",
+      "delta_hz": 9.083333313465118,
+      "base_hz": 13.166666686534882,
+      "retention": 0.6898734151715366,
+      "retention_ci95": [
+        0.5856353622380749,
+        0.842857113657558
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.1000489971712407
+    },
+    {
+      "model": "specialist_female_fly_top1",
+      "task": "female_fly",
+      "split": "train_task",
+      "delta_hz": 4.291666775941849,
+      "base_hz": -0.1666666679084301,
+      "retention": -25.75000046379864,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.1000489971712407
+    },
+    {
+      "model": "specialist_female_fly_top1",
+      "task": "vinegar",
+      "split": "train_task",
+      "delta_hz": 3.498589277267456,
+      "base_hz": 2.404373288154602,
+      "retention": 1.4550940548639533,
+      "retention_ci95": [
+        1.4100986035829717,
+        1.5111550280946877
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.1000489971712407
+    },
+    {
+      "model": "specialist_female_fly_top1",
+      "task": "lc4_escape",
+      "split": "unseen_task",
+      "delta_hz": 122.33333206176758,
+      "base_hz": 191.52777862548828,
+      "retention": 0.6387237033693013,
+      "retention_ci95": [
+        0.5848449261636024,
+        0.7218107218059476
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.1000489971712407
+    },
+    {
+      "model": "specialist_female_fly_top1",
+      "task": "co2_avoidance",
+      "split": "unseen_task",
+      "delta_hz": 0.0,
+      "base_hz": 9.500001430511475,
+      "retention": 0.0,
+      "retention_ci95": [
+        0.0,
+        0.0
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.1000489971712407
+    },
+    {
+      "model": "specialist_female_fly_top1",
+      "task": "reward_dan",
+      "split": "unseen_task",
+      "delta_hz": 1.4707901254296303,
+      "base_hz": 0.8556705079972744,
+      "retention": 1.7188743934532278,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.1000489971712407
+    },
+    {
+      "model": "specialist_female_fly_top1",
+      "task": "punishment_dan",
+      "split": "unseen_task",
+      "delta_hz": 1.1288657262921333,
+      "base_hz": 0.5206189202144742,
+      "retention": 2.1683148315606466,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.1000489971712407
+    },
+    {
+      "model": "specialist_female_fly_top1",
+      "task": "courtship_song",
+      "split": "unseen_task",
+      "delta_hz": 9.909090995788574,
+      "base_hz": 12.848484992980957,
+      "retention": 0.7712264131687001,
+      "retention_ci95": [
+        0.6418769254395978,
+        0.8867697024901225
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.1000489971712407
+    },
+    {
+      "model": "specialist_female_fly_top1",
+      "task": "backward_walk",
+      "split": "unseen_task",
+      "delta_hz": 0.972222225740552,
+      "base_hz": 2.4722221717238426,
+      "retention": 0.39325843642225583,
+      "retention_ci95": [
+        0.26504294034142967,
+        0.5342465790091748
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.1000489971712407
+    },
+    {
+      "model": "specialist_vinegar_top1",
+      "task": "looming_threat",
+      "split": "train_task",
+      "delta_hz": 2.9999999925494194,
+      "base_hz": 13.166666686534882,
+      "retention": 0.22784810035613806,
+      "retention_ci95": [
+        0.12289988785102875,
+        0.3355753636037624
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.08117811187990395
+    },
+    {
+      "model": "specialist_vinegar_top1",
+      "task": "female_fly",
+      "split": "train_task",
+      "delta_hz": 0.2500000074505806,
+      "base_hz": -0.1666666679084301,
+      "retention": -1.5000000335276125,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.08117811187990395
+    },
+    {
+      "model": "specialist_vinegar_top1",
+      "task": "vinegar",
+      "split": "train_task",
+      "delta_hz": 2.9283554553985596,
+      "base_hz": 2.404373288154602,
+      "retention": 1.2179287924322777,
+      "retention_ci95": [
+        1.1834915815900429,
+        1.256670125196321
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.08117811187990395
+    },
+    {
+      "model": "specialist_vinegar_top1",
+      "task": "lc4_escape",
+      "split": "unseen_task",
+      "delta_hz": 192.13889026641846,
+      "base_hz": 191.52777862548828,
+      "retention": 1.0031907206636856,
+      "retention_ci95": [
+        0.9938720919649838,
+        1.0155534655343934
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.08117811187990395
+    },
+    {
+      "model": "specialist_vinegar_top1",
+      "task": "co2_avoidance",
+      "split": "unseen_task",
+      "delta_hz": 6.1666669845581055,
+      "base_hz": 9.500001430511475,
+      "retention": 0.6491227427347972,
+      "retention_ci95": [
+        0.5796459823326385,
+        0.7276785425195638
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.08117811187990395
+    },
+    {
+      "model": "specialist_vinegar_top1",
+      "task": "reward_dan",
+      "split": "unseen_task",
+      "delta_hz": 1.5463915169239044,
+      "base_hz": 0.8556705079972744,
+      "retention": 1.8072277850773257,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.08117811187990395
+    },
+    {
+      "model": "specialist_vinegar_top1",
+      "task": "punishment_dan",
+      "split": "unseen_task",
+      "delta_hz": 0.6615121997892857,
+      "base_hz": 0.5206189202144742,
+      "retention": 1.2706265064603666,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.08117811187990395
+    },
+    {
+      "model": "specialist_vinegar_top1",
+      "task": "courtship_song",
+      "split": "unseen_task",
+      "delta_hz": 10.459596037864685,
+      "base_hz": 12.848484992980957,
+      "retention": 0.8140723239805077,
+      "retention_ci95": [
+        0.7162826345069201,
+        0.9390981525915815
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.08117811187990395
+    },
+    {
+      "model": "specialist_vinegar_top1",
+      "task": "backward_walk",
+      "split": "unseen_task",
+      "delta_hz": 1.9444444701075554,
+      "base_hz": 2.4722221717238426,
+      "retention": 0.7865168803788067,
+      "retention_ci95": [
+        0.6172774082412057,
+        1.02633354401247
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.08117811187990395
+    },
+    {
+      "model": "random_like_generalist_top1",
+      "task": "looming_threat",
+      "split": "train_task",
+      "delta_hz": 22.166666269302368,
+      "base_hz": 13.166666686534882,
+      "retention": 1.6835442710774695,
+      "retention_ci95": [
+        1.497294223228897,
+        1.9485661216353911
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.14117475320239306
+    },
+    {
+      "model": "random_like_generalist_top1",
+      "task": "female_fly",
+      "split": "train_task",
+      "delta_hz": -0.1250000037252903,
+      "base_hz": -0.1666666679084301,
+      "retention": 0.7500000167638062,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.14117475320239306
+    },
+    {
+      "model": "random_like_generalist_top1",
+      "task": "vinegar",
+      "split": "train_task",
+      "delta_hz": 1.69780333340168,
+      "base_hz": 2.404373288154602,
+      "retention": 0.7061313406558319,
+      "retention_ci95": [
+        0.6918835854030186,
+        0.7254762017981956
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.14117475320239306
+    },
+    {
+      "model": "random_like_generalist_top1",
+      "task": "lc4_escape",
+      "split": "unseen_task",
+      "delta_hz": 160.58333683013916,
+      "base_hz": 191.52777862548828,
+      "retention": 0.8384336621171928,
+      "retention_ci95": [
+        0.8059742036842088,
+        0.9047600259382904
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.14117475320239306
+    },
+    {
+      "model": "random_like_generalist_top1",
+      "task": "co2_avoidance",
+      "split": "unseen_task",
+      "delta_hz": 9.333333611488342,
+      "base_hz": 9.500001430511475,
+      "retention": 0.9824560216919715,
+      "retention_ci95": [
+        0.8312236767322484,
+        1.176477115747513
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.14117475320239306
+    },
+    {
+      "model": "random_like_generalist_top1",
+      "task": "reward_dan",
+      "split": "unseen_task",
+      "delta_hz": 0.7130585536360741,
+      "base_hz": 0.8556705079972744,
+      "retention": 0.8333330960593834,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.14117475320239306
+    },
+    {
+      "model": "random_like_generalist_top1",
+      "task": "punishment_dan",
+      "split": "unseen_task",
+      "delta_hz": 0.8247421309351921,
+      "base_hz": 0.5206189202144742,
+      "retention": 1.5841570463774757,
+      "retention_ci95": null,
+      "informative": false,
+      "passed": true,
+      "deviation": 0.14117475320239306
+    },
+    {
+      "model": "random_like_generalist_top1",
+      "task": "courtship_song",
+      "split": "unseen_task",
+      "delta_hz": 16.060605764389038,
+      "base_hz": 12.848484992980957,
+      "retention": 1.2499999628876743,
+      "retention_ci95": [
+        1.145913819390699,
+        1.3816466431703813
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.14117475320239306
+    },
+    {
+      "model": "random_like_generalist_top1",
+      "task": "backward_walk",
+      "split": "unseen_task",
+      "delta_hz": 2.138888882473111,
+      "base_hz": 2.4722221717238426,
+      "retention": 0.8651685544028985,
+      "retention_ci95": [
+        0.59369498911158,
+        1.228660716350912
+      ],
+      "informative": true,
+      "passed": true,
+      "deviation": 0.14117475320239306
+    }
+  ],
+  "verdict": {
+    "generalist_top1": {
+      "unseen_mean_retention": 1.0924204109124847,
+      "unseen_tasks_informative": [
+        "lc4_escape",
+        "co2_avoidance",
+        "courtship_song",
+        "backward_walk"
+      ],
+      "every_unseen_ci_reaches_0.8": false,
+      "all_checks_pass": true,
+      "beats_random_control_on_unseen": true
+    },
+    "generalist_top2": {
+      "unseen_mean_retention": 1.060397467247421,
+      "unseen_tasks_informative": [
+        "lc4_escape",
+        "co2_avoidance",
+        "courtship_song",
+        "backward_walk"
+      ],
+      "every_unseen_ci_reaches_0.8": false,
+      "all_checks_pass": true,
+      "beats_random_control_on_unseen": true
+    },
+    "generalist_top3": {
+      "unseen_mean_retention": 1.045905990593802,
+      "unseen_tasks_informative": [
+        "lc4_escape",
+        "co2_avoidance",
+        "courtship_song",
+        "backward_walk"
+      ],
+      "every_unseen_ci_reaches_0.8": false,
+      "all_checks_pass": true,
+      "beats_random_control_on_unseen": true
+    },
+    "specialist_looming_threat_top1": {
+      "unseen_mean_retention": 1.542184531898675,
+      "unseen_tasks_informative": [
+        "lc4_escape",
+        "co2_avoidance",
+        "courtship_song",
+        "backward_walk"
+      ],
+      "every_unseen_ci_reaches_0.8": true,
+      "all_checks_pass": true,
+      "beats_random_control_on_unseen": true
+    },
+    "specialist_female_fly_top1": {
+      "unseen_mean_retention": 0.45080213824006427,
+      "unseen_tasks_informative": [
+        "lc4_escape",
+        "co2_avoidance",
+        "courtship_song",
+        "backward_walk"
+      ],
+      "every_unseen_ci_reaches_0.8": false,
+      "all_checks_pass": true,
+      "beats_random_control_on_unseen": false
+    },
+    "specialist_vinegar_top1": {
+      "unseen_mean_retention": 0.8132256669394493,
+      "unseen_tasks_informative": [
+        "lc4_escape",
+        "co2_avoidance",
+        "courtship_song",
+        "backward_walk"
+      ],
+      "every_unseen_ci_reaches_0.8": false,
+      "all_checks_pass": true,
+      "beats_random_control_on_unseen": false
+    },
+    "random_like_generalist_top1": {
+      "unseen_mean_retention": 0.9840145502749342,
+      "unseen_tasks_informative": [
+        "lc4_escape",
+        "co2_avoidance",
+        "courtship_song",
+        "backward_walk"
+      ],
+      "every_unseen_ci_reaches_0.8": true,
+      "all_checks_pass": true,
+      "beats_random_control_on_unseen": false
+    }
+  }
+}

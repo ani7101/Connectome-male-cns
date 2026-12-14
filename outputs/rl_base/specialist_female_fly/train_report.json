@@ -1,0 +1,110 @@
+{
+  "command": "train",
+  "args": {
+    "command": "train",
+    "synthetic": "False",
+    "data_dir": "input",
+    "drive_calibration": "config/malecns_drive_calibration.json",
+    "duration_ms": "None",
+    "min_block_edges": "20",
+    "n_jobs": "32",
+    "out_dir": "outputs/specialist_female_fly",
+    "seed": "0",
+    "tasks": "['female_fly']",
+    "name": "specialist_female_fly",
+    "iterations": "30",
+    "pop_size": "16",
+    "seeds_per_iter": "2",
+    "val_every": "3",
+    "sigma": "0.2",
+    "lr": "0.05",
+    "top_k": "3",
+    "cap": "1.0",
+    "models": "None",
+    "unseen": "['lc4_escape', 'co2_avoidance', 'reward_dan', 'punishment_dan', 'courtship_song', 'backward_walk']",
+    "test_seeds": "8",
+    "seeds": "4"
+  },
+  "source": {
+    "synthetic": false,
+    "data_dir": "input",
+    "calibration": "config/malecns_drive_calibration.json",
+    "duration_ms": null
+  },
+  "graph": {
+    "n_neurons": 165122,
+    "nnz": 6206071,
+    "wiring_fingerprint": "3b2110f0a6a52eb7f565211d79f62b8247a96b811596aa1001f18557d82877e8"
+  },
+  "elapsed_min": 29.68643368879954,
+  "tasks": [
+    "female_fly"
+  ],
+  "targets_hz": {
+    "female_fly": 1.0
+  },
+  "val_targets_hz": {
+    "female_fly_x0.7": 1.0,
+    "female_fly_x1.3": 1.0
+  },
+  "blocks": 242,
+  "models": [
+    "outputs/specialist_female_fly/models/specialist_female_fly_top1.json",
+    "outputs/specialist_female_fly/models/specialist_female_fly_top2.json",
+    "outputs/specialist_female_fly/models/specialist_female_fly_top3.json"
+  ],
+  "checkpoints": [
+    {
+      "iteration": 24,
+      "val_reward": 0.9749877507071898,
+      "train_reward": 0.9757461319673648
+    },
+    {
+      "iteration": 30,
+      "val_reward": 0.973670011838412,
+      "train_reward": 0.9733618209170811
+    },
+    {
+      "iteration": 27,
+      "val_reward": 0.9729932533904184,
+      "train_reward": 0.9729608882577446
+    },
+    {
+      "iteration": 21,
+      "val_reward": 0.971201844896639,
+      "train_reward": 0.9690669041759297
+    },
+    {
+      "iteration": 18,
+      "val_reward": 0.965084893024065,
+      "train_reward": 0.9636457263870827
+    },
+    {
+      "iteration": 15,
+      "val_reward": 0.9621971748878342,
+      "train_reward": 0.9612734118124572
+    },
+    {
+      "iteration": 12,
+      "val_reward": 0.9607901978528646,
+      "train_reward": 0.9616716092547521
+    },
+    {
+      "iteration": 9,
+      "val_reward": 0.8840196839849691,
+      "train_reward": 0.9715660436907222
+    },
+    {
+      "iteration": 6,
+      "val_reward": 0.061889109961985184,
+      "train_reward": -0.5180293710976844
+    },
+    {
+      "iteration": 3,
+      "val_reward": -0.09587143228106494,
+      "train_reward": -0.1804302139233387
+    }
+  ],
+  "train_gain_last5": 0.9732598469369215,
+  "val_gain_top1": 0.9749877507071898
+}

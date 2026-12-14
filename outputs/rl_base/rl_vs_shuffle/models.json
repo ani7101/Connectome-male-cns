@@ -1,0 +1,92 @@
+[
+  {
+    "name": "native",
+    "path": null,
+    "sha256": null
+  },
+  {
+    "name": "pilot_top1",
+    "path": "outputs/pilot_v2/models/pilot_top1.json",
+    "sha256": "93b3f7e9105bd2402e4fa9f623f8b191172a24b0197da60cdcd5d5586ff869b4",
+    "deviation": 0.09370713704523836,
+    "selection": {
+      "rank": 1,
+      "iteration": 9,
+      "val_reward": -0.822909057931577,
+      "val_base_reward": -1.009871098949317,
+      "train_reward": 0.555326952358041,
+      "readout_norms_hz": {
+        "looming_threat": 14.666666507720947,
+        "female_fly": 3.0,
+        "vinegar": 2.5010075840148556
+      }
+    },
+    "format_version": 2
+  },
+  {
+    "name": "pilot_top2",
+    "path": "outputs/pilot_v2/models/pilot_top2.json",
+    "sha256": "7c5a952177f2e76415de8676392b2f0b119e56b15586c3b8b60ba85a95145c24",
+    "deviation": 0.10075792829952332,
+    "selection": {
+      "rank": 2,
+      "iteration": 12,
+      "val_reward": -0.9932418210961966,
+      "val_base_reward": -1.009871098949317,
+      "train_reward": 0.5546822627398271,
+      "readout_norms_hz": {
+        "looming_threat": 14.666666507720947,
+        "female_fly": 3.0,
+        "vinegar": 2.5010075840148556
+      }
+    },
+    "format_version": 2
+  },
+  {
+    "name": "pilot_top3",
+    "path": "outputs/pilot_v2/models/pilot_top3.json",
+    "sha256": "1d3e0419e6ae18905c04231cd5a81a94ca932102761f1fe91ed6cd036fbc03ff",
+    "deviation": 0.08297773923450608,
+    "selection": {
+      "rank": 3,
+      "iteration": 6,
+      "val_reward": -1.0165696400703388,
+      "val_base_reward": -1.009871098949317,
+      "train_reward": -0.5521242659516603,
+      "readout_norms_hz": {
+        "looming_threat": 14.666666507720947,
+        "female_fly": 3.0,
+        "vinegar": 2.5010075840148556
+      }
+    },
+    "format_version": 2
+  },
+  {
+    "name": "generalist_top1",
+    "path": "outputs/generalist/models/generalist_top1.json",
+    "sha256": "321bdd886ddb340328bbafca8ef1715b8e57cd7de56f05b8716374886c444cf6",
+    "deviation": 0.14117475320239306,
+    "selection": {
+      "rank": 1,
+      "cap": 1.0,
+      "iteration": 30,
+      "val_reward": 0.9647063116994017,
+      "val_base_reward": 0.5,
+      "train_reward": 0.9651259331787915,
+      "train_targets_hz": {
+        "looming_threat": 14.666666507720947,
+        "female_fly": 1.0,
+        "vinegar": 2.501007556915283
+      },
+      "val_targets_hz": {
+        "female_fly_x0.7": 1.0,
+        "female_fly_x1.3": 1.0,
+        "looming_threat_x0.7": 1.0,
+        "looming_threat_x1.3": 80.66666793823242,
+        "vinegar_x0.7": 1.6670697927474976,
+        "vinegar_x1.3": 2.6199114322662354
+      }
+    },
+    "format_version": 1
+  }
+]

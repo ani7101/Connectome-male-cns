@@ -1,0 +1,3185 @@
+{
+ "format": "rl_base_weight_gains",
+ "format_version": 2,
+ "name": "pilot_top1",
+ "created_utc": "2026-12-13T21:01:45+00:00",
+ "code_sha256": "404d4d05f0ea741645a248b9103db2782578c8c38b149fde840f3959ed930407",
+ "graph": {
+  "source": "binary",
+  "n_neurons": 165122,
+  "nnz": 6206071,
+  "wiring_fingerprint": "3b2110f0a6a52eb7f565211d79f62b8247a96b811596aa1001f18557d82877e8"
+ },
+ "drive_calibration": {
+  "path": "config/malecns_drive_calibration.json",
+  "sha256": "c8f723eec8c15187c51446d37021875d06fec93fac161c3359ab9c118fe91335"
+ },
+ "trained_tasks": [
+  "looming_threat",
+  "female_fly",
+  "vinegar"
+ ],
+ "validation_tasks": [
+  "lc4_escape",
+  "backward_walk"
+ ],
+ "groups": [
+  [
+   "LPLC2",
+   "^LPLC2$"
+  ],
+  [
+   "LC4",
+   "^LC4$"
+  ],
+  [
+   "LC10a",
+   "^LC10a$"
+  ],
+  [
+   "ORN_vinegar",
+   "^ORN_(?:DM1|VA2|vinegar)$"
+  ],
+  [
+   "ORN",
+   "^ORN_"
+  ],
+  [
+   "uPN_vinegar",
+   "^(?:DM1|VA2)_[a-z][a-z0-9]*PN$"
+  ],
+  [
+   "uPN",
+   "^[A-Z][A-Za-z0-9+]*_[a-z][a-z0-9]*PN$"
+  ],
+  [
+   "AL_LN",
+   "^[a-z0-9]*LN\\d"
+  ],
+  [
+   "KCg",
+   "^KCg(?:-|$)"
+  ],
+  [
+   "KC",
+   "^KC"
+  ],
+  [
+   "MBON",
+   "^MBON"
+  ],
+  [
+   "DAN",
+   "^(?:PAM|PPL)\\d"
+  ],
+  [
+   "LH",
+   "^LH"
+  ],
+  [
+   "AOTU",
+   "^(?:AOTU\\d|TuTuA)"
+  ],
+  [
+   "PVLP",
+   "^PVLP\\d"
+  ],
+  [
+   "steering",
+   "^(?:LAL|PS)\\d"
+  ],
+  [
+   "pC1",
+   "^pC1"
+  ],
+  [
+   "DN_escape",
+   "^(?:DNp01|DN_escape)$"
+  ],
+  [
+   "DN_approach",
+   "^(?:DNa02|pIP10|DN_approach)$"
+  ]
+ ],
+ "min_block_edges": 20,
+ "max_log2_gain": 1.0,
+ "reward": {
+  "band": [
+   1.0,
+   1.5
+  ],
+  "keep_band": [
+   0.8,
+   1.25
+  ],
+  "abs_bands": [
+   [
+    "female_fly",
+    3.0,
+    10.0
+   ]
+  ],
+  "slack_hz": 1.0,
+  "eps_hz": 0.5,
+  "max_miss": 4.0,
+  "tau": 0.5,
+  "sel": 0.5,
+  "harm": 2.0,
+  "cost": 0.25
+ },
+ "deviation": 0.09370713704523836,
+ "selection": {
+  "rank": 1,
+  "iteration": 9,
+  "val_reward": -0.822909057931577,
+  "val_base_reward": -1.009871098949317,
+  "train_reward": 0.555326952358041,
+  "readout_norms_hz": {
+   "looming_threat": 14.666666507720947,
+   "female_fly": 3.0,
+   "vinegar": 2.5010075840148556
+  }
+ },
+ "blocks": [
+  {
+   "pre": "AL_LN",
+   "post": "AL_LN",
+   "edges": 10903,
+   "synapses": 482502.0,
+   "log2_gain": 0.005791731023027454,
+   "gain": 1.0040225910168308
+  },
+  {
+   "pre": "AL_LN",
+   "post": "ORN",
+   "edges": 9739,
+   "synapses": 89454.0,
+   "log2_gain": 0.09166359410226722,
+   "gain": 1.0655982321795807
+  },
+  {
+   "pre": "AL_LN",
+   "post": "ORN_vinegar",
+   "edges": 1073,
+   "synapses": 10247.0,
+   "log2_gain": -0.13570443063509863,
+   "gain": 0.9102252856301974
+  },
+  {
+   "pre": "AL_LN",
+   "post": "cb_intrinsic",
+   "edges": 6197,
+   "synapses": 107583.0,
+   "log2_gain": -0.1725617189742926,
+   "gain": 0.8872658095836133
+  },
+  {
+   "pre": "AL_LN",
+   "post": "cb_sensory",
+   "edges": 1070,
+   "synapses": 14369.0,
+   "log2_gain": 0.03208116347273537,
+   "gain": 1.0224860522497161
+  },
+  {
+   "pre": "AL_LN",
+   "post": "descending_neuron",
+   "edges": 168,
+   "synapses": 3860.0,
+   "log2_gain": -0.04018620647657632,
+   "gain": 0.9725294164040305
+  },
+  {
+   "pre": "AL_LN",
+   "post": "uPN",
+   "edges": 12137,
+   "synapses": 245159.0,
+   "log2_gain": -0.0018147653306750042,
+   "gain": 0.9987428913515789
+  },
+  {
+   "pre": "AL_LN",
+   "post": "uPN_vinegar",
+   "edges": 260,
+   "synapses": 11487.0,
+   "log2_gain": 0.07937056142799234,
+   "gain": 1.0565569709734624
+  },
+  {
+   "pre": "AOTU",
+   "post": "AOTU",
+   "edges": 3929,
+   "synapses": 93848.0,
+   "log2_gain": 0.16919269776851165,
+   "gain": 1.124429101399515
+  },
+  {
+   "pre": "AOTU",
+   "post": "DAN",
+   "edges": 22,
+   "synapses": 222.0,
+   "log2_gain": -0.02118205016183511,
+   "gain": 0.9854249807231027
+  },
+  {
+   "pre": "AOTU",
+   "post": "DN_approach",
+   "edges": 60,
+   "synapses": 3256.0,
+   "log2_gain": 0.07576393591072453,
+   "gain": 1.0539189594172362
+  },
+  {
+   "pre": "AOTU",
+   "post": "LC10a",
+   "edges": 1380,
+   "synapses": 40001.0,
+   "log2_gain": 0.09231218283093866,
+   "gain": 1.0660773981587202
+  },
+  {
+   "pre": "AOTU",
+   "post": "LH",
+   "edges": 32,
+   "synapses": 454.0,
+   "log2_gain": 0.061239342708119864,
+   "gain": 1.043361672585383
+  },
+  {
+   "pre": "AOTU",
+   "post": "MBON",
+   "edges": 48,
+   "synapses": 734.0,
+   "log2_gain": 0.07063920200453437,
+   "gain": 1.0501818752637673
+  },
+  {
+   "pre": "AOTU",
+   "post": "PVLP",
+   "edges": 390,
+   "synapses": 6266.0,
+   "log2_gain": -0.10956882092483727,
+   "gain": 0.9268650331707826
+  },
+  {
+   "pre": "AOTU",
+   "post": "cb_intrinsic",
+   "edges": 6513,
+   "synapses": 98934.0,
+   "log2_gain": 0.1858509255523564,
+   "gain": 1.1374876845908863
+  },
+  {
+   "pre": "AOTU",
+   "post": "descending_neuron",
+   "edges": 1671,
+   "synapses": 39524.0,
+   "log2_gain": -0.005117345585716037,
+   "gain": 0.9964592097696378
+  },
+  {
+   "pre": "AOTU",
+   "post": "pC1",
+   "edges": 239,
+   "synapses": 2467.0,
+   "log2_gain": 0.03314266383850496,
+   "gain": 1.0232386497703096
+  },
+  {
+   "pre": "AOTU",
+   "post": "steering",
+   "edges": 3278,
+   "synapses": 56388.0,
+   "log2_gain": -0.09914428610940522,
+   "gain": 0.9335865708435512
+  },
+  {
+   "pre": "AOTU",
+   "post": "visual_centrifugal",
+   "edges": 461,
+   "synapses": 8348.0,
+   "log2_gain": -0.057404329259941635,
+   "gain": 0.9609915634501115
+  },
+  {
+   "pre": "AOTU",
+   "post": "visual_projection",
+   "edges": 4072,
+   "synapses": 79390.0,
+   "log2_gain": -0.01880328448970084,
+   "gain": 0.9870511238963944
+  },
+  {
+   "pre": "DAN",
+   "post": "DAN",
+   "edges": 212,
+   "synapses": 2237.0,
+   "log2_gain": 0.025710664166323272,
+   "gain": 1.0179810208382813
+  },
+  {
+   "pre": "DAN",
+   "post": "KC",
+   "edges": 3166,
+   "synapses": 19544.0,
+   "log2_gain": 0.07745894759963529,
+   "gain": 1.0551579286607553
+  },
+  {
+   "pre": "DAN",
+   "post": "KCg",
+   "edges": 2458,
+   "synapses": 16605.0,
+   "log2_gain": -0.056780695390455764,
+   "gain": 0.9614070611264368
+  },
+  {
+   "pre": "DAN",
+   "post": "LH",
+   "edges": 515,
+   "synapses": 5086.0,
+   "log2_gain": 0.09030940444819935,
+   "gain": 1.0645984747644257
+  },
+  {
+   "pre": "DAN",
+   "post": "MBON",
+   "edges": 1408,
+   "synapses": 36583.0,
+   "log2_gain": -0.07329344589489542,
+   "gain": 0.9504657556969045
+  },
+  {
+   "pre": "DAN",
+   "post": "cb_intrinsic",
+   "edges": 2367,
+   "synapses": 27036.0,
+   "log2_gain": 0.02939957878906838,
+   "gain": 1.0205872890160042
+  },
+  {
+   "pre": "DAN",
+   "post": "descending_neuron",
+   "edges": 21,
+   "synapses": 176.0,
+   "log2_gain": -0.0677507952381364,
+   "gain": 0.954124347534717
+  },
+  {
+   "pre": "DAN",
+   "post": "steering",
+   "edges": 148,
+   "synapses": 1273.0,
+   "log2_gain": 0.005393559397258501,
+   "gain": 1.0037455275113119
+  },
+  {
+   "pre": "DAN",
+   "post": "uPN",
+   "edges": 39,
+   "synapses": 508.0,
+   "log2_gain": -0.10429394833534888,
+   "gain": 0.9302600983997739
+  },
+  {
+   "pre": "DN_approach",
+   "post": "ascending_neuron",
+   "edges": 63,
+   "synapses": 2968.0,
+   "log2_gain": 0.1533796695303073,
+   "gain": 1.1121718057746413
+  },
+  {
+   "pre": "DN_approach",
+   "post": "cb_intrinsic",
+   "edges": 122,
+   "synapses": 1843.0,
+   "log2_gain": 0.0452747391030045,
+   "gain": 1.031879666219034
+  },
+  {
+   "pre": "DN_approach",
+   "post": "descending_neuron",
+   "edges": 63,
+   "synapses": 1662.0,
+   "log2_gain": -0.01964253750978687,
+   "gain": 0.9864770977070214
+  },
+  {
+   "pre": "DN_approach",
+   "post": "steering",
+   "edges": 60,
+   "synapses": 1923.0,
+   "log2_gain": 0.1491746810366009,
+   "gain": 1.1089349049448893
+  },
+  {
+   "pre": "DN_approach",
+   "post": "vnc_intrinsic",
+   "edges": 451,
+   "synapses": 16935.0,
+   "log2_gain": -0.1275904623362251,
+   "gain": 0.9153589740900068
+  },
+  {
+   "pre": "DN_approach",
+   "post": "vnc_motor",
+   "edges": 53,
+   "synapses": 1404.0,
+   "log2_gain": -0.09254038761976063,
+   "gain": 0.9378698345266835
+  },
+  {
+   "pre": "DN_escape",
+   "post": "ascending_neuron",
+   "edges": 25,
+   "synapses": 218.0,
+   "log2_gain": -0.1485491754855968,
+   "gain": 0.902157247419997
+  },
+  {
+   "pre": "DN_escape",
+   "post": "cb_intrinsic",
+   "edges": 22,
+   "synapses": 191.0,
+   "log2_gain": -0.07598246930911351,
+   "gain": 0.9486958430046607
+  },
+  {
+   "pre": "DN_escape",
+   "post": "descending_neuron",
+   "edges": 22,
+   "synapses": 299.0,
+   "log2_gain": 0.1048069110571854,
+   "gain": 1.0753504569352716
+  },
+  {
+   "pre": "DN_escape",
+   "post": "vnc_intrinsic",
+   "edges": 63,
+   "synapses": 771.0,
+   "log2_gain": -0.04772194964467486,
+   "gain": 0.9674627705724702
+  },
+  {
+   "pre": "KC",
+   "post": "DAN",
+   "edges": 5543,
+   "synapses": 37201.0,
+   "log2_gain": 0.12560007525982303,
+   "gain": 1.0909614133145271
+  },
+  {
+   "pre": "KC",
+   "post": "KC",
+   "edges": 22568,
+   "synapses": 144637.0,
+   "log2_gain": -0.0010130467298153558,
+   "gain": 0.9992980559934964
+  },
+  {
+   "pre": "KC",
+   "post": "LH",
+   "edges": 158,
+   "synapses": 902.0,
+   "log2_gain": 0.005225041711895315,
+   "gain": 1.0036282892941921
+  },
+  {
+   "pre": "KC",
+   "post": "MBON",
+   "edges": 19165,
+   "synapses": 206128.0,
+   "log2_gain": -0.1428574937849133,
+   "gain": 0.9057234439515479
+  },
+  {
+   "pre": "KC",
+   "post": "cb_intrinsic",
+   "edges": 4999,
+   "synapses": 173865.0,
+   "log2_gain": 0.05872317813507207,
+   "gain": 1.041543560230889
+  },
+  {
+   "pre": "KCg",
+   "post": "DAN",
+   "edges": 3718,
+   "synapses": 24799.0,
+   "log2_gain": 0.19481205618883393,
+   "gain": 1.144575043978538
+  },
+  {
+   "pre": "KCg",
+   "post": "KCg",
+   "edges": 10667,
+   "synapses": 67032.0,
+   "log2_gain": -0.0004526309092129149,
+   "gain": 0.9996863093726412
+  },
+  {
+   "pre": "KCg",
+   "post": "LH",
+   "edges": 117,
+   "synapses": 717.0,
+   "log2_gain": -0.026697621051178455,
+   "gain": 0.9816647924756365
+  },
+  {
+   "pre": "KCg",
+   "post": "MBON",
+   "edges": 14331,
+   "synapses": 196722.0,
+   "log2_gain": -0.1083037585698018,
+   "gain": 0.9276781338363933
+  },
+  {
+   "pre": "KCg",
+   "post": "cb_intrinsic",
+   "edges": 3444,
+   "synapses": 132887.0,
+   "log2_gain": -0.09787984955646023,
+   "gain": 0.9344051627186107
+  },
+  {
+   "pre": "LC10a",
+   "post": "AOTU",
+   "edges": 7052,
+   "synapses": 170584.0,
+   "log2_gain": 0.07193469892135602,
+   "gain": 1.0511253306533277
+  },
+  {
+   "pre": "LC10a",
+   "post": "LC10a",
+   "edges": 1972,
+   "synapses": 16722.0,
+   "log2_gain": 0.03193533346137728,
+   "gain": 1.0223827028844374
+  },
+  {
+   "pre": "LC10a",
+   "post": "cb_intrinsic",
+   "edges": 414,
+   "synapses": 3355.0,
+   "log2_gain": 0.21898038839645673,
+   "gain": 1.1639107124093024
+  },
+  {
+   "pre": "LC10a",
+   "post": "descending_neuron",
+   "edges": 103,
+   "synapses": 1121.0,
+   "log2_gain": -0.09761244809910896,
+   "gain": 0.9345783694271202
+  },
+  {
+   "pre": "LC10a",
+   "post": "ol_intrinsic",
+   "edges": 423,
+   "synapses": 3399.0,
+   "log2_gain": -0.066639358639829,
+   "gain": 0.9548596777834018
+  },
+  {
+   "pre": "LC10a",
+   "post": "pC1",
+   "edges": 65,
+   "synapses": 481.0,
+   "log2_gain": 0.07803327160237931,
+   "gain": 1.055578061222412
+  },
+  {
+   "pre": "LC10a",
+   "post": "steering",
+   "edges": 571,
+   "synapses": 8003.0,
+   "log2_gain": 0.16782763517757127,
+   "gain": 1.123365681808131
+  },
+  {
+   "pre": "LC10a",
+   "post": "visual_projection",
+   "edges": 2576,
+   "synapses": 23360.0,
+   "log2_gain": 0.1631858201372043,
+   "gain": 1.119757104870099
+  },
+  {
+   "pre": "LC4",
+   "post": "DN_escape",
+   "edges": 126,
+   "synapses": 6362.0,
+   "log2_gain": -0.017993817190886677,
+   "gain": 0.9876050939134393
+  },
+  {
+   "pre": "LC4",
+   "post": "LC4",
+   "edges": 1387,
+   "synapses": 9814.0,
+   "log2_gain": 0.14158652561778182,
+   "gain": 1.1031175427873774
+  },
+  {
+   "pre": "LC4",
+   "post": "LH",
+   "edges": 45,
+   "synapses": 433.0,
+   "log2_gain": -0.07023255976490948,
+   "gain": 0.9524844469418634
+  },
+  {
+   "pre": "LC4",
+   "post": "PVLP",
+   "edges": 1853,
+   "synapses": 28318.0,
+   "log2_gain": 0.17616912290821343,
+   "gain": 1.1298796592854359
+  },
+  {
+   "pre": "LC4",
+   "post": "cb_intrinsic",
+   "edges": 2709,
+   "synapses": 33970.0,
+   "log2_gain": 0.0442532096647342,
+   "gain": 1.0311492815381558
+  },
+  {
+   "pre": "LC4",
+   "post": "descending_neuron",
+   "edges": 836,
+   "synapses": 25867.0,
+   "log2_gain": -0.07387475262214979,
+   "gain": 0.9500828606117082
+  },
+  {
+   "pre": "LC4",
+   "post": "ol_intrinsic",
+   "edges": 395,
+   "synapses": 3446.0,
+   "log2_gain": 0.06674932703326224,
+   "gain": 1.0473541300943472
+  },
+  {
+   "pre": "LC4",
+   "post": "visual_centrifugal",
+   "edges": 190,
+   "synapses": 1467.0,
+   "log2_gain": 0.16193975227699867,
+   "gain": 1.118790378770526
+  },
+  {
+   "pre": "LC4",
+   "post": "visual_projection",
+   "edges": 271,
+   "synapses": 2396.0,
+   "log2_gain": 0.09841673104569597,
+   "gain": 1.0705979023402594
+  },
+  {
+   "pre": "LH",
+   "post": "AL_LN",
+   "edges": 26,
+   "synapses": 621.0,
+   "log2_gain": 0.04273970503363169,
+   "gain": 1.030068089164947
+  },
+  {
+   "pre": "LH",
+   "post": "AOTU",
+   "edges": 108,
+   "synapses": 1293.0,
+   "log2_gain": 0.04266534052483432,
+   "gain": 1.0300149951075517
+  },
+  {
+   "pre": "LH",
+   "post": "DAN",
+   "edges": 848,
+   "synapses": 11409.0,
+   "log2_gain": -0.1450036938531837,
+   "gain": 0.9043770620056368
+  },
+  {
+   "pre": "LH",
+   "post": "KC",
+   "edges": 1200,
+   "synapses": 10927.0,
+   "log2_gain": -0.03932874641068026,
+   "gain": 0.9731076072046084
+  },
+  {
+   "pre": "LH",
+   "post": "KCg",
+   "edges": 106,
+   "synapses": 1894.0,
+   "log2_gain": 0.16947869046234573,
+   "gain": 1.1246520247303564
+  },
+  {
+   "pre": "LH",
+   "post": "LC4",
+   "edges": 20,
+   "synapses": 122.0,
+   "log2_gain": 0.08582066385007607,
+   "gain": 1.0612912755086477
+  },
+  {
+   "pre": "LH",
+   "post": "LH",
+   "edges": 28971,
+   "synapses": 367518.0,
+   "log2_gain": 0.0742628954658911,
+   "gain": 1.0528229881636972
+  },
+  {
+   "pre": "LH",
+   "post": "MBON",
+   "edges": 740,
+   "synapses": 18070.0,
+   "log2_gain": 0.0293906204195341,
+   "gain": 1.0205809517309703
+  },
+  {
+   "pre": "LH",
+   "post": "PVLP",
+   "edges": 874,
+   "synapses": 12951.0,
+   "log2_gain": -0.13239564575279386,
+   "gain": 0.912315260223323
+  },
+  {
+   "pre": "LH",
+   "post": "ascending_neuron",
+   "edges": 115,
+   "synapses": 2442.0,
+   "log2_gain": -0.07833012493300094,
+   "gain": 0.9471533132857958
+  },
+  {
+   "pre": "LH",
+   "post": "cb_endocrine",
+   "edges": 23,
+   "synapses": 444.0,
+   "log2_gain": 0.02203774775469427,
+   "gain": 1.015392668016912
+  },
+  {
+   "pre": "LH",
+   "post": "cb_intrinsic",
+   "edges": 56770,
+   "synapses": 689823.0,
+   "log2_gain": 0.09903691803004745,
+   "gain": 1.0710582308229413
+  },
+  {
+   "pre": "LH",
+   "post": "descending_neuron",
+   "edges": 878,
+   "synapses": 18422.0,
+   "log2_gain": -0.16918794229994655,
+   "gain": 0.889343129771732
+  },
+  {
+   "pre": "LH",
+   "post": "pC1",
+   "edges": 571,
+   "synapses": 5944.0,
+   "log2_gain": -0.14424518877788634,
+   "gain": 0.9048526683750938
+  },
+  {
+   "pre": "LH",
+   "post": "steering",
+   "edges": 700,
+   "synapses": 11892.0,
+   "log2_gain": -0.13537008658786884,
+   "gain": 0.9104362544517326
+  },
+  {
+   "pre": "LH",
+   "post": "uPN",
+   "edges": 2248,
+   "synapses": 34875.0,
+   "log2_gain": 0.05555523229077433,
+   "gain": 1.0392589931649803
+  },
+  {
+   "pre": "LH",
+   "post": "uPN_vinegar",
+   "edges": 157,
+   "synapses": 4337.0,
+   "log2_gain": 0.058775575691036495,
+   "gain": 1.041581388965653
+  },
+  {
+   "pre": "LH",
+   "post": "visual_centrifugal",
+   "edges": 117,
+   "synapses": 1755.0,
+   "log2_gain": -0.12420533115459481,
+   "gain": 0.9175092887739795
+  },
+  {
+   "pre": "LH",
+   "post": "visual_projection",
+   "edges": 289,
+   "synapses": 3067.0,
+   "log2_gain": -0.05615357130093111,
+   "gain": 0.9618250653279736
+  },
+  {
+   "pre": "LPLC2",
+   "post": "DN_escape",
+   "edges": 176,
+   "synapses": 4836.0,
+   "log2_gain": 0.10153705430091574,
+   "gain": 1.0729159436812015
+  },
+  {
+   "pre": "LPLC2",
+   "post": "LC4",
+   "edges": 135,
+   "synapses": 953.0,
+   "log2_gain": -0.10330941573684121,
+   "gain": 0.9308951487356534
+  },
+  {
+   "pre": "LPLC2",
+   "post": "LH",
+   "edges": 146,
+   "synapses": 1940.0,
+   "log2_gain": 0.11021061848464525,
+   "gain": 1.0793858041138236
+  },
+  {
+   "pre": "LPLC2",
+   "post": "LPLC2",
+   "edges": 3443,
+   "synapses": 24355.0,
+   "log2_gain": -0.08172820351146808,
+   "gain": 0.9449250433542281
+  },
+  {
+   "pre": "LPLC2",
+   "post": "PVLP",
+   "edges": 2699,
+   "synapses": 52158.0,
+   "log2_gain": 0.11453325110773252,
+   "gain": 1.0826247319600735
+  },
+  {
+   "pre": "LPLC2",
+   "post": "cb_intrinsic",
+   "edges": 1792,
+   "synapses": 20577.0,
+   "log2_gain": -0.003921991752883213,
+   "gain": 0.9972851742968926
+  },
+  {
+   "pre": "LPLC2",
+   "post": "descending_neuron",
+   "edges": 1134,
+   "synapses": 17828.0,
+   "log2_gain": -0.14867941506359336,
+   "gain": 0.9020758086734104
+  },
+  {
+   "pre": "LPLC2",
+   "post": "ol_intrinsic",
+   "edges": 142,
+   "synapses": 960.0,
+   "log2_gain": 0.10967299522715931,
+   "gain": 1.078983643724036
+  },
+  {
+   "pre": "LPLC2",
+   "post": "visual_centrifugal",
+   "edges": 168,
+   "synapses": 1951.0,
+   "log2_gain": 0.033782458205557336,
+   "gain": 1.0236925277481705
+  },
+  {
+   "pre": "LPLC2",
+   "post": "visual_projection",
+   "edges": 505,
+   "synapses": 4530.0,
+   "log2_gain": -0.03729748069788293,
+   "gain": 0.9744786747107391
+  },
+  {
+   "pre": "MBON",
+   "post": "AOTU",
+   "edges": 45,
+   "synapses": 800.0,
+   "log2_gain": 0.14221576926203217,
+   "gain": 1.1035987817743174
+  },
+  {
+   "pre": "MBON",
+   "post": "DAN",
+   "edges": 607,
+   "synapses": 7950.0,
+   "log2_gain": 0.013597498063380817,
+   "gain": 1.0094696232639953
+  },
+  {
+   "pre": "MBON",
+   "post": "KC",
+   "edges": 141,
+   "synapses": 864.0,
+   "log2_gain": -0.08334796042910876,
+   "gain": 0.9438647430432099
+  },
+  {
+   "pre": "MBON",
+   "post": "KCg",
+   "edges": 121,
+   "synapses": 753.0,
+   "log2_gain": 0.06084855367434317,
+   "gain": 1.043079090978761
+  },
+  {
+   "pre": "MBON",
+   "post": "LH",
+   "edges": 1447,
+   "synapses": 32071.0,
+   "log2_gain": 0.12614467941802132,
+   "gain": 1.091373318991748
+  },
+  {
+   "pre": "MBON",
+   "post": "MBON",
+   "edges": 682,
+   "synapses": 24515.0,
+   "log2_gain": 0.06183994343941368,
+   "gain": 1.0437961193820202
+  },
+  {
+   "pre": "MBON",
+   "post": "PVLP",
+   "edges": 46,
+   "synapses": 791.0,
+   "log2_gain": 0.022163372844294548,
+   "gain": 1.0154810888855939
+  },
+  {
+   "pre": "MBON",
+   "post": "cb_intrinsic",
+   "edges": 6401,
+   "synapses": 118719.0,
+   "log2_gain": -0.15276719837450378,
+   "gain": 0.8995234527499576
+  },
+  {
+   "pre": "MBON",
+   "post": "descending_neuron",
+   "edges": 145,
+   "synapses": 3632.0,
+   "log2_gain": -0.06571231679432586,
+   "gain": 0.9554734452924085
+  },
+  {
+   "pre": "MBON",
+   "post": "steering",
+   "edges": 679,
+   "synapses": 22172.0,
+   "log2_gain": -0.052478482655222244,
+   "gain": 0.9642783200538956
+  },
+  {
+   "pre": "MBON",
+   "post": "visual_centrifugal",
+   "edges": 37,
+   "synapses": 1357.0,
+   "log2_gain": 0.10324104016432795,
+   "gain": 1.0741839273154747
+  },
+  {
+   "pre": "MBON",
+   "post": "visual_projection",
+   "edges": 34,
+   "synapses": 906.0,
+   "log2_gain": 0.13686532318273056,
+   "gain": 1.0995135039966353
+  },
+  {
+   "pre": "ORN",
+   "post": "AL_LN",
+   "edges": 35604,
+   "synapses": 423487.0,
+   "log2_gain": -0.051234067045790914,
+   "gain": 0.9651104298415223
+  },
+  {
+   "pre": "ORN",
+   "post": "ORN",
+   "edges": 8819,
+   "synapses": 72025.0,
+   "log2_gain": -0.11727824377142818,
+   "gain": 0.9219252946707105
+  },
+  {
+   "pre": "ORN",
+   "post": "cb_intrinsic",
+   "edges": 6224,
+   "synapses": 76207.0,
+   "log2_gain": -0.10034676994878085,
+   "gain": 0.9328087522400503
+  },
+  {
+   "pre": "ORN",
+   "post": "uPN",
+   "edges": 12382,
+   "synapses": 399945.0,
+   "log2_gain": -0.013277496256406993,
+   "gain": 0.9908389612730252
+  },
+  {
+   "pre": "ORN_vinegar",
+   "post": "AL_LN",
+   "edges": 2665,
+   "synapses": 31462.0,
+   "log2_gain": -0.16222426432365872,
+   "gain": 0.8936462358749447
+  },
+  {
+   "pre": "ORN_vinegar",
+   "post": "ORN_vinegar",
+   "edges": 896,
+   "synapses": 5839.0,
+   "log2_gain": 0.016471809353081904,
+   "gain": 1.0114828153538662
+  },
+  {
+   "pre": "ORN_vinegar",
+   "post": "cb_intrinsic",
+   "edges": 473,
+   "synapses": 4596.0,
+   "log2_gain": 0.1852289110505559,
+   "gain": 1.1369973652153096
+  },
+  {
+   "pre": "ORN_vinegar",
+   "post": "uPN",
+   "edges": 74,
+   "synapses": 727.0,
+   "log2_gain": 0.00396748279406122,
+   "gain": 1.002753834367502
+  },
+  {
+   "pre": "ORN_vinegar",
+   "post": "uPN_vinegar",
+   "edges": 294,
+   "synapses": 26476.0,
+   "log2_gain": -0.13794826477496946,
+   "gain": 0.9088107059300333
+  },
+  {
+   "pre": "PVLP",
+   "post": "AOTU",
+   "edges": 258,
+   "synapses": 4995.0,
+   "log2_gain": -0.07897008205711194,
+   "gain": 0.9467332639499569
+  },
+  {
+   "pre": "PVLP",
+   "post": "DN_approach",
+   "edges": 90,
+   "synapses": 2117.0,
+   "log2_gain": -0.16272134276829292,
+   "gain": 0.893338384422739
+  },
+  {
+   "pre": "PVLP",
+   "post": "DN_escape",
+   "edges": 73,
+   "synapses": 4471.0,
+   "log2_gain": 0.15320233581826698,
+   "gain": 1.112035107838951
+  },
+  {
+   "pre": "PVLP",
+   "post": "LC4",
+   "edges": 617,
+   "synapses": 5088.0,
+   "log2_gain": 0.018658323328694944,
+   "gain": 1.0130169566908878
+  },
+  {
+   "pre": "PVLP",
+   "post": "LH",
+   "edges": 538,
+   "synapses": 6764.0,
+   "log2_gain": -0.015969039068238496,
+   "gain": 0.9889921404017709
+  },
+  {
+   "pre": "PVLP",
+   "post": "LPLC2",
+   "edges": 240,
+   "synapses": 10094.0,
+   "log2_gain": -0.023870260401526906,
+   "gain": 0.9835905230041311
+  },
+  {
+   "pre": "PVLP",
+   "post": "PVLP",
+   "edges": 10048,
+   "synapses": 193572.0,
+   "log2_gain": 0.016534780538829404,
+   "gain": 1.0115269658226307
+  },
+  {
+   "pre": "PVLP",
+   "post": "ascending_neuron",
+   "edges": 211,
+   "synapses": 2494.0,
+   "log2_gain": 0.11506888140898286,
+   "gain": 1.0830267533545057
+  },
+  {
+   "pre": "PVLP",
+   "post": "cb_intrinsic",
+   "edges": 35516,
+   "synapses": 544793.0,
+   "log2_gain": 0.0021969931128340957,
+   "gain": 1.0015239996908785
+  },
+  {
+   "pre": "PVLP",
+   "post": "descending_neuron",
+   "edges": 3308,
+   "synapses": 85080.0,
+   "log2_gain": 0.08816720695897143,
+   "gain": 1.0630188700775152
+  },
+  {
+   "pre": "PVLP",
+   "post": "ol_intrinsic",
+   "edges": 383,
+   "synapses": 3073.0,
+   "log2_gain": 0.0619541773888216,
+   "gain": 1.0438787714120652
+  },
+  {
+   "pre": "PVLP",
+   "post": "pC1",
+   "edges": 822,
+   "synapses": 10075.0,
+   "log2_gain": 0.08337685137042972,
+   "gain": 1.059495052914859
+  },
+  {
+   "pre": "PVLP",
+   "post": "steering",
+   "edges": 1433,
+   "synapses": 27219.0,
+   "log2_gain": -0.19626532225457521,
+   "gain": 0.8728070607194423
+  },
+  {
+   "pre": "PVLP",
+   "post": "visual_centrifugal",
+   "edges": 815,
+   "synapses": 17591.0,
+   "log2_gain": -0.08238020697147067,
+   "gain": 0.9444980957429112
+  },
+  {
+   "pre": "PVLP",
+   "post": "visual_projection",
+   "edges": 8947,
+   "synapses": 145532.0,
+   "log2_gain": -0.0017218758308227009,
+   "gain": 0.9988071985764116
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "AOTU",
+   "edges": 272,
+   "synapses": 4510.0,
+   "log2_gain": -0.0026092537776017718,
+   "gain": 0.9981930376265141
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "DAN",
+   "edges": 39,
+   "synapses": 571.0,
+   "log2_gain": -0.1030337470971747,
+   "gain": 0.9310730401893681
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "DN_approach",
+   "edges": 111,
+   "synapses": 4786.0,
+   "log2_gain": -0.04695059985567005,
+   "gain": 0.9679801714878105
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "DN_escape",
+   "edges": 49,
+   "synapses": 1449.0,
+   "log2_gain": -0.13366551429274987,
+   "gain": 0.9115125883515727
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "KCg",
+   "edges": 22,
+   "synapses": 296.0,
+   "log2_gain": 0.12924579103802278,
+   "gain": 1.0937217782973712
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "LH",
+   "edges": 1039,
+   "synapses": 20742.0,
+   "log2_gain": -0.05489304801579135,
+   "gain": 0.9626658062096334
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "MBON",
+   "edges": 29,
+   "synapses": 467.0,
+   "log2_gain": 0.0831356928571934,
+   "gain": 1.0593179642781825
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "PVLP",
+   "edges": 2628,
+   "synapses": 56620.0,
+   "log2_gain": 0.015584791961560544,
+   "gain": 1.010861112870451
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "ascending_neuron",
+   "edges": 28441,
+   "synapses": 515172.0,
+   "log2_gain": 0.019109898114910748,
+   "gain": 1.013334088519387
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "cb_endocrine",
+   "edges": 269,
+   "synapses": 6808.0,
+   "log2_gain": 0.0938836808289417,
+   "gain": 1.0672392870102605
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "cb_intrinsic",
+   "edges": 67947,
+   "synapses": 1372441.0,
+   "log2_gain": 0.14350171337668222,
+   "gain": 1.1045829114704835
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "cb_motor",
+   "edges": 1539,
+   "synapses": 52993.0,
+   "log2_gain": -0.12338521657344398,
+   "gain": 0.9180310044781248
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "cb_sensory",
+   "edges": 925,
+   "synapses": 17375.0,
+   "log2_gain": 0.06767449624894337,
+   "gain": 1.0480259911120646
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "descending_neuron",
+   "edges": 21288,
+   "synapses": 486156.0,
+   "log2_gain": 0.11642499828262622,
+   "gain": 1.084045264762145
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "efferent_ascending",
+   "edges": 93,
+   "synapses": 1631.0,
+   "log2_gain": 0.07136997316950855,
+   "gain": 1.05071396070844
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "ol_intrinsic",
+   "edges": 73,
+   "synapses": 541.0,
+   "log2_gain": -0.05091659751331947,
+   "gain": 0.9653228287630663
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "pC1",
+   "edges": 748,
+   "synapses": 12004.0,
+   "log2_gain": -0.05220127090588263,
+   "gain": 0.9644636225298623
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "sensory_ascending",
+   "edges": 1203,
+   "synapses": 22384.0,
+   "log2_gain": -0.050364176668141365,
+   "gain": 0.9656925302916062
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "sensory_descending",
+   "edges": 35,
+   "synapses": 1350.0,
+   "log2_gain": -0.11884300328506509,
+   "gain": 0.9209259085953048
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "steering",
+   "edges": 6486,
+   "synapses": 130574.0,
+   "log2_gain": 0.1592005848889426,
+   "gain": 1.1166682069870084
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "uPN",
+   "edges": 47,
+   "synapses": 551.0,
+   "log2_gain": -0.1745194695894214,
+   "gain": 0.8860625981806589
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "unknown",
+   "edges": 21,
+   "synapses": 209.0,
+   "log2_gain": -0.10498986561627506,
+   "gain": 0.929811474162039
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "visual_centrifugal",
+   "edges": 2441,
+   "synapses": 52048.0,
+   "log2_gain": -0.14499789465232413,
+   "gain": 0.9043806973371711
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "visual_projection",
+   "edges": 1325,
+   "synapses": 19595.0,
+   "log2_gain": 0.09808992867104352,
+   "gain": 1.070355415672764
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "vnc_efferent",
+   "edges": 445,
+   "synapses": 6268.0,
+   "log2_gain": -0.009145223487312414,
+   "gain": 0.9936810631093654
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "vnc_endocrine",
+   "edges": 73,
+   "synapses": 1055.0,
+   "log2_gain": 0.056866368019710574,
+   "gain": 1.040203911476315
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "vnc_intrinsic",
+   "edges": 77311,
+   "synapses": 1212010.0,
+   "log2_gain": 0.13110422405491662,
+   "gain": 1.0951315830995512
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "vnc_motor",
+   "edges": 5277,
+   "synapses": 122554.0,
+   "log2_gain": 0.15341149068338528,
+   "gain": 1.112196336932357
+  },
+  {
+   "pre": "ascending_neuron",
+   "post": "vnc_sensory",
+   "edges": 4055,
+   "synapses": 59166.0,
+   "log2_gain": 0.005400271922053436,
+   "gain": 1.0037501977168817
+  },
+  {
+   "pre": "cb_endocrine",
+   "post": "cb_intrinsic",
+   "edges": 100,
+   "synapses": 1036.0,
+   "log2_gain": -0.08314340240895553,
+   "gain": 0.9439985819947893
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "AL_LN",
+   "edges": 4527,
+   "synapses": 115010.0,
+   "log2_gain": -0.04607696306054322,
+   "gain": 0.9685665179933995
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "AOTU",
+   "edges": 8792,
+   "synapses": 151947.0,
+   "log2_gain": -0.14289881466690413,
+   "gain": 0.9056975030877265
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "DAN",
+   "edges": 6683,
+   "synapses": 93553.0,
+   "log2_gain": 0.16118537605878205,
+   "gain": 1.1182055231973056
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "DN_approach",
+   "edges": 838,
+   "synapses": 26291.0,
+   "log2_gain": 0.07427629769418044,
+   "gain": 1.0528327686364762
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "DN_escape",
+   "edges": 339,
+   "synapses": 13361.0,
+   "log2_gain": -0.0819826176689899,
+   "gain": 0.9447584238634753
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "KC",
+   "edges": 4918,
+   "synapses": 127222.0,
+   "log2_gain": 0.1540830897303609,
+   "gain": 1.1127142037473776
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "KCg",
+   "edges": 5338,
+   "synapses": 128558.0,
+   "log2_gain": -0.051245712262473,
+   "gain": 0.9651026396471986
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "LC4",
+   "edges": 445,
+   "synapses": 4074.0,
+   "log2_gain": -0.07103754011379387,
+   "gain": 0.9519531375701714
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "LH",
+   "edges": 38169,
+   "synapses": 521484.0,
+   "log2_gain": -0.18474392727315653,
+   "gain": 0.8798052240502098
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "LPLC2",
+   "edges": 65,
+   "synapses": 919.0,
+   "log2_gain": 0.07418104043386119,
+   "gain": 1.0527632552248352
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "MBON",
+   "edges": 4409,
+   "synapses": 114879.0,
+   "log2_gain": -0.09389360562356105,
+   "gain": 0.9369905445306574
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "ORN",
+   "edges": 263,
+   "synapses": 2099.0,
+   "log2_gain": 0.10932304983891598,
+   "gain": 1.0787219532427694
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "PVLP",
+   "edges": 26137,
+   "synapses": 450019.0,
+   "log2_gain": -0.017533926202484538,
+   "gain": 0.9879199650880655
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "ascending_neuron",
+   "edges": 7489,
+   "synapses": 122433.0,
+   "log2_gain": -0.03163887013639169,
+   "gain": 0.9783083291717074
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "cb_endocrine",
+   "edges": 2209,
+   "synapses": 36005.0,
+   "log2_gain": -0.05189020443256773,
+   "gain": 0.964671597628601
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "cb_intrinsic",
+   "edges": 955464,
+   "synapses": 15158423.0,
+   "log2_gain": 0.182691070727977,
+   "gain": 1.1349990348590724
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "cb_motor",
+   "edges": 4065,
+   "synapses": 155870.0,
+   "log2_gain": -0.02630380265256032,
+   "gain": 0.9819327981289254
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "cb_sensory",
+   "edges": 5196,
+   "synapses": 70260.0,
+   "log2_gain": 0.10770328779374283,
+   "gain": 1.07751151560089
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "descending_neuron",
+   "edges": 74900,
+   "synapses": 1723331.0,
+   "log2_gain": 0.1583808253143367,
+   "gain": 1.1160338806697754
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "efferent_descending",
+   "edges": 34,
+   "synapses": 623.0,
+   "log2_gain": 0.02777792799780389,
+   "gain": 1.019440749850987
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "ol_intrinsic",
+   "edges": 281,
+   "synapses": 4074.0,
+   "log2_gain": -0.027747065611688274,
+   "gain": 0.9809509699812472
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "pC1",
+   "edges": 9435,
+   "synapses": 122705.0,
+   "log2_gain": 0.14309294299236208,
+   "gain": 1.1042699854480222
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "sensory_ascending",
+   "edges": 130,
+   "synapses": 1362.0,
+   "log2_gain": 0.126291224833377,
+   "gain": 1.0914841836409097
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "steering",
+   "edges": 49413,
+   "synapses": 852468.0,
+   "log2_gain": 0.10684783210785329,
+   "gain": 1.07687278731969
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "uPN",
+   "edges": 3745,
+   "synapses": 49387.0,
+   "log2_gain": 0.16117841946667666,
+   "gain": 1.1182001312879002
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "uPN_vinegar",
+   "edges": 109,
+   "synapses": 2137.0,
+   "log2_gain": 0.05243026337799387,
+   "gain": 1.0370103285601135
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "unknown",
+   "edges": 100,
+   "synapses": 1272.0,
+   "log2_gain": 0.009796321377544315,
+   "gain": 1.0068133988490306
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "visual_centrifugal",
+   "edges": 15029,
+   "synapses": 309553.0,
+   "log2_gain": -0.001572574034696318,
+   "gain": 0.998910568603366
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "visual_projection",
+   "edges": 14435,
+   "synapses": 179839.0,
+   "log2_gain": 0.019873706424381653,
+   "gain": 1.013870721625808
+  },
+  {
+   "pre": "cb_intrinsic",
+   "post": "vnc_intrinsic",
+   "edges": 23,
+   "synapses": 273.0,
+   "log2_gain": 0.17131282120916283,
+   "gain": 1.1260827294678761
+  },
+  {
+   "pre": "cb_motor",
+   "post": "cb_intrinsic",
+   "edges": 772,
+   "synapses": 19872.0,
+   "log2_gain": 0.04831815196469121,
+   "gain": 1.034058748087228
+  },
+  {
+   "pre": "cb_motor",
+   "post": "cb_motor",
+   "edges": 179,
+   "synapses": 5465.0,
+   "log2_gain": -0.030774105302406214,
+   "gain": 0.9788949120729253
+  },
+  {
+   "pre": "cb_motor",
+   "post": "descending_neuron",
+   "edges": 84,
+   "synapses": 734.0,
+   "log2_gain": 0.01703384812325933,
+   "gain": 1.0118769411332404
+  },
+  {
+   "pre": "cb_sensory",
+   "post": "AL_LN",
+   "edges": 2138,
+   "synapses": 41320.0,
+   "log2_gain": -0.05490221872317839,
+   "gain": 0.9626596868995153
+  },
+  {
+   "pre": "cb_sensory",
+   "post": "DN_escape",
+   "edges": 20,
+   "synapses": 689.0,
+   "log2_gain": 0.007548760371532517,
+   "gain": 1.00524611489017
+  },
+  {
+   "pre": "cb_sensory",
+   "post": "PVLP",
+   "edges": 42,
+   "synapses": 380.0,
+   "log2_gain": 0.11669091375031686,
+   "gain": 1.0842450928361855
+  },
+  {
+   "pre": "cb_sensory",
+   "post": "ascending_neuron",
+   "edges": 4079,
+   "synapses": 57702.0,
+   "log2_gain": -0.19317322324759895,
+   "gain": 0.8746797364994228
+  },
+  {
+   "pre": "cb_sensory",
+   "post": "cb_endocrine",
+   "edges": 34,
+   "synapses": 1345.0,
+   "log2_gain": 0.13688771604322353,
+   "gain": 1.0995305702808382
+  },
+  {
+   "pre": "cb_sensory",
+   "post": "cb_intrinsic",
+   "edges": 27775,
+   "synapses": 430652.0,
+   "log2_gain": -0.10299866296001431,
+   "gain": 0.9310956827371818
+  },
+  {
+   "pre": "cb_sensory",
+   "post": "cb_motor",
+   "edges": 233,
+   "synapses": 4248.0,
+   "log2_gain": 0.03488424725896463,
+   "gain": 1.0244746223599557
+  },
+  {
+   "pre": "cb_sensory",
+   "post": "cb_sensory",
+   "edges": 3012,
+   "synapses": 31947.0,
+   "log2_gain": 0.08877443511792413,
+   "gain": 1.0634663872839267
+  },
+  {
+   "pre": "cb_sensory",
+   "post": "descending_neuron",
+   "edges": 7177,
+   "synapses": 106491.0,
+   "log2_gain": 0.07263451674185302,
+   "gain": 1.0516353307963107
+  },
+  {
+   "pre": "cb_sensory",
+   "post": "steering",
+   "edges": 267,
+   "synapses": 2569.0,
+   "log2_gain": 0.11348227772488002,
+   "gain": 1.0818363495161818
+  },
+  {
+   "pre": "cb_sensory",
+   "post": "uPN",
+   "edges": 654,
+   "synapses": 30535.0,
+   "log2_gain": 0.025135558411858265,
+   "gain": 1.0175753009510158
+  },
+  {
+   "pre": "cb_sensory",
+   "post": "visual_centrifugal",
+   "edges": 157,
+   "synapses": 1288.0,
+   "log2_gain": -0.012034488494774589,
+   "gain": 0.9916930234352941
+  },
+  {
+   "pre": "cb_sensory_tbc",
+   "post": "cb_intrinsic",
+   "edges": 37,
+   "synapses": 1760.0,
+   "log2_gain": -0.005765665156792721,
+   "gain": 0.9960115206492837
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "AL_LN",
+   "edges": 197,
+   "synapses": 2602.0,
+   "log2_gain": 0.046105148464813665,
+   "gain": 1.0324737829014643
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "AOTU",
+   "edges": 226,
+   "synapses": 3084.0,
+   "log2_gain": 0.061157289209444195,
+   "gain": 1.0433023329199258
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "DAN",
+   "edges": 36,
+   "synapses": 685.0,
+   "log2_gain": 0.12054360146456626,
+   "gain": 1.0871444168367677
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "DN_approach",
+   "edges": 123,
+   "synapses": 4503.0,
+   "log2_gain": 0.0015338727311047574,
+   "gain": 1.0010637649559129
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "DN_escape",
+   "edges": 37,
+   "synapses": 2756.0,
+   "log2_gain": -0.10591183773955554,
+   "gain": 0.9292174564578487
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "LH",
+   "edges": 115,
+   "synapses": 1475.0,
+   "log2_gain": 0.017017647187039898,
+   "gain": 1.0118655781900854
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "MBON",
+   "edges": 37,
+   "synapses": 579.0,
+   "log2_gain": 0.13021355353463648,
+   "gain": 1.0944556950140647
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "PVLP",
+   "edges": 573,
+   "synapses": 8194.0,
+   "log2_gain": 0.01095279059818344,
+   "gain": 1.0076207874317404
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "ascending_neuron",
+   "edges": 17946,
+   "synapses": 343909.0,
+   "log2_gain": 0.17668505257667189,
+   "gain": 1.1302837936781776
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "cb_endocrine",
+   "edges": 108,
+   "synapses": 1629.0,
+   "log2_gain": -0.039155233892100266,
+   "gain": 0.9732246496154768
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "cb_intrinsic",
+   "edges": 30584,
+   "synapses": 526548.0,
+   "log2_gain": -0.0009851573505870181,
+   "gain": 0.9993173740552068
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "cb_motor",
+   "edges": 2728,
+   "synapses": 100166.0,
+   "log2_gain": 0.08657237082485501,
+   "gain": 1.0618443985919337
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "cb_sensory",
+   "edges": 413,
+   "synapses": 5890.0,
+   "log2_gain": -0.0111343893997527,
+   "gain": 0.9923119349027139
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "descending_neuron",
+   "edges": 20933,
+   "synapses": 496689.0,
+   "log2_gain": -0.10912548855119342,
+   "gain": 0.9271498975427533
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "efferent_ascending",
+   "edges": 208,
+   "synapses": 4111.0,
+   "log2_gain": -0.10753789451680733,
+   "gain": 0.9281707285490074
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "ol_intrinsic",
+   "edges": 91,
+   "synapses": 1169.0,
+   "log2_gain": 0.060857113256156684,
+   "gain": 1.0430852796375214
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "pC1",
+   "edges": 87,
+   "synapses": 1284.0,
+   "log2_gain": 0.1986989631036508,
+   "gain": 1.147662914224228
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "sensory_ascending",
+   "edges": 103,
+   "synapses": 1873.0,
+   "log2_gain": 0.13356666649332444,
+   "gain": 1.0970023881754887
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "steering",
+   "edges": 5202,
+   "synapses": 88752.0,
+   "log2_gain": -0.08110233988962856,
+   "gain": 0.9453350555118953
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "uPN",
+   "edges": 52,
+   "synapses": 797.0,
+   "log2_gain": 0.1403843585027006,
+   "gain": 1.1021987212546065
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "visual_centrifugal",
+   "edges": 1694,
+   "synapses": 28839.0,
+   "log2_gain": -0.12697170584426037,
+   "gain": 0.9157516459763694
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "visual_projection",
+   "edges": 249,
+   "synapses": 2625.0,
+   "log2_gain": -0.14507943153674624,
+   "gain": 0.9043295858419854
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "vnc_efferent",
+   "edges": 1011,
+   "synapses": 25888.0,
+   "log2_gain": 0.03563700081667075,
+   "gain": 1.0250093009427477
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "vnc_endocrine",
+   "edges": 170,
+   "synapses": 4855.0,
+   "log2_gain": 0.1007911543363516,
+   "gain": 1.072361369709904
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "vnc_intrinsic",
+   "edges": 81191,
+   "synapses": 1391144.0,
+   "log2_gain": -0.12363546221832838,
+   "gain": 0.9178717793259252
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "vnc_motor",
+   "edges": 8167,
+   "synapses": 209245.0,
+   "log2_gain": -0.02182618838512195,
+   "gain": 0.9849851038281414
+  },
+  {
+   "pre": "descending_neuron",
+   "post": "vnc_sensory",
+   "edges": 1675,
+   "synapses": 25833.0,
+   "log2_gain": 0.09768586989412088,
+   "gain": 1.0700556808502244
+  },
+  {
+   "pre": "efferent_ascending",
+   "post": "ascending_neuron",
+   "edges": 52,
+   "synapses": 1088.0,
+   "log2_gain": -0.12556368682169683,
+   "gain": 0.9166458232680619
+  },
+  {
+   "pre": "efferent_ascending",
+   "post": "cb_intrinsic",
+   "edges": 20,
+   "synapses": 193.0,
+   "log2_gain": -0.13605758352181999,
+   "gain": 0.9100025016473948
+  },
+  {
+   "pre": "efferent_ascending",
+   "post": "descending_neuron",
+   "edges": 26,
+   "synapses": 220.0,
+   "log2_gain": 0.11966056916075257,
+   "gain": 1.0864792104816703
+  },
+  {
+   "pre": "efferent_ascending",
+   "post": "vnc_intrinsic",
+   "edges": 236,
+   "synapses": 3672.0,
+   "log2_gain": -0.010197000775905844,
+   "gain": 0.9929568973862779
+  },
+  {
+   "pre": "efferent_ascending",
+   "post": "vnc_motor",
+   "edges": 101,
+   "synapses": 2880.0,
+   "log2_gain": 0.05037726790143529,
+   "gain": 1.0355356832786615
+  },
+  {
+   "pre": "ol_intrinsic",
+   "post": "AOTU",
+   "edges": 103,
+   "synapses": 921.0,
+   "log2_gain": -0.07057262230637662,
+   "gain": 0.952259960060529
+  },
+  {
+   "pre": "ol_intrinsic",
+   "post": "LC10a",
+   "edges": 7101,
+   "synapses": 57722.0,
+   "log2_gain": 0.01662780274057045,
+   "gain": 1.0115921892388031
+  },
+  {
+   "pre": "ol_intrinsic",
+   "post": "LC4",
+   "edges": 18865,
+   "synapses": 182982.0,
+   "log2_gain": 0.05471997363726517,
+   "gain": 1.0386574808500002
+  },
+  {
+   "pre": "ol_intrinsic",
+   "post": "LPLC2",
+   "edges": 19684,
+   "synapses": 154861.0,
+   "log2_gain": 0.011965612920635617,
+   "gain": 1.0083284207905896
+  },
+  {
+   "pre": "ol_intrinsic",
+   "post": "cb_intrinsic",
+   "edges": 498,
+   "synapses": 4500.0,
+   "log2_gain": -0.1250983639380398,
+   "gain": 0.9169415233709931
+  },
+  {
+   "pre": "ol_intrinsic",
+   "post": "descending_neuron",
+   "edges": 619,
+   "synapses": 6564.0,
+   "log2_gain": -0.0878190296056937,
+   "gain": 0.9409441313136955
+  },
+  {
+   "pre": "ol_intrinsic",
+   "post": "ol_intrinsic",
+   "edges": 2076400,
+   "synapses": 23421423.0,
+   "log2_gain": 0.02821992438692715,
+   "gain": 1.0197531222843879
+  },
+  {
+   "pre": "ol_intrinsic",
+   "post": "ol_sensory",
+   "edges": 4429,
+   "synapses": 144276.0,
+   "log2_gain": 0.010532324010836931,
+   "gain": 1.0073271639497192
+  },
+  {
+   "pre": "ol_intrinsic",
+   "post": "steering",
+   "edges": 280,
+   "synapses": 3555.0,
+   "log2_gain": -0.16547034968030977,
+   "gain": 0.8916377788938497
+  },
+  {
+   "pre": "ol_intrinsic",
+   "post": "unknown",
+   "edges": 24,
+   "synapses": 154.0,
+   "log2_gain": 0.1326126949751813,
+   "gain": 1.0962772431642136
+  },
+  {
+   "pre": "ol_intrinsic",
+   "post": "visual_centrifugal",
+   "edges": 14767,
+   "synapses": 182743.0,
+   "log2_gain": 0.1084581811102784,
+   "gain": 1.0780754733771158
+  },
+  {
+   "pre": "ol_intrinsic",
+   "post": "visual_projection",
+   "edges": 442423,
+   "synapses": 4618845.0,
+   "log2_gain": -0.0404117844928125,
+   "gain": 0.972377364792242
+  },
+  {
+   "pre": "ol_sensory",
+   "post": "ol_intrinsic",
+   "edges": 24338,
+   "synapses": 383278.0,
+   "log2_gain": -0.13650906343782104,
+   "gain": 0.9097177681713055
+  },
+  {
+   "pre": "ol_sensory",
+   "post": "ol_sensory",
+   "edges": 2260,
+   "synapses": 47673.0,
+   "log2_gain": 0.07335910455743161,
+   "gain": 1.0521636430964367
+  },
+  {
+   "pre": "ol_sensory",
+   "post": "visual_centrifugal",
+   "edges": 26,
+   "synapses": 211.0,
+   "log2_gain": 0.02924293002343975,
+   "gain": 1.0204764790005634
+  },
+  {
+   "pre": "ol_sensory",
+   "post": "visual_projection",
+   "edges": 2990,
+   "synapses": 26814.0,
+   "log2_gain": 0.07189599916951028,
+   "gain": 1.0510971349898528
+  },
+  {
+   "pre": "pC1",
+   "post": "AOTU",
+   "edges": 452,
+   "synapses": 5782.0,
+   "log2_gain": -0.05800937940010548,
+   "gain": 0.9605886188538365
+  },
+  {
+   "pre": "pC1",
+   "post": "DAN",
+   "edges": 36,
+   "synapses": 264.0,
+   "log2_gain": 0.0266896058798077,
+   "gain": 1.0186720069690325
+  },
+  {
+   "pre": "pC1",
+   "post": "DN_approach",
+   "edges": 99,
+   "synapses": 1845.0,
+   "log2_gain": -0.1352055157247046,
+   "gain": 0.910540115504896
+  },
+  {
+   "pre": "pC1",
+   "post": "LH",
+   "edges": 132,
+   "synapses": 1626.0,
+   "log2_gain": 0.026527235897537246,
+   "gain": 1.0185573656597502
+  },
+  {
+   "pre": "pC1",
+   "post": "MBON",
+   "edges": 22,
+   "synapses": 186.0,
+   "log2_gain": -0.08172411297812401,
+   "gain": 0.9449277225433621
+  },
+  {
+   "pre": "pC1",
+   "post": "PVLP",
+   "edges": 366,
+   "synapses": 6361.0,
+   "log2_gain": 0.14119569095286738,
+   "gain": 1.1028187421611044
+  },
+  {
+   "pre": "pC1",
+   "post": "cb_intrinsic",
+   "edges": 10214,
+   "synapses": 144872.0,
+   "log2_gain": -0.004133427155669455,
+   "gain": 0.9971390270268087
+  },
+  {
+   "pre": "pC1",
+   "post": "descending_neuron",
+   "edges": 666,
+   "synapses": 12216.0,
+   "log2_gain": -0.0410157481313768,
+   "gain": 0.9719703781155682
+  },
+  {
+   "pre": "pC1",
+   "post": "pC1",
+   "edges": 1561,
+   "synapses": 21479.0,
+   "log2_gain": 0.023291520796280357,
+   "gain": 1.0162754777993548
+  },
+  {
+   "pre": "pC1",
+   "post": "steering",
+   "edges": 155,
+   "synapses": 1539.0,
+   "log2_gain": -0.04101171718630292,
+   "gain": 0.9719730938417405
+  },
+  {
+   "pre": "pC1",
+   "post": "visual_centrifugal",
+   "edges": 50,
+   "synapses": 807.0,
+   "log2_gain": 0.0893107163043601,
+   "gain": 1.0638617743979788
+  },
+  {
+   "pre": "sensory_ascending",
+   "post": "ascending_neuron",
+   "edges": 3346,
+   "synapses": 56292.0,
+   "log2_gain": 0.06729669387779671,
+   "gain": 1.0477515777024637
+  },
+  {
+   "pre": "sensory_ascending",
+   "post": "cb_intrinsic",
+   "edges": 4184,
+   "synapses": 61690.0,
+   "log2_gain": 0.06630537784545762,
+   "gain": 1.047031885636252
+  },
+  {
+   "pre": "sensory_ascending",
+   "post": "cb_motor",
+   "edges": 735,
+   "synapses": 10243.0,
+   "log2_gain": 0.10023249602034605,
+   "gain": 1.0719461969931166
+  },
+  {
+   "pre": "sensory_ascending",
+   "post": "descending_neuron",
+   "edges": 1216,
+   "synapses": 12121.0,
+   "log2_gain": 0.13370366602741748,
+   "gain": 1.097106565390923
+  },
+  {
+   "pre": "sensory_ascending",
+   "post": "sensory_ascending",
+   "edges": 910,
+   "synapses": 15702.0,
+   "log2_gain": 0.09594816037265678,
+   "gain": 1.06876758703876
+  },
+  {
+   "pre": "sensory_ascending",
+   "post": "steering",
+   "edges": 445,
+   "synapses": 4890.0,
+   "log2_gain": 0.01256704446801919,
+   "gain": 1.0087488609594415
+  },
+  {
+   "pre": "sensory_ascending",
+   "post": "visual_centrifugal",
+   "edges": 92,
+   "synapses": 1254.0,
+   "log2_gain": 0.10817046084273135,
+   "gain": 1.0778604915365317
+  },
+  {
+   "pre": "sensory_ascending",
+   "post": "vnc_intrinsic",
+   "edges": 8194,
+   "synapses": 90368.0,
+   "log2_gain": 0.07420430003976555,
+   "gain": 1.0527802283585377
+  },
+  {
+   "pre": "sensory_ascending",
+   "post": "vnc_motor",
+   "edges": 1253,
+   "synapses": 14786.0,
+   "log2_gain": -0.13100459670880016,
+   "gain": 0.9131953403882487
+  },
+  {
+   "pre": "sensory_ascending",
+   "post": "vnc_sensory",
+   "edges": 61,
+   "synapses": 610.0,
+   "log2_gain": 0.18600633648704623,
+   "gain": 1.1376102243800243
+  },
+  {
+   "pre": "sensory_descending",
+   "post": "ascending_neuron",
+   "edges": 244,
+   "synapses": 7516.0,
+   "log2_gain": 0.09509215693835944,
+   "gain": 1.0681336364530312
+  },
+  {
+   "pre": "sensory_descending",
+   "post": "cb_intrinsic",
+   "edges": 246,
+   "synapses": 4532.0,
+   "log2_gain": 0.016432921084968004,
+   "gain": 1.0114555509052716
+  },
+  {
+   "pre": "sensory_descending",
+   "post": "descending_neuron",
+   "edges": 165,
+   "synapses": 3473.0,
+   "log2_gain": -0.1708724342701422,
+   "gain": 0.888305337949951
+  },
+  {
+   "pre": "sensory_descending",
+   "post": "steering",
+   "edges": 27,
+   "synapses": 321.0,
+   "log2_gain": -0.06742787674877695,
+   "gain": 0.9543379331285645
+  },
+  {
+   "pre": "sensory_descending",
+   "post": "vnc_intrinsic",
+   "edges": 395,
+   "synapses": 5243.0,
+   "log2_gain": -0.15216595975543604,
+   "gain": 0.8998984044432184
+  },
+  {
+   "pre": "sensory_descending",
+   "post": "vnc_motor",
+   "edges": 45,
+   "synapses": 647.0,
+   "log2_gain": 0.006653130196821563,
+   "gain": 1.0046222482224512
+  },
+  {
+   "pre": "steering",
+   "post": "AOTU",
+   "edges": 1757,
+   "synapses": 35881.0,
+   "log2_gain": -0.03051425465104579,
+   "gain": 0.9790712413609995
+  },
+  {
+   "pre": "steering",
+   "post": "DAN",
+   "edges": 247,
+   "synapses": 4763.0,
+   "log2_gain": -0.038954142480732784,
+   "gain": 0.9733603129073481
+  },
+  {
+   "pre": "steering",
+   "post": "DN_approach",
+   "edges": 378,
+   "synapses": 19090.0,
+   "log2_gain": 0.06623874206916414,
+   "gain": 1.0469835260250566
+  },
+  {
+   "pre": "steering",
+   "post": "LH",
+   "edges": 416,
+   "synapses": 8109.0,
+   "log2_gain": -0.08053060732292878,
+   "gain": 0.9457097611364293
+  },
+  {
+   "pre": "steering",
+   "post": "MBON",
+   "edges": 485,
+   "synapses": 16242.0,
+   "log2_gain": -0.0936785475464173,
+   "gain": 0.9371302292172224
+  },
+  {
+   "pre": "steering",
+   "post": "PVLP",
+   "edges": 1219,
+   "synapses": 19933.0,
+   "log2_gain": 0.1674029190441087,
+   "gain": 1.123035021971095
+  },
+  {
+   "pre": "steering",
+   "post": "ascending_neuron",
+   "edges": 313,
+   "synapses": 3931.0,
+   "log2_gain": 0.15929439863672964,
+   "gain": 1.116740822635291
+  },
+  {
+   "pre": "steering",
+   "post": "cb_intrinsic",
+   "edges": 34571,
+   "synapses": 639048.0,
+   "log2_gain": 0.19767655325261954,
+   "gain": 1.1468498760160872
+  },
+  {
+   "pre": "steering",
+   "post": "cb_motor",
+   "edges": 449,
+   "synapses": 8897.0,
+   "log2_gain": -0.09886085997457159,
+   "gain": 0.9337699975684788
+  },
+  {
+   "pre": "steering",
+   "post": "descending_neuron",
+   "edges": 15152,
+   "synapses": 409194.0,
+   "log2_gain": 0.11594607974382741,
+   "gain": 1.083685463697462
+  },
+  {
+   "pre": "steering",
+   "post": "pC1",
+   "edges": 124,
+   "synapses": 1561.0,
+   "log2_gain": 0.1326545392404585,
+   "gain": 1.0963090403075744
+  },
+  {
+   "pre": "steering",
+   "post": "steering",
+   "edges": 31630,
+   "synapses": 792228.0,
+   "log2_gain": -0.03910558265064419,
+   "gain": 0.9732581443196393
+  },
+  {
+   "pre": "steering",
+   "post": "visual_centrifugal",
+   "edges": 3879,
+   "synapses": 87227.0,
+   "log2_gain": 0.10600709474237566,
+   "gain": 1.0762454174235985
+  },
+  {
+   "pre": "steering",
+   "post": "visual_projection",
+   "edges": 1817,
+   "synapses": 26379.0,
+   "log2_gain": 0.100372260725783,
+   "gain": 1.0720500495035648
+  },
+  {
+   "pre": "uPN",
+   "post": "AL_LN",
+   "edges": 10852,
+   "synapses": 305202.0,
+   "log2_gain": -0.08996652655812248,
+   "gain": 0.9395445482942684
+  },
+  {
+   "pre": "uPN",
+   "post": "AOTU",
+   "edges": 26,
+   "synapses": 574.0,
+   "log2_gain": 0.15389937066177956,
+   "gain": 1.1125725148972962
+  },
+  {
+   "pre": "uPN",
+   "post": "DAN",
+   "edges": 21,
+   "synapses": 295.0,
+   "log2_gain": -0.17729075099964528,
+   "gain": 0.8843621889974292
+  },
+  {
+   "pre": "uPN",
+   "post": "KC",
+   "edges": 10021,
+   "synapses": 180303.0,
+   "log2_gain": -0.19247461566948526,
+   "gain": 0.8751033921214281
+  },
+  {
+   "pre": "uPN",
+   "post": "KCg",
+   "edges": 8108,
+   "synapses": 168067.0,
+   "log2_gain": -0.04463101722377621,
+   "gain": 0.9695377535936857
+  },
+  {
+   "pre": "uPN",
+   "post": "LH",
+   "edges": 15896,
+   "synapses": 265395.0,
+   "log2_gain": 0.018179694701953346,
+   "gain": 1.0126809338436582
+  },
+  {
+   "pre": "uPN",
+   "post": "ORN",
+   "edges": 240,
+   "synapses": 2374.0,
+   "log2_gain": -0.019002657955734442,
+   "gain": 0.9869147276373543
+  },
+  {
+   "pre": "uPN",
+   "post": "PVLP",
+   "edges": 136,
+   "synapses": 3873.0,
+   "log2_gain": -0.014771426512868219,
+   "gain": 0.989813465156691
+  },
+  {
+   "pre": "uPN",
+   "post": "ascending_neuron",
+   "edges": 37,
+   "synapses": 925.0,
+   "log2_gain": 0.12900215863169798,
+   "gain": 1.093537093687711
+  },
+  {
+   "pre": "uPN",
+   "post": "cb_intrinsic",
+   "edges": 15330,
+   "synapses": 229442.0,
+   "log2_gain": 0.021286182072570055,
+   "gain": 1.0148638413970685
+  },
+  {
+   "pre": "uPN",
+   "post": "descending_neuron",
+   "edges": 231,
+   "synapses": 8477.0,
+   "log2_gain": 0.16562712690297268,
+   "gain": 1.1216535450475718
+  },
+  {
+   "pre": "uPN",
+   "post": "pC1",
+   "edges": 21,
+   "synapses": 181.0,
+   "log2_gain": -0.009893730242459346,
+   "gain": 0.9931656499033094
+  },
+  {
+   "pre": "uPN",
+   "post": "steering",
+   "edges": 29,
+   "synapses": 510.0,
+   "log2_gain": -0.10708511214115625,
+   "gain": 0.9284620758473485
+  },
+  {
+   "pre": "uPN",
+   "post": "uPN",
+   "edges": 1049,
+   "synapses": 21843.0,
+   "log2_gain": -0.09725224292481838,
+   "gain": 0.9348117396015012
+  },
+  {
+   "pre": "uPN",
+   "post": "visual_projection",
+   "edges": 38,
+   "synapses": 433.0,
+   "log2_gain": -0.04158988650681772,
+   "gain": 0.9715836474121121
+  },
+  {
+   "pre": "uPN_vinegar",
+   "post": "AL_LN",
+   "edges": 239,
+   "synapses": 18876.0,
+   "log2_gain": 0.07052620428368604,
+   "gain": 1.050099623985532
+  },
+  {
+   "pre": "uPN_vinegar",
+   "post": "KC",
+   "edges": 1049,
+   "synapses": 22703.0,
+   "log2_gain": 0.07292042734459145,
+   "gain": 1.0518437625703234
+  },
+  {
+   "pre": "uPN_vinegar",
+   "post": "KCg",
+   "edges": 318,
+   "synapses": 7267.0,
+   "log2_gain": 0.18927222150467593,
+   "gain": 1.1401883940532744
+  },
+  {
+   "pre": "uPN_vinegar",
+   "post": "LH",
+   "edges": 601,
+   "synapses": 16446.0,
+   "log2_gain": 0.11066883587681603,
+   "gain": 1.07972868454733
+  },
+  {
+   "pre": "uPN_vinegar",
+   "post": "cb_intrinsic",
+   "edges": 586,
+   "synapses": 14104.0,
+   "log2_gain": 0.011348402024691362,
+   "gain": 1.0078971320131207
+  },
+  {
+   "pre": "unknown",
+   "post": "cb_intrinsic",
+   "edges": 220,
+   "synapses": 2635.0,
+   "log2_gain": 0.17777153481316818,
+   "gain": 1.131135322072182
+  },
+  {
+   "pre": "unknown",
+   "post": "descending_neuron",
+   "edges": 36,
+   "synapses": 309.0,
+   "log2_gain": 0.040081026116763036,
+   "gain": 1.0281715702594971
+  },
+  {
+   "pre": "unknown",
+   "post": "ol_intrinsic",
+   "edges": 135,
+   "synapses": 1424.0,
+   "log2_gain": 0.173282634746107,
+   "gain": 1.1276212999522561
+  },
+  {
+   "pre": "unknown",
+   "post": "steering",
+   "edges": 31,
+   "synapses": 288.0,
+   "log2_gain": 0.10269641041962221,
+   "gain": 1.073778490207824
+  },
+  {
+   "pre": "unknown",
+   "post": "visual_centrifugal",
+   "edges": 29,
+   "synapses": 547.0,
+   "log2_gain": 0.0679441407089428,
+   "gain": 1.0482218889317612
+  },
+  {
+   "pre": "visual_centrifugal",
+   "post": "AOTU",
+   "edges": 221,
+   "synapses": 3503.0,
+   "log2_gain": -0.06787517655572751,
+   "gain": 0.9540420916701656
+  },
+  {
+   "pre": "visual_centrifugal",
+   "post": "LC10a",
+   "edges": 487,
+   "synapses": 3777.0,
+   "log2_gain": 0.05201779384156906,
+   "gain": 1.036713887511934
+  },
+  {
+   "pre": "visual_centrifugal",
+   "post": "LC4",
+   "edges": 609,
+   "synapses": 10826.0,
+   "log2_gain": -0.20116235330515436,
+   "gain": 0.8698494589215504
+  },
+  {
+   "pre": "visual_centrifugal",
+   "post": "LH",
+   "edges": 47,
+   "synapses": 879.0,
+   "log2_gain": -0.18156944086275245,
+   "gain": 0.8817432668558354
+  },
+  {
+   "pre": "visual_centrifugal",
+   "post": "LPLC2",
+   "edges": 278,
+   "synapses": 2458.0,
+   "log2_gain": 0.06553312446086969,
+   "gain": 1.046471574881516
+  },
+  {
+   "pre": "visual_centrifugal",
+   "post": "PVLP",
+   "edges": 296,
+   "synapses": 3390.0,
+   "log2_gain": -0.06843601506014084,
+   "gain": 0.9536712859649527
+  },
+  {
+   "pre": "visual_centrifugal",
+   "post": "ascending_neuron",
+   "edges": 61,
+   "synapses": 501.0,
+   "log2_gain": -0.1214276709370572,
+   "gain": 0.9192774961428024
+  },
+  {
+   "pre": "visual_centrifugal",
+   "post": "cb_intrinsic",
+   "edges": 3701,
+   "synapses": 45228.0,
+   "log2_gain": -0.0673685579030661,
+   "gain": 0.9543771731528491
+  },
+  {
+   "pre": "visual_centrifugal",
+   "post": "descending_neuron",
+   "edges": 703,
+   "synapses": 12346.0,
+   "log2_gain": -0.03934257682087865,
+   "gain": 0.9730982785436761
+  },
+  {
+   "pre": "visual_centrifugal",
+   "post": "ol_intrinsic",
+   "edges": 77732,
+   "synapses": 944588.0,
+   "log2_gain": 0.18053281834567064,
+   "gain": 1.1333023609815036
+  },
+  {
+   "pre": "visual_centrifugal",
+   "post": "sensory_ascending",
+   "edges": 24,
+   "synapses": 197.0,
+   "log2_gain": -0.01662905153484534,
+   "gain": 0.9885397940395501
+  },
+  {
+   "pre": "visual_centrifugal",
+   "post": "steering",
+   "edges": 1170,
+   "synapses": 16705.0,
+   "log2_gain": -0.11527775683279122,
+   "gain": 0.9232045524012464
+  },
+  {
+   "pre": "visual_centrifugal",
+   "post": "visual_centrifugal",
+   "edges": 2464,
+   "synapses": 47579.0,
+   "log2_gain": 0.1673885614233932,
+   "gain": 1.1230238456447017
+  },
+  {
+   "pre": "visual_centrifugal",
+   "post": "visual_projection",
+   "edges": 19746,
+   "synapses": 285751.0,
+   "log2_gain": 0.13176756907740067,
+   "gain": 1.0956352357073056
+  },
+  {
+   "pre": "visual_projection",
+   "post": "AOTU",
+   "edges": 15576,
+   "synapses": 266885.0,
+   "log2_gain": 0.030311492264244635,
+   "gain": 1.0212325962196973
+  },
+  {
+   "pre": "visual_projection",
+   "post": "DAN",
+   "edges": 49,
+   "synapses": 589.0,
+   "log2_gain": -0.08803439084138492,
+   "gain": 0.940803680448557
+  },
+  {
+   "pre": "visual_projection",
+   "post": "DN_approach",
+   "edges": 81,
+   "synapses": 1130.0,
+   "log2_gain": 0.1063342760308277,
+   "gain": 1.0764895211904828
+  },
+  {
+   "pre": "visual_projection",
+   "post": "KC",
+   "edges": 129,
+   "synapses": 1214.0,
+   "log2_gain": -0.1253624953524516,
+   "gain": 0.9167736632998057
+  },
+  {
+   "pre": "visual_projection",
+   "post": "KCg",
+   "edges": 543,
+   "synapses": 8196.0,
+   "log2_gain": 0.00790321782605678,
+   "gain": 1.00549312534249
+  },
+  {
+   "pre": "visual_projection",
+   "post": "LC10a",
+   "edges": 4054,
+   "synapses": 35547.0,
+   "log2_gain": 0.03751873512724558,
+   "gain": 1.0263471121533942
+  },
+  {
+   "pre": "visual_projection",
+   "post": "LC4",
+   "edges": 775,
+   "synapses": 8057.0,
+   "log2_gain": 0.012435129711115444,
+   "gain": 1.0086566288705248
+  },
+  {
+   "pre": "visual_projection",
+   "post": "LH",
+   "edges": 1402,
+   "synapses": 16819.0,
+   "log2_gain": 0.040568964410694686,
+   "gain": 1.028519370116911
+  },
+  {
+   "pre": "visual_projection",
+   "post": "LPLC2",
+   "edges": 193,
+   "synapses": 1186.0,
+   "log2_gain": -0.177849881786057,
+   "gain": 0.8840195120592031
+  },
+  {
+   "pre": "visual_projection",
+   "post": "MBON",
+   "edges": 114,
+   "synapses": 1660.0,
+   "log2_gain": -0.03376513522835533,
+   "gain": 0.9768675460048872
+  },
+  {
+   "pre": "visual_projection",
+   "post": "PVLP",
+   "edges": 45494,
+   "synapses": 962274.0,
+   "log2_gain": 0.13785906183979368,
+   "gain": 1.1002711176527995
+  },
+  {
+   "pre": "visual_projection",
+   "post": "ascending_neuron",
+   "edges": 193,
+   "synapses": 3046.0,
+   "log2_gain": 0.0955355661225625,
+   "gain": 1.068461975458483
+  },
+  {
+   "pre": "visual_projection",
+   "post": "cb_intrinsic",
+   "edges": 96094,
+   "synapses": 1411045.0,
+   "log2_gain": -0.1038220698448807,
+   "gain": 0.930564418797185
+  },
+  {
+   "pre": "visual_projection",
+   "post": "cb_motor",
+   "edges": 154,
+   "synapses": 5202.0,
+   "log2_gain": 0.1648456038544343,
+   "gain": 1.1210460980925585
+  },
+  {
+   "pre": "visual_projection",
+   "post": "descending_neuron",
+   "edges": 10192,
+   "synapses": 203336.0,
+   "log2_gain": -0.13843952272631244,
+   "gain": 0.9085012957854829
+  },
+  {
+   "pre": "visual_projection",
+   "post": "ol_intrinsic",
+   "edges": 63036,
+   "synapses": 597778.0,
+   "log2_gain": -0.07650285039201699,
+   "gain": 0.9483537094761743
+  },
+  {
+   "pre": "visual_projection",
+   "post": "pC1",
+   "edges": 320,
+   "synapses": 3643.0,
+   "log2_gain": -0.11512597104962446,
+   "gain": 0.923301687758194
+  },
+  {
+   "pre": "visual_projection",
+   "post": "steering",
+   "edges": 11297,
+   "synapses": 169082.0,
+   "log2_gain": 0.022161660444802514,
+   "gain": 1.01547988356623
+  },
+  {
+   "pre": "visual_projection",
+   "post": "visual_centrifugal",
+   "edges": 10927,
+   "synapses": 201073.0,
+   "log2_gain": -0.10490422435397845,
+   "gain": 0.9298666712685928
+  },
+  {
+   "pre": "visual_projection",
+   "post": "visual_projection",
+   "edges": 68313,
+   "synapses": 681925.0,
+   "log2_gain": -0.10259517921507125,
+   "gain": 0.9313561220548398
+  },
+  {
+   "pre": "vnc_efferent",
+   "post": "vnc_efferent",
+   "edges": 40,
+   "synapses": 483.0,
+   "log2_gain": -0.09958746532003233,
+   "gain": 0.9332998279039237
+  },
+  {
+   "pre": "vnc_intrinsic",
+   "post": "DN_approach",
+   "edges": 63,
+   "synapses": 1810.0,
+   "log2_gain": -0.026219119667219258,
+   "gain": 0.981990437088573
+  },
+  {
+   "pre": "vnc_intrinsic",
+   "post": "DN_escape",
+   "edges": 64,
+   "synapses": 1082.0,
+   "log2_gain": -0.02170772291712536,
+   "gain": 0.9850659882208408
+  },
+  {
+   "pre": "vnc_intrinsic",
+   "post": "ascending_neuron",
+   "edges": 74364,
+   "synapses": 1290099.0,
+   "log2_gain": -0.0005499251783767558,
+   "gain": 0.9996188935526076
+  },
+  {
+   "pre": "vnc_intrinsic",
+   "post": "descending_neuron",
+   "edges": 5638,
+   "synapses": 81466.0,
+   "log2_gain": -0.1413482731258316,
+   "gain": 0.9066714279176898
+  },
+  {
+   "pre": "vnc_intrinsic",
+   "post": "efferent_ascending",
+   "edges": 340,
+   "synapses": 5372.0,
+   "log2_gain": -0.11862275338925428,
+   "gain": 0.9210665130289032
+  },
+  {
+   "pre": "vnc_intrinsic",
+   "post": "sensory_ascending",
+   "edges": 1594,
+   "synapses": 25476.0,
+   "log2_gain": 0.15036740033398824,
+   "gain": 1.1098520737922886
+  },
+  {
+   "pre": "vnc_intrinsic",
+   "post": "sensory_descending",
+   "edges": 89,
+   "synapses": 1594.0,
+   "log2_gain": 0.0736563978258121,
+   "gain": 1.0523804826854206
+  },
+  {
+   "pre": "vnc_intrinsic",
+   "post": "vnc_efferent",
+   "edges": 4255,
+   "synapses": 116942.0,
+   "log2_gain": -0.04754314886662899,
+   "gain": 0.9675826807482182
+  },
+  {
+   "pre": "vnc_intrinsic",
+   "post": "vnc_endocrine",
+   "edges": 526,
+   "synapses": 11044.0,
+   "log2_gain": 0.0919096931240504,
+   "gain": 1.065780020460155
+  },
+  {
+   "pre": "vnc_intrinsic",
+   "post": "vnc_intrinsic",
+   "edges": 486089,
+   "synapses": 8709817.0,
+   "log2_gain": 0.154160051323145,
+   "gain": 1.1127735638610614
+  },
+  {
+   "pre": "vnc_intrinsic",
+   "post": "vnc_motor",
+   "edges": 69525,
+   "synapses": 2047767.0,
+   "log2_gain": -0.10296799709984278,
+   "gain": 0.9311154742750086
+  },
+  {
+   "pre": "vnc_intrinsic",
+   "post": "vnc_sensory",
+   "edges": 19804,
+   "synapses": 272731.0,
+   "log2_gain": 0.07781140003447885,
+   "gain": 1.0554157367222299
+  },
+  {
+   "pre": "vnc_motor",
+   "post": "ascending_neuron",
+   "edges": 32,
+   "synapses": 466.0,
+   "log2_gain": 0.08482978625617858,
+   "gain": 1.060562605441198
+  },
+  {
+   "pre": "vnc_motor",
+   "post": "vnc_intrinsic",
+   "edges": 349,
+   "synapses": 6661.0,
+   "log2_gain": -0.05350282796676974,
+   "gain": 0.9635939041741646
+  },
+  {
+   "pre": "vnc_motor",
+   "post": "vnc_motor",
+   "edges": 211,
+   "synapses": 4170.0,
+   "log2_gain": 0.11538491065558083,
+   "gain": 1.0832640215294693
+  },
+  {
+   "pre": "vnc_sensory",
+   "post": "ascending_neuron",
+   "edges": 42357,
+   "synapses": 616066.0,
+   "log2_gain": 0.12002413157265009,
+   "gain": 1.0867530402003902
+  },
+  {
+   "pre": "vnc_sensory",
+   "post": "descending_neuron",
+   "edges": 2381,
+   "synapses": 31507.0,
+   "log2_gain": -0.12886566102322583,
+   "gain": 0.9145502454204031
+  },
+  {
+   "pre": "vnc_sensory",
+   "post": "sensory_ascending",
+   "edges": 60,
+   "synapses": 728.0,
+   "log2_gain": 0.035994524528173116,
+   "gain": 1.0252633466911725
+  },
+  {
+   "pre": "vnc_sensory",
+   "post": "vnc_efferent",
+   "edges": 178,
+   "synapses": 2453.0,
+   "log2_gain": 0.003267673786417566,
+   "gain": 1.0022675458743933
+  },
+  {
+   "pre": "vnc_sensory",
+   "post": "vnc_intrinsic",
+   "edges": 110826,
+   "synapses": 1485728.0,
+   "log2_gain": 0.008393442708357342,
+   "gain": 1.0058348479455144
+  },
+  {
+   "pre": "vnc_sensory",
+   "post": "vnc_motor",
+   "edges": 3250,
+   "synapses": 46507.0,
+   "log2_gain": 0.16144498242021163,
+   "gain": 1.118406757262037
+  },
+  {
+   "pre": "vnc_sensory",
+   "post": "vnc_sensory",
+   "edges": 23138,
+   "synapses": 206133.0,
+   "log2_gain": 0.15299868036110878,
+   "gain": 1.111878140477285
+  },
+  {
+   "pre": "vnc_sensory_tbc",
+   "post": "vnc_intrinsic",
+   "edges": 43,
+   "synapses": 334.0,
+   "log2_gain": 0.09564376801607118,
+   "gain": 1.06854211293804
+  }
+ ]
+}

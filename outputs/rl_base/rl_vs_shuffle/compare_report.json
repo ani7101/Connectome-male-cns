@@ -1,0 +1,339 @@
+{
+  "command": "compare",
+  "main_run": {
+    "seed": 20261213,
+    "radius": 20000.0,
+    "n_seeds": 2,
+    "h1_tasks": [
+      "looming_threat",
+      "vinegar"
+    ]
+  },
+  "source": {
+    "synthetic": false,
+    "data_dir": null,
+    "calibration": null,
+    "duration_ms": null
+  },
+  "elapsed_min": 0.16422363122304282,
+  "primary": "pilot_top1",
+  "anchors_hz": {
+    "looming_threat": 14.604166645556688,
+    "vinegar": 2.3819024570020506,
+    "female_fly": 0.052083333022892475
+  },
+  "native_reproduces_main_run": {
+    "looming_threat": 0.0,
+    "vinegar": 1.7657968420792258e-09,
+    "female_fly": 0.0
+  },
+  "graph_values_two_seeds": {
+    "generalist_top1": {
+      "H1": 68.70798125726137,
+      "P": -0.6692442436560931,
+      "looming_threat": 132.66666793823242,
+      "vinegar": 4.749294576290296,
+      "female_fly": 0.3333333730697632
+    },
+    "native": {
+      "H1": 7.184199944552949,
+      "P": -0.029049584444600967,
+      "looming_threat": 12.0,
+      "vinegar": 2.3683998891058975,
+      "female_fly": -0.3333333432674408
+    },
+    "pilot_top1": {
+      "H1": 13.192261056283076,
+      "P": 0.6526656693356564,
+      "looming_threat": 23.666666388511658,
+      "vinegar": 2.717855724054496,
+      "female_fly": 1.333333432674408
+    },
+    "pilot_top2": {
+      "H1": 14.199919346706466,
+      "P": 0.8772603867999978,
+      "looming_threat": 25.666666626930237,
+      "vinegar": 2.7331720664826964,
+      "female_fly": 2.6666666865348816
+    },
+    "pilot_top3": {
+      "H1": 11.304312925366855,
+      "P": 0.7308816926474653,
+      "looming_threat": 20.000000327825546,
+      "vinegar": 2.608625522908161,
+      "female_fly": 1.5
+    }
+  },
+  "graph_values_all_seeds": {
+    "generalist_top1": {
+      "H1": 73.10346126793901,
+      "P": 0.0013736469833323106,
+      "looming_threat": 141.58333325386047,
+      "vinegar": 4.623589282017539,
+      "female_fly": 4.020833317190409
+    },
+    "native": {
+      "H1": 8.493034551279369,
+      "P": 0.11186767699106663,
+      "looming_threat": 14.604166645556688,
+      "vinegar": 2.3819024570020506,
+      "female_fly": 0.052083333022892475
+    },
+    "pilot_top1": {
+      "H1": 12.904637732272777,
+      "P": 0.9587391089588464,
+      "looming_threat": 23.041666636243463,
+      "vinegar": 2.76760882830209,
+      "female_fly": 2.8749999878928065
+    },
+    "pilot_top2": {
+      "H1": 12.491913565621456,
+      "P": 0.9940011881739069,
+      "looming_threat": 22.18750006519258,
+      "vinegar": 2.796327066050331,
+      "female_fly": 4.36458336096257
+    },
+    "pilot_top3": {
+      "H1": 10.526186497505876,
+      "P": 0.7963474291411691,
+      "looming_threat": 18.479166638106108,
+      "vinegar": 2.573206356905644,
+      "female_fly": 1.791666661389172
+    }
+  },
+  "draws_per_rung": {
+    "rung1_full_shuffle": 5000,
+    "rung2_sign_shuffle": 5000,
+    "rung3_degree_strength_swap": 5000,
+    "rung4_region_swap": 5000,
+    "rung5_spatial_swap": 5000
+  },
+  "smoke": false,
+  "ordering": [
+    {
+      "metric": "H1",
+      "rung": "rung3_degree_strength_swap",
+      "native": 7.184199944552949,
+      "random_mean": 3.2995288181384246,
+      "pi_native": 0.1492,
+      "p_holm_native": 0.4481103779244151,
+      "rl": 13.192261056283076,
+      "pi_rl": 0.0852,
+      "rl_minus_native": 4.411603180993407,
+      "p_rl": 9.999000099990002e-05,
+      "random_lt_native": false,
+      "native_lt_rl": true,
+      "verdict": "native < RL, native not above random"
+    },
+    {
+      "metric": "H1",
+      "rung": "rung4_region_swap",
+      "native": 7.184199944552949,
+      "random_mean": 0.8602431694736431,
+      "pi_native": 0.0188,
+      "p_holm_native": 0.07598480303939212,
+      "rl": 13.192261056283076,
+      "pi_rl": 0.0058,
+      "rl_minus_native": 4.411603180993407,
+      "p_rl": 9.999000099990002e-05,
+      "random_lt_native": false,
+      "native_lt_rl": true,
+      "verdict": "native < RL, native not above random"
+    },
+    {
+      "metric": "H1",
+      "rung": "rung5_spatial_swap",
+      "native": 7.184199944552949,
+      "random_mean": 0.8977581609008859,
+      "pi_native": 0.0,
+      "p_holm_native": 0.0009998000399920016,
+      "rl": 13.192261056283076,
+      "pi_rl": 0.0,
+      "rl_minus_native": 4.411603180993407,
+      "p_rl": 9.999000099990002e-05,
+      "random_lt_native": true,
+      "native_lt_rl": true,
+      "verdict": "random < native < RL"
+    },
+    {
+      "metric": "P",
+      "rung": "rung3_degree_strength_swap",
+      "native": -0.029049584444600967,
+      "random_mean": -1.4819515319758891,
+      "pi_native": 0.007,
+      "p_holm_native": 0.021595680863827234,
+      "rl": 0.6526656693356564,
+      "pi_rl": 0.0,
+      "rl_minus_native": 0.6324579971873144,
+      "p_rl": 9.999000099990002e-05,
+      "random_lt_native": true,
+      "native_lt_rl": true,
+      "verdict": "random < native < RL"
+    },
+    {
+      "metric": "P",
+      "rung": "rung4_region_swap",
+      "native": -0.029049584444600967,
+      "random_mean": -1.531412509050652,
+      "pi_native": 0.003,
+      "p_holm_native": 0.01279744051189762,
+      "rl": 0.6526656693356564,
+      "pi_rl": 0.0,
+      "rl_minus_native": 0.6324579971873144,
+      "p_rl": 9.999000099990002e-05,
+      "random_lt_native": true,
+      "native_lt_rl": true,
+      "verdict": "random < native < RL"
+    },
+    {
+      "metric": "P",
+      "rung": "rung5_spatial_swap",
+      "native": -0.029049584444600967,
+      "random_mean": -1.3789927668106545,
+      "pi_native": 0.0,
+      "p_holm_native": 0.0009998000399920016,
+      "rl": 0.6526656693356564,
+      "pi_rl": 0.0,
+      "rl_minus_native": 0.6324579971873144,
+      "p_rl": 9.999000099990002e-05,
+      "random_lt_native": true,
+      "native_lt_rl": true,
+      "verdict": "random < native < RL"
+    },
+    {
+      "metric": "looming_threat",
+      "rung": "rung3_degree_strength_swap",
+      "native": 12.0,
+      "random_mean": 6.3515999982059,
+      "pi_native": 0.1646,
+      "p_holm_native": 0.4943011397720456,
+      "rl": 23.666666388511658,
+      "pi_rl": 0.0956,
+      "rl_minus_native": 8.437499990686774,
+      "p_rl": 9.999000099990002e-05,
+      "random_lt_native": false,
+      "native_lt_rl": true,
+      "verdict": "native < RL, native not above random"
+    },
+    {
+      "metric": "looming_threat",
+      "rung": "rung4_region_swap",
+      "native": 12.0,
+      "random_mean": 1.12600000269413,
+      "pi_native": 0.0224,
+      "p_holm_native": 0.09038192361527694,
+      "rl": 23.666666388511658,
+      "pi_rl": 0.0068,
+      "rl_minus_native": 8.437499990686774,
+      "p_rl": 9.999000099990002e-05,
+      "random_lt_native": false,
+      "native_lt_rl": true,
+      "verdict": "native < RL, native not above random"
+    },
+    {
+      "metric": "looming_threat",
+      "rung": "rung5_spatial_swap",
+      "native": 12.0,
+      "random_mean": 0.012866666865348816,
+      "pi_native": 0.0,
+      "p_holm_native": 0.0009998000399920016,
+      "rl": 23.666666388511658,
+      "pi_rl": 0.0,
+      "rl_minus_native": 8.437499990686774,
+      "p_rl": 9.999000099990002e-05,
+      "random_lt_native": true,
+      "native_lt_rl": true,
+      "verdict": "random < native < RL"
+    },
+    {
+      "metric": "vinegar",
+      "rung": "rung3_degree_strength_swap",
+      "native": 2.3683998891058975,
+      "random_mean": 0.24745763807094945,
+      "pi_native": 0.0,
+      "p_holm_native": 0.0009998000399920016,
+      "rl": 2.717855724054496,
+      "pi_rl": 0.0,
+      "rl_minus_native": 0.3857063713000396,
+      "p_rl": 9.999000099990002e-05,
+      "random_lt_native": true,
+      "native_lt_rl": true,
+      "verdict": "random < native < RL"
+    },
+    {
+      "metric": "vinegar",
+      "rung": "rung4_region_swap",
+      "native": 2.3683998891058975,
+      "random_mean": 0.5944863362531563,
+      "pi_native": 0.0,
+      "p_holm_native": 0.0009998000399920016,
+      "rl": 2.717855724054496,
+      "pi_rl": 0.0,
+      "rl_minus_native": 0.3857063713000396,
+      "p_rl": 9.999000099990002e-05,
+      "random_lt_native": true,
+      "native_lt_rl": true,
+      "verdict": "random < native < RL"
+    },
+    {
+      "metric": "vinegar",
+      "rung": "rung5_spatial_swap",
+      "native": 2.3683998891058975,
+      "random_mean": 1.782649654936423,
+      "pi_native": 0.02,
+      "p_holm_native": 0.0605878824235153,
+      "rl": 2.717855724054496,
+      "pi_rl": 0.0104,
+      "rl_minus_native": 0.3857063713000396,
+      "p_rl": 9.999000099990002e-05,
+      "random_lt_native": false,
+      "native_lt_rl": true,
+      "verdict": "native < RL, native not above random"
+    },
+    {
+      "metric": "female_fly",
+      "rung": "rung3_degree_strength_swap",
+      "native": -0.3333333432674408,
+      "random_mean": -0.4467999991416931,
+      "pi_native": 0.8074,
+      "p_holm_native": 1.0,
+      "rl": 1.333333432674408,
+      "pi_rl": 0.0412,
+      "rl_minus_native": 2.822916654869914,
+      "p_rl": 9.999000099990002e-05,
+      "random_lt_native": false,
+      "native_lt_rl": true,
+      "verdict": "native < RL, native not above random"
+    },
+    {
+      "metric": "female_fly",
+      "rung": "rung4_region_swap",
+      "native": -0.3333333432674408,
+      "random_mean": -0.18086666629612447,
+      "pi_native": 0.889,
+      "p_holm_native": 1.0,
+      "rl": 1.333333432674408,
+      "pi_rl": 0.0396,
+      "rl_minus_native": 2.822916654869914,
+      "p_rl": 9.999000099990002e-05,
+      "random_lt_native": false,
+      "native_lt_rl": true,
+      "verdict": "native < RL, native not above random"
+    },
+    {
+      "metric": "female_fly",
+      "rung": "rung5_spatial_swap",
+      "native": -0.3333333432674408,
+      "random_mean": 3.3333313465118406e-05,
+      "pi_native": 0.9966,
+      "p_holm_native": 1.0,
+      "rl": 1.333333432674408,
+      "pi_rl": 0.0004,
+      "rl_minus_native": 2.822916654869914,
+      "p_rl": 9.999000099990002e-05,
+      "random_lt_native": false,
+      "native_lt_rl": true,
+      "verdict": "native < RL, native not above random"
+    }
+  ]
+}

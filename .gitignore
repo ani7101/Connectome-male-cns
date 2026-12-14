@@ -4,6 +4,7 @@ __pycache__/
 *.egg-info/
 outputs/*
 !outputs/power-study/
+!outputs/rl_base/
 data/raw/
 reference/
 cache/

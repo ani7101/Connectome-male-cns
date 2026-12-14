@@ -1,2 +1,4 @@
 outputs/power-study/data/*/latent.csv filter=lfs diff=lfs merge=lfs -text
 outputs/power-study/data/*/deficits.csv filter=lfs diff=lfs merge=lfs -text
+outputs/rl_base/**/*.csv.gz filter=lfs diff=lfs merge=lfs -text
+outputs/rl_base/**/*.npy filter=lfs diff=lfs merge=lfs -text

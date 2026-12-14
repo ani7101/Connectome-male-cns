@@ -1,0 +1,110 @@
+{
+  "command": "train",
+  "args": {
+    "command": "train",
+    "synthetic": "False",
+    "data_dir": "input",
+    "drive_calibration": "config/malecns_drive_calibration.json",
+    "duration_ms": "None",
+    "min_block_edges": "20",
+    "n_jobs": "32",
+    "out_dir": "outputs/specialist_looming_threat",
+    "seed": "0",
+    "tasks": "['looming_threat']",
+    "name": "specialist_looming_threat",
+    "iterations": "30",
+    "pop_size": "16",
+    "seeds_per_iter": "2",
+    "val_every": "3",
+    "sigma": "0.2",
+    "lr": "0.05",
+    "top_k": "3",
+    "cap": "1.0",
+    "models": "None",
+    "unseen": "['lc4_escape', 'co2_avoidance', 'reward_dan', 'punishment_dan', 'courtship_song', 'backward_walk']",
+    "test_seeds": "8",
+    "seeds": "4"
+  },
+  "source": {
+    "synthetic": false,
+    "data_dir": "input",
+    "calibration": "config/malecns_drive_calibration.json",
+    "duration_ms": null
+  },
+  "graph": {
+    "n_neurons": 165122,
+    "nnz": 6206071,
+    "wiring_fingerprint": "3b2110f0a6a52eb7f565211d79f62b8247a96b811596aa1001f18557d82877e8"
+  },
+  "elapsed_min": 31.60792659521103,
+  "tasks": [
+    "looming_threat"
+  ],
+  "targets_hz": {
+    "looming_threat": 14.666666507720947
+  },
+  "val_targets_hz": {
+    "looming_threat_x0.7": 1.0,
+    "looming_threat_x1.3": 80.66666793823242
+  },
+  "blocks": 242,
+  "models": [
+    "outputs/specialist_looming_threat/models/specialist_looming_threat_top1.json",
+    "outputs/specialist_looming_threat/models/specialist_looming_threat_top2.json",
+    "outputs/specialist_looming_threat/models/specialist_looming_threat_top3.json"
+  ],
+  "checkpoints": [
+    {
+      "iteration": 30,
+      "val_reward": 0.9843474924969674,
+      "train_reward": 0.9837213309394298
+    },
+    {
+      "iteration": 24,
+      "val_reward": 0.9831134577245214,
+      "train_reward": 0.9819728730006474
+    },
+    {
+      "iteration": 27,
+      "val_reward": 0.9827873455541392,
+      "train_reward": 0.9830337396488064
+    },
+    {
+      "iteration": 15,
+      "val_reward": 0.982769201747886,
+      "train_reward": 0.9813025316906515
+    },
+    {
+      "iteration": 18,
+      "val_reward": 0.982210703118456,
+      "train_reward": 0.9831162200546398
+    },
+    {
+      "iteration": 21,
+      "val_reward": 0.9807555516753881,
+      "train_reward": 0.980509934714942
+    },
+    {
+      "iteration": 9,
+      "val_reward": 0.9795710102174184,
+      "train_reward": 0.9815260178413301
+    },
+    {
+      "iteration": 12,
+      "val_reward": 0.9783514324368046,
+      "train_reward": 0.9778351507313043
+    },
+    {
+      "iteration": 6,
+      "val_reward": 0.6515972646258433,
+      "train_reward": 0.46103185038059097
+    },
+    {
+      "iteration": 3,
+      "val_reward": 0.48030589362375786,
+      "train_reward": 0.9812470203522474
+    }
+  ],
+  "train_gain_last5": 0.2651091466465227,
+  "val_gain_top1": 0.4843474924969674
+}

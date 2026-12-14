@@ -1,0 +1,155 @@
+{
+  "command": "train",
+  "args": {
+    "command": "train",
+    "synthetic": "False",
+    "data_dir": "input",
+    "drive_calibration": "config/malecns_drive_calibration.json",
+    "duration_ms": "None",
+    "min_block_edges": "20",
+    "max_log2_gain": "1.0",
+    "n_jobs": "32",
+    "out_dir": "outputs/pilot_v2",
+    "seed": "0",
+    "tasks": "None",
+    "val_tasks": "['lc4_escape', 'backward_walk']",
+    "name": "pilot",
+    "iterations": "15",
+    "pop_size": "62",
+    "seeds_per_iter": "2",
+    "scales_per_task": "2",
+    "val_every": "3",
+    "sigma": "0.2",
+    "sigma_end": "0.05",
+    "lr": "0.03",
+    "lr_end": "0.01",
+    "top_k": "3",
+    "band": "[1.0, 1.5]",
+    "keep_band": "[0.8, 1.25]",
+    "female_band": "[3.0, 10.0]",
+    "tau": "0.5",
+    "sel_weight": "0.5",
+    "harm_weight": "2.0",
+    "cost": "0.25",
+    "models": "None",
+    "unseen": "['lc4_escape', 'backward_walk', 'co2_avoidance', 'courtship_song', 'reward_dan', 'punishment_dan']",
+    "test_seeds": "8",
+    "seeds": "4",
+    "reward": "Reward(band=(1.0, 1.5), keep_band=(0.8, 1.25), abs_bands=(('female_fly', 3.0, 10.0),), slack_hz=1.0, eps_hz=0.5, max_miss=4.0, tau=0.5, sel=0.5, harm=2.0, cost=0.25)"
+  },
+  "source": {
+    "synthetic": false,
+    "data_dir": "input",
+    "calibration": "config/malecns_drive_calibration.json",
+    "duration_ms": null
+  },
+  "graph": {
+    "n_neurons": 165122,
+    "nnz": 6206071,
+    "wiring_fingerprint": "3b2110f0a6a52eb7f565211d79f62b8247a96b811596aa1001f18557d82877e8"
+  },
+  "elapsed_min": 132.11794623533885,
+  "tasks": [
+    "looming_threat",
+    "female_fly",
+    "vinegar"
+  ],
+  "validation_tasks": [
+    "lc4_escape",
+    "backward_walk"
+  ],
+  "reward": {
+    "band": [
+      1.0,
+      1.5
+    ],
+    "keep_band": [
+      0.8,
+      1.25
+    ],
+    "abs_bands": [
+      [
+        "female_fly",
+        3.0,
+        10.0
+      ]
+    ],
+    "slack_hz": 1.0,
+    "eps_hz": 0.5,
+    "max_miss": 4.0,
+    "tau": 0.5,
+    "sel": 0.5,
+    "harm": 2.0,
+    "cost": 0.25
+  },
+  "readout_norms_hz": {
+    "looming_threat": 14.666666507720947,
+    "female_fly": 3.0,
+    "vinegar": 2.5010075840148556
+  },
+  "blocks": 380,
+  "harm_units": [
+    "AL_LN",
+    "AOTU",
+    "DAN",
+    "ENS",
+    "KC",
+    "LC4",
+    "LH",
+    "ORN",
+    "PVLP",
+    "ascending_neuron",
+    "cb_endocrine",
+    "cb_intrinsic",
+    "cb_motor",
+    "cb_sensory",
+    "descending_neuron",
+    "ol_intrinsic",
+    "ol_sensory",
+    "sensory_ascending",
+    "steering",
+    "uPN",
+    "unknown",
+    "visual_centrifugal",
+    "visual_projection",
+    "vnc_efferent",
+    "vnc_endocrine",
+    "vnc_intrinsic",
+    "vnc_motor",
+    "vnc_sensory"
+  ],
+  "models": [
+    "outputs/pilot_v2/models/pilot_top1.json",
+    "outputs/pilot_v2/models/pilot_top2.json",
+    "outputs/pilot_v2/models/pilot_top3.json"
+  ],
+  "checkpoints": [
+    {
+      "iteration": 9,
+      "val_reward": -0.822909057931577,
+      "train_reward": 0.555326952358041
+    },
+    {
+      "iteration": 12,
+      "val_reward": -0.9932418210961966,
+      "train_reward": 0.5546822627398271
+    },
+    {
+      "iteration": 6,
+      "val_reward": -1.0165696400703388,
+      "train_reward": -0.5521242659516603
+    },
+    {
+      "iteration": 15,
+      "val_reward": -1.0540068757097678,
+      "train_reward": 0.7209980107894691
+    },
+    {
+      "iteration": 3,
+      "val_reward": -1.1195491522257999,
+      "train_reward": -0.9973985162221696
+    }
+  ],
+  "train_gain_last5": 1.7421875260100985,
+  "val_gain_top1": 0.18696204101773994
+}
