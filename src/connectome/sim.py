@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 import logging
 import time
-from typing import Any, Callable
+from typing import Any, Callable, NamedTuple
 
 import numpy as np
 import scipy.sparse
@@ -251,11 +251,56 @@ def rush_hour_check(
     conn: Connectome | None = None,
     min_active_frac: float = 0.01,
     max_mean_rate_hz: float = 200.0,
+    min_region_cells: int = 0,
 ) -> dict[str, Any]:
     """Verify simulated activity stays within physiological bounds vs baseline (Step 3 guard)."""
-    rates, base = np.asarray(sim_res.rates_hz, dtype=np.float64), np.asarray(baseline_res.rates_hz, dtype=np.float64)
+    if conn is not None and len(conn.regions) != np.asarray(sim_res.rates_hz).size:
+        raise ValueError(f"conn.regions length {len(conn.regions)} != rates length {np.asarray(sim_res.rates_hz).size}")
+    return rush_hour_check_rates(
+        sim_res.rates_hz, baseline_res.rates_hz, None if conn is None else conn.regions, min_ratio=min_ratio,
+        max_ratio=max_ratio, min_active_frac=min_active_frac, max_mean_rate_hz=max_mean_rate_hz,
+        min_region_cells=min_region_cells,
+    )
+
+
+class RegionIndex(NamedTuple):
+    """Per-region cell indices, computed once and reused across many guard checks."""
+
+    names: tuple[str, ...]
+    members: tuple[np.ndarray, ...]
+    n_cells: int
+
+
+def region_index(regions: np.ndarray) -> RegionIndex:
+    """Index region labels in sorted order (the order `np.unique` gives)."""
+    labels = np.asarray(regions)
+    names, inverse = np.unique(labels, return_inverse=True)
+    order = np.argsort(inverse, kind="stable")
+    bounds = np.cumsum(np.bincount(inverse, minlength=len(names)))[:-1]
+    return RegionIndex(tuple(str(n) for n in names), tuple(np.split(order, bounds)), int(labels.size))
+
+
+def rush_hour_check_rates(
+    rates_hz: np.ndarray,
+    baseline_rates_hz: np.ndarray,
+    regions: np.ndarray | RegionIndex | None = None,
+    *,
+    min_ratio: float = 0.25,
+    max_ratio: float = 2.5,
+    min_active_frac: float = 0.01,
+    max_mean_rate_hz: float = 200.0,
+    min_region_cells: int = 0,
+) -> dict[str, Any]:
+    """Rate-level guard shared by live runs and archive re-evaluation.
+
+    Regions with fewer than `min_region_cells` cells are skipped in the per-region check;
+    whole-brain checks always apply. The default (0) checks every region.
+    """
+    if isinstance(min_region_cells, bool) or not isinstance(min_region_cells, (int, np.integer)) or min_region_cells < 0:
+        raise ValueError(f"min_region_cells must be a non-negative integer, got {min_region_cells!r}")
+    rates, base = np.asarray(rates_hz, dtype=np.float64), np.asarray(baseline_rates_hz, dtype=np.float64)
     if rates.shape != base.shape:
-        raise ValueError(f"Shape mismatch: sim_res={rates.shape} vs baseline_res={base.shape}")
+        raise ValueError(f"Shape mismatch: rates={rates.shape} vs baseline={base.shape}")
     if rates.size == 0 or not (np.all(np.isfinite(rates)) and np.all(np.isfinite(base))):
         reason = "empty_network" if rates.size == 0 else "non_finite_rates"
         val = 0.0 if rates.size == 0 else float("nan")
@@ -276,13 +321,15 @@ def rush_hour_check(
 
     region_ratios: dict[str, float] | None = None
     region_rates: dict[str, float] | None = None
-    if conn is not None:
-        if len(conn.regions) != rates.size:
-            raise ValueError(f"conn.regions length {len(conn.regions)} != rates length {rates.size}")
+    if regions is not None:
+        index = regions if isinstance(regions, RegionIndex) else region_index(regions)
+        if index.n_cells != rates.size:
+            raise ValueError(f"regions length {index.n_cells} != rates length {rates.size}")
         region_ratios, region_rates = {}, {}
-        for reg in np.unique(conn.regions):
-            mask = conn.regions == reg
-            reg_mean, reg_base = float(np.mean(rates[mask])), float(np.mean(base[mask]))
+        for reg, members in zip(index.names, index.members):
+            if members.size < min_region_cells:  # Too few cells for a stable rate ratio.
+                continue
+            reg_mean, reg_base = float(np.mean(rates[members])), float(np.mean(base[members]))
             reg_ratio = (reg_mean / reg_base) if reg_base > 0.0 else (0.0 if reg_mean == 0.0 else float("inf"))
             region_rates[str(reg)], region_ratios[str(reg)] = reg_mean, reg_ratio
             if reg_mean > max_mean_rate_hz or (reg_base > 0.0 and reg_ratio > max_ratio):

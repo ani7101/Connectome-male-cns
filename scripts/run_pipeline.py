@@ -81,7 +81,8 @@ def latent_test(conn, cfg, args, smoke):
     for name in cfg.experiments:
         for pattern in filter(None, (EXPERIMENTS[name].input_pattern, EXPERIMENTS[name].mod_pattern)):
             driven |= select_population(conn, pattern)
-    data = load_response_matrix(cfg.out_dir, conn, args.group_by, exclude=driven)
+    data = load_response_matrix(cfg.out_dir, conn, args.group_by, exclude=driven,
+                                min_region_cells=getattr(args, "guard_min_region_cells", None))
     meta, X = data["meta"], data["X"]
     nmf = fit_nmf(X[meta.valid.to_numpy()], n_components=args.nmf_components, seed=cfg.base_seed)
     Z = nmf["model"].transform(X)
@@ -102,23 +103,34 @@ def analyze(conn, cfg, args, tables=None, appendix_result=None, calibration=None
     """Intact wiring report. `tables` lets run_dissociation.py reuse its intact jobs."""
     if tables is None:
         selectors = {name: EXPERIMENTS[name].readout_pattern for name in cfg.experiments}
-        tables = summarize_results(cfg.out_dir, conn, selectors)
+        tables = summarize_results(cfg.out_dir, conn, selectors,
+                                   min_region_cells=getattr(args, "guard_min_region_cells", None))
     for name in ("trials", "activations"):
         tables[name].to_csv(cfg.out_dir / f"{name}.csv", index=False)
     trials = tables["trials"]
+    # H1 (response gate, integration, wiring test) uses --h1-tasks; the other tasks stay descriptive.
+    h1_tasks = tuple(getattr(args, "h1_tasks", None) or cfg.experiments)
+    h1_cfg = replace(cfg, experiments=h1_tasks)
     native = trials[(trials.experiment == trials.roi) & (trials.rung == "standard")]
-    integrated = integrate_readouts(native, cfg.experiments, cfg.n_seeds, cfg.base_seed)
+    integrated = integrate_readouts(native.loc[native.experiment.isin(h1_tasks)], h1_tasks, cfg.n_seeds,
+                                    cfg.base_seed)
     means = {task: stats["mean_hz"] for task, stats in integrated["tasks"].items()}
     passed = all(value is not None and value >= 1. for value in means.values())
+    descriptive = {task: float(rows.delta_rates_hz.mean())
+                   for task, rows in native.loc[~native.experiment.isin(h1_tasks)].groupby("experiment")}
+    calibration_seed = getattr(args, "calibration_seed", None)
+    calibration_seed = cfg.base_seed if calibration_seed is None else calibration_seed
     report = {"graph": conn.meta["source"], "n_neurons": len(conn.neuron_ids), "seed": cfg.base_seed,
-              "n_seeds": cfg.n_seeds, "native_readouts_hz": means, "integration": integrated, "response_gate": passed,
-              "native_guards": bool(native.valid.all()), "failed_jobs": int((~trials.valid).sum() // trials.roi.nunique())}
+              "n_seeds": cfg.n_seeds, "h1_tasks": list(h1_tasks), "native_readouts_hz": means,
+              "descriptive_readouts_hz": descriptive, "integration": integrated, "response_gate": passed,
+              "native_guards": bool(native.valid.all()), "failed_jobs": int((~trials.valid).sum() // trials.roi.nunique()),
+              "calibration_seed": calibration_seed}
     if args.native_only or not passed:
         return report
-    scores = wiring_scores(trials, cfg)
+    scores = wiring_scores(trials.loc[trials.experiment.isin(h1_tasks)], h1_cfg)
     scores.to_csv(cfg.out_dir / "scores.csv")
     if calibration is None:
-        calibration = known_null_calibration(seed=cfg.base_seed)
+        calibration = known_null_calibration(seed=calibration_seed)
     smoke = cfg.n_draws < 99
     tests = test_wiring_null(scores.loc[("standard", 0), "score"], {r: scores.loc[r].score for r in RUNGS},
                              {r: scores.loc[r].valid for r in RUNGS}, smoke=smoke)
@@ -158,6 +170,8 @@ def main():
     parser.add_argument("--appendix-only", action="store_true",
                         help="Only the simulated vs recorded gamma KC comparison (60 trials over --n-jobs)")
     parser.add_argument("--optimize", action="store_true", help="Include a small exploratory ES run")
+    parser.add_argument("--guard-min-region-cells", type=int,
+                        help="Re-evaluate the activity guard from archived rates, skipping regions with fewer cells")
     parser.add_argument("--radius", type=float)
     parser.add_argument("--n-draws", type=int, default=4)
     parser.add_argument("--n-seeds", type=int, default=2)
@@ -169,6 +183,10 @@ def main():
                         help="block keeps each shard on few wiring draws (recommended on Torch)")
     parser.add_argument("--experiments", nargs="+", default=list(CORE_EXPERIMENTS))
     parser.add_argument("--drive-calibration", type=Path, help="JSON from scripts/calibrate_drive.py")
+    parser.add_argument("--h1-tasks", nargs="+",
+                        help="Tasks for the intact wiring test and its response gate (default: --experiments); "
+                             "NMF separability keeps every experiment")
+    parser.add_argument("--calibration-seed", type=int, help="Seed of the known-null calibration (default: --seed)")
     parser.add_argument("--nmf", action="store_true", help="Add the NMF latent task-separability test")
     parser.add_argument("--nmf-components", type=int)
     parser.add_argument("--group-by", default="cell_types", choices=["cell_types", "regions", "neurons"])
@@ -183,6 +201,10 @@ def main():
         parser.error("Specify a finite nonnegative --radius for spatial draws")
     if not (args.native_only or args.appendix_only) and not (4 <= args.n_draws <= 20 or args.n_draws >= 99):
         parser.error("Use 4–20 draws for smoke or >=99 draws for inference")
+    if args.h1_tasks and not set(args.h1_tasks) <= set(args.experiments):
+        parser.error(f"--h1-tasks must be a subset of --experiments {args.experiments}")
+    if args.h1_tasks:
+        args.h1_tasks = list(dict.fromkeys(args.h1_tasks))
     conn = make_synthetic_connectome(150, seed=args.seed) if args.synthetic else load_binary_connectome(args.data_dir)
     if args.appendix_only:
         args.out_dir.mkdir(parents=True, exist_ok=True)

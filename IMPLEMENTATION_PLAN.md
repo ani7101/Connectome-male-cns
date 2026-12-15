@@ -305,3 +305,48 @@ The proposal draft ("Connectomes: Reliability and Rehabilitation") adds lesion d
 5. **Courtship readout:** DNa02 and pIP10 stay silent under LC10a and pC1 drive. Choose a literature-backed readout reachable from LC10a, or keep courtship out of the gate.
 3. **Rung 5 radius** for MaleCNS, fixed from anatomy before inference.
 4. **Task battery size:** 9 verified tasks today. Reaching 10–20 needs more literature-backed input → readout pairs (e.g. grooming, sugar feeding) that exist under MaleCNS labels.
+
+### Pre-registered analysis rules for the MaleCNS re-analysis (2026-12-13)
+
+Fixed before any re-analysed p-value is computed. The Torch `full` run (R = 20,000, 15,030 pairs) has finished. Its report has been read: every H1 draw was invalid, so it gave p = 1 for every rung and no decision. No p-value under the rules below has been computed. The rehearsal's guard pass rates (not its outcomes) informed rule 1.
+
+1. **Activity guard (closes open decision 6).** `rush_hour_check` keeps every whole-brain check and the 0.25–2.5× region bounds. It skips regions with fewer than **200 cells**. The rule is the same for the original graph, every rung and every lesion condition. It is applied after the fact to the archived stimulus and blank rates of the existing run, against the native intact run of the same task and seed. Before applying it, recomputing with no size limit must reproduce the archived guard flags exactly.
+2. **H1 task set (closes open decision 5 for H1).** The intact original-versus-shuffled test and its response gate use **looming and vinegar**. Courtship stays in the sweep, NMF and report as a descriptive task. Its 0.17 Hz native response is below the 1 Hz gate, and the gate is set by native responses alone.
+3. **Null calibration.** `known_null_calibration` is diagnosed before use:
+   - (a) over 50 seeds at the current 100-attempt budget, where a correct method fails about 1–2 times per rung;
+   - (b) at the production budget (10 × edges);
+   - (c) with a detailed-balance test of the swap kernel.
+
+   If (c) passes and (a) shows only chance-level failures, calibration moves to the production budget with 500 graphs and the swap code stays. If (c) finds an asymmetry, the swap kernel is fixed, its sampler version changes, and rungs 3–5 are re-simulated. Rungs that still fail calibration stay withheld.
+4. **Native lesion seeds.** A native-only run with **12 seeds** under rule 1. The sign-flip test uses the seeds that pass the guard. With 8 or more valid seeds the smallest p is 1/256.
+5. **Rung 5 radius.** R = 20,000 source units (160 µm), from the median same-superclass, same-hemisphere soma distance, as used in the run.
+
+### Pre-registered confirmatory rerun (2026-12-13)
+
+Fixed before the rerun is launched. A power study of every earlier run (`scripts/power_study.py`) motivated it. That study found that more draws or seeds raise power only where the original wiring truly beats the shuffles. Where the true exceedance rate is above the Holm cut-off, a rerun can only narrow the confidence intervals. The rerun uses fresh, independent draws, so the earlier runs (which informed these rules) are not reused for the decisions below.
+
+1. **Seeds and fixed settings.**
+   - Fresh run seed **20261213**: new shuffled draws, new simulation noise and new matched lesion controls.
+   - Calibration seed **0** (`--calibration-seed 0`). The 500-graph, production-budget calibration at seed 0 has already passed and uses no MaleCNS data. Redrawing it would fail by chance about 10% of the time (10 checks at 0.01).
+   - Unchanged from the re-analysis rules above: R = 20,000; guard floor 200 cells; H1 on looming and vinegar; five-rung Holm per family at α = 0.05, with invalid draws counted as exceedances.
+2. **Design.**
+   - **Run A, H1 and separability.** `run_pipeline.py --nmf`, intact only. Tasks looming, vinegar and courtship, with `--h1-tasks looming_threat vinegar`. 5 rungs × 5,000 draws × 2 seeds (150,030 pairs).
+   - **Run B, lesion DDI.** `run_dissociation.py` on looming and vinegar, intact + lesions A and B + matched controls. 5 rungs × 1,000 draws × 4 seeds (200,040 pairs).
+   - **Run C, native lesion test.** `run_dissociation.py` native only, three tasks, 32 seeds (480 pairs).
+3. **Confirmatory families.**
+   - H1 (run A).
+   - NMF task separability (run A, three tasks).
+   - Lesion DDI against the shuffles (run B).
+   - Native DDI sign-flip test (run C), with per-cell deficits and 95% intervals and the classical crossover criterion.
+4. **Descriptive only.** Latent (NMF) DDI, because its value depends on the NMF fit (1.03 and 0.05 in two fits of overlapping data). Also courtship, the γ KC appendix, and run B's own H1 and separability.
+5. **Relevance rule.** An effect is **relevant** iff it is Holm-significant AND the upper 95% Clopper–Pearson bound of π (the share of shuffled draws scoring at least the original) is at most **1%**, i.e. the original beats at least 99% of shuffles. Glass's Δ (bootstrap 95% CI) and the raw difference (bootstrap 95% CI) are reported alongside.
+6. **Expected power**, from the earlier exceedance estimates:
+
+   | Test | Rung 3 | Rung 4 | Rung 5 |
+   |---|---|---|---|
+   | H1 | ≈ 0 | ≈ 0.99 (assurance 0.83) | ≈ 1.0 |
+   | Lesion DDI | ≈ 0 | ≈ 0 | ≈ 1.0 |
+   | Separability | ≈ 1.0 | ≈ 0 | ≈ 0 |
+
+   Native sign-flip: ≈ 1.0. H1 rung 4 may be significant but fail the 1% relevance rule (π̂ ≈ 0.9%).
+7. **No changes after results.** The γ KC appendix is not rerun: its power is set by the three recorded flies, and about 15 flies would be needed for 80% power on the mean. No rule above changes after any rerun result is seen.

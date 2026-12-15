@@ -1,0 +1,50 @@
+{
+  "graph": "binary",
+  "n_neurons": 165122,
+  "seed": 0,
+  "n_seeds": 2,
+  "native_readouts_hz": {
+    "female_fly": 0.16666667163372,
+    "looming_threat": 15.666666835546494,
+    "vinegar": 2.352680303561788
+  },
+  "integration": {
+    "tasks": {
+      "female_fly": {
+        "n": 2,
+        "failed": 0,
+        "mean_hz": 0.16666667163372,
+        "ci95_hz": [
+          0.0,
+          0.333333343267441
+        ]
+      },
+      "looming_threat": {
+        "n": 2,
+        "failed": 0,
+        "mean_hz": 15.666666835546494,
+        "ci95_hz": [
+          12.666666984558105,
+          18.66666668653488
+        ]
+      },
+      "vinegar": {
+        "n": 2,
+        "failed": 0,
+        "mean_hz": 2.352680303561788,
+        "ci95_hz": [
+          2.285368721170898,
+          2.419991885952678
+        ]
+      }
+    },
+    "mean_hz": 6.062004603580668,
+    "ci95_hz": [
+      5.006449096039964,
+      7.117560111121371
+    ]
+  },
+  "response_gate": false,
+  "native_guards": true,
+  "failed_jobs": 0
+}
