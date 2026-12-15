@@ -1,5 +1,7 @@
 # FlyScope presentation
 
+FlyScope is published as a subpage of the [project page](https://ani7101.github.io/Connectome-male-cns/) (repository root `index.html`, assets in `site/`), at https://ani7101.github.io/Connectome-male-cns/presentation/. The project page draws its figures from the same `presentation/results-data.js`, so rerunning `scripts/export_results_site.py` updates both.
+
 Open [the site](../presentation/index.html) locally or run
 `python3 -m http.server 8765 --bind 127.0.0.1 --directory presentation`
 from the repository root and visit http://127.0.0.1:8765/. Run
