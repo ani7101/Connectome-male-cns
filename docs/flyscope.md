@@ -39,3 +39,20 @@ For a live comparison, freeze the courtship replay halfway through. Switch betwe
 ## Regenerating model data
 
 Run `python3 scripts/export_conditions.py` followed by `python3 scripts/package_presentation.py`. The export uses the same 150-neuron synthetic graph, base seed 0, registered readouts and deterministic trial seeds as the 100-seed intact sweep. Each simulation runs for one second, with 250 ms of baseline. The two exploratory courtship conditions reuse the same seeds as both cues. The exporter checks exact blank agreement across these arms and requires every simulation to pass the activity guard. It computes mean spike counts over readout neurons per bin, converts to Hz and averages over 100 trials. The resulting 500 paired runs comprise 300 standard pairs and 200 exploratory pairs. Conditions sharing a blank are dependent. Treat differences as descriptive. The recorded comparison remains on its own time grid and retains the original fluorescence and filtered-rate units.
+
+## Project sections
+
+The bar under the header adds eight views beside **Live demo**. They use the same layout as the demo: a scene on the left, a panel with tabs on the right, the playback bar and a Methods dialog for each view. Open one directly with `index.html#hypotheses`, `#simulation`, `#statistics`, `#shuffling`, `#validation`, `#results`, `#rl` or `#future`.
+
+| View | Scene | Panel tabs | Playback |
+|---|---|---|---|
+| Hypotheses | 8 hypothesis cards, click to select | Detail, Evidence | – |
+| Data & simulation | Pipeline + paired blank/stimulus trial (looming, vinegar, courtship) | Connectome, Neuron model, Calibration & guard, Accuracy | trial time |
+| Statistics & design | H1 null filling up draw by draw (rung 3/4/5) | Rank test, Holm, Lesion test, Calibration, Power, Design | 0 → 5,000 draws |
+| Shuffling method | 12-neuron toy network rewired move by move (rung 1–5) | What it keeps (live invariant check), Why it is valid, Hub effect | swap moves |
+| Sources vs model | Scorecard of the 27 literature comparisons | Selected, Firing regime, Matched, γ KC trace, KC paradox | γ KC trace time |
+| Results | Confirmatory null distributions (H1, separability, lesion DDI) | All tests, Native lesions, Summary, Seeds | – |
+| RL | v2 pilot training curves | Training, Policy & reward, What we did, Performance, vs random, Untrained | iterations 1–15 |
+| Future & appendix | Six future-work cards | Glossary, Reproduce, Key numbers, Sources, Citation | – |
+
+All numbers come from `results-data.js`, written by `scripts/export_results_site.py` from the stored result tables (set `SITE_DATA_OUT` to write it elsewhere). `sections.js` and `sections.css` hold the new views; the original demo files are unchanged except for the section bar and script tags in `index.html`.

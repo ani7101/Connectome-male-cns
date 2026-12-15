@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FlyScope · The vinegar response</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="sections.css">
 <body>
 <header><nav>
 <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7"><ellipse cx="13" cy="16" rx="6" ry="14" transform="rotate(-39 13 16)"/><ellipse cx="27" cy="16" rx="6" ry="14" transform="rotate(39 27 16)"/><path d="M20 10v26M12 32l8-8 8 8"/></g><circle cx="20" cy="10" r="3" fill="currentColor"/></svg>FlyScope</div>
@@ -15,8 +16,19 @@
 </div>
 <button id="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></svg>Methods</button>
 <button id="expand" aria-label="Toggle fullscreen" title="Fullscreen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
-</nav></header>
-<main>
+</nav>
+<div class="sectionbar"><div id="sections" role="tablist" aria-label="Project sections">
+<button data-view="demo" aria-pressed="true">Live demo</button>
+<button data-view="hypotheses">Hypotheses</button>
+<button data-view="simulation">Data &amp; simulation</button>
+<button data-view="statistics">Statistics &amp; design</button>
+<button data-view="shuffling">Shuffling method</button>
+<button data-view="validation">Sources vs model</button>
+<button data-view="results">Results</button>
+<button data-view="rl">RL</button>
+<button data-view="future">Future &amp; appendix</button>
+</div></div></header>
+<main id="demoView">
 <div class="heading"><div><h1>The vinegar response</h1>
 <p>Tracking odor-evoked activity in the mushroom body’s γ lobes</p></div>
 <button id="labels" aria-pressed="true"><span class="switch"></span>Rig labels</button></div>
@@ -76,6 +88,28 @@
 </section>
 <footer><span>Adapted from <a href="https://elifesciences.org/articles/69094#fig5" target="_blank" rel="noopener">Aragon et al. · eLife 2022 ↗</a></span><span>Space to play / pause &nbsp; · &nbsp; R to restart &nbsp; · &nbsp; F for fullscreen</span></footer>
 </main>
+<main id="sectionView" hidden>
+<div class="heading"><div><h1 id="svTitle"></h1><p id="svSub"></p></div><div id="svControls" class="svcontrols" role="group"></div></div>
+<div class="grid">
+<section class="scene svscene" id="svSceneBox"><div id="svScene"></div>
+<div id="svPhase" class="svphase"><i></i><span></span></div>
+<div class="caption"><b>♂</b><em id="svCaption"></em><small id="svSmall"></small></div></section>
+<section class="panel svpanel"><div class="panelhead"><h2 id="svPanelTitle"></h2><span id="svPanelTag"></span></div>
+<div id="svTabs" class="svtabs" role="group" aria-label="Panel view"></div>
+<div id="svPanel" class="svbody"></div></section>
+</div>
+<section class="transport svtransport" id="svTransport">
+<div class="buttons"><button id="svPlay" aria-label="Play" title="Play or pause (Space)"><svg viewBox="0 0 24 24"><path id="svSymbol" d="M7 4L20 12L7 20Z"/></svg></button>
+<button id="svReset" aria-label="Restart" title="Restart (R)"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 6"/></svg></button></div>
+<div class="track" id="svTrack"><div class="phases"><span id="svPh1"></span><span id="svPh2"></span></div>
+<input type="range" min="0" max="1000" step="1" value="0" id="svScrub" aria-label="Playback position">
+<div class="ticks"><span id="svT0"></span><button id="svMark"></button><span id="svT1"></span></div></div>
+<output id="svClock"></output>
+<select id="svSpeed" aria-label="Playback speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+</section>
+<footer><span id="svSource"></span><span>Space to play / pause &nbsp; · &nbsp; R to restart &nbsp; · &nbsp; ← → to step</span></footer>
+</main>
+<dialog id="svMethods" aria-labelledby="svMethodTitle"><form method="dialog"><button aria-label="Close">×</button></form><h2 id="svMethodTitle"></h2><div id="svMethodBody"></div></dialog>
 <dialog id="methods" aria-labelledby="methodTitle"><form method="dialog"><button aria-label="Close">×</button></form>
 <h2 id="methodTitle">Reading the experiment</h2>
 <div id="modelMethods" hidden>
@@ -90,5 +124,5 @@
 <h3>What the comparison shows</h3><p>The model rises steadily after onset. The recorded mean dips before rising. The mean traces correlate at r = 0.335. With only three flies, the comparison is sensitive to individual animals. The displayed window covers 13 samples around onset, ending before the pulse ends. The moving cursor interpolates linearly between samples.</p>
 <p><a href="https://elifesciences.org/articles/69094#fig5" target="_blank" rel="noopener">Aragon et al., eLife 11:e69094 ↗</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a><br>Figure 5 source data, excerpted and averaged by compartment.</p>
 </div></dialog>
-<script src="traces.js"></script><script src="conditions.js"></script><script src="paired.js"></script><script src="demo.js"></script>
+<script src="traces.js"></script><script src="conditions.js"></script><script src="paired.js"></script><script src="demo.js"></script><script src="results-data.js"></script><script src="sections.js"></script>
 </body></html>
