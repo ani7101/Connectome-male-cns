@@ -1,0 +1,93 @@
+/* Project sections added on top of FlyScope. Same palette, panels and playback bar as style.css. */
+:root{--good:#5fd39a;--warn:#ffcf6b;--bad:#ff7a7a}
+header{position:sticky;top:0;z-index:30;background:#080f17f2;backdrop-filter:blur(8px)}
+.sectionbar{width:min(92%,1420px,148vh);margin:auto;padding:0 0 10px;overflow-x:auto}
+#sections{display:flex;gap:4px;background:#0b1520;border:1px solid #1d2a37;border-radius:12px;padding:4px;width:max-content;min-width:100%}
+#sections button{font-size:13.5px;padding:8px 13px;color:#a9b8c7;white-space:nowrap;flex:1}
+#sections button[aria-pressed=true]{color:var(--mint);background:#173535}
+#sections button[data-view=demo]{color:#dfe8f0}
+#sections button[data-view=demo][aria-pressed=true]{color:var(--mint)}
+
+/* section view reuses .heading / .grid / .scene / .panel / .transport from style.css */
+#sectionView .svscene{background:#0a131c}
+#sectionView .svscene:after{background:linear-gradient(transparent 80%,#040c15d0)}
+#svScene{position:absolute;inset:0}
+#svScene svg{width:100%;height:100%;display:block}
+.svphase{position:absolute;z-index:1;left:3%;top:4%;display:flex;align-items:center;gap:8px;background:#0b1721de;border:1px solid #ffffff2b;padding:7px 12px;border-radius:30px;color:var(--mint);font-size:13px;font-weight:550}
+.svphase.warn{color:var(--orange)}
+.svphase:empty,.svphase span:empty{display:none}
+#sectionView .caption{pointer-events:none}
+.svcontrols{display:flex;gap:4px;background:#080f17;padding:4px;border-radius:10px;flex-wrap:wrap;justify-content:flex-end}
+.svcontrols:empty{display:none}
+.svcontrols button{font-size:13px;padding:8px 12px;color:#b3c2d2}
+.svcontrols button[aria-pressed=true]{color:var(--mint);background:#173535}
+#sectionView .svpanel{grid-template-rows:auto auto 1fr;align-content:start}
+.svtabs{background:#080f17;display:flex;flex-wrap:wrap;padding:4px;border-radius:10px;gap:2px}
+.svtabs button{color:var(--sub);font-size:13px;flex:1;padding:7px 6px;white-space:nowrap}
+.svtabs button[aria-pressed=true]{background:#263443;color:#fff}
+.svbody{min-height:0;overflow:auto;display:grid;gap:12px;align-content:start;font-size:13.5px}
+.svbody p{margin:0;font-size:13.5px}
+.svbody h3{margin:4px 0 0;font-size:14px;color:var(--mint);font-weight:600}
+.svbody .chart{position:relative;min-height:auto}
+.svbody{grid-auto-rows:max-content}
+.svbody .chart svg{position:static;width:100%;height:auto;display:block}
+.readrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.readout{background:#0a141d;border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.readout span{display:block;font-size:11.5px;color:var(--sub)}
+.readout strong{font:500 18px ui-monospace,Menlo,monospace;color:var(--accent,var(--mint))}
+.sv-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--sub)}
+.sv-legend i{margin-right:5px;vertical-align:1px}
+.chip{display:inline-block;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:20px;color:#07171a;background:var(--c,var(--mint))}
+.chip.good,.chip.agrees{--c:var(--good)}.chip.warn,.chip.partial{--c:var(--warn)}.chip.bad,.chip.disagrees{--c:var(--bad)}.chip.nc{--c:#8794a3}
+table.sv{border-collapse:collapse;width:100%;font-size:12.5px}
+table.sv th{text-align:left;color:#8fa1b3;font-weight:500;border-bottom:1px solid var(--line);padding:5px 6px}
+table.sv td{padding:5px 6px;border-bottom:1px solid #18232e;color:#d4dee7}
+table.sv td.r,table.sv th.r{text-align:right;font-family:ui-monospace,monospace}
+table.sv tr.hl td{background:#122223}
+.formula{font:12.5px ui-monospace,Menlo,monospace;background:#0a141d;border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:#e7eef5;line-height:1.7;overflow-x:auto}
+ul.checks{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+ul.checks li{position:relative;padding-left:22px;font-size:13px;color:#c9d5e0;line-height:1.45}
+ul.checks li:before{position:absolute;left:0;top:0;font-weight:700}
+ul.checks li.ok:before{content:"✓";color:var(--good)}
+ul.checks li.bad:before{content:"✕";color:var(--bad)}
+ol.steps{list-style:none;counter-reset:s;padding:0;margin:0;display:grid;gap:6px}
+ol.steps li{counter-increment:s;position:relative;padding:3px 0 3px 32px;font-size:13px;color:#c9d5e0}
+ol.steps li:before{content:counter(s);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:#173535;color:var(--mint);display:grid;place-items:center;font:600 11px ui-monospace,monospace}
+.detail{background:#0a141d;border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:8px}
+.detail .pub:before{content:"Published · ";color:#6f8296}
+.detail .mod:before{content:"Model · ";color:#6f8296}
+.detail .pub{color:#c3d1dd}.detail .mod{color:#cbbcff}
+.verdictbar{display:flex;height:28px;border-radius:8px;overflow:hidden;font:600 11.5px ui-monospace,monospace}
+.verdictbar div{display:grid;place-items:center;color:#07171a}
+.matrix{border-collapse:separate;border-spacing:3px;width:100%;font-size:11.5px}
+.matrix th{color:#8fa1b3;font-weight:500;padding:3px;text-align:center;vertical-align:bottom;font-size:10.5px}
+.matrix th.rowh{text-align:left;color:#d4dee7;font-size:12px}
+.matrix td{text-align:center;padding:6px 3px;border-radius:6px;background:#141e28;color:#59697a}
+.matrix td.on{background:#1f5f58;color:#d9fff4}
+.matrix tr.sel th.rowh{color:var(--mint)}
+.matrix td.g{background:#256a45;color:#eaf7ef;font:600 12px ui-monospace,monospace}
+.matrix td.y{background:#6d5a1f;color:#fff6dc;font:600 12px ui-monospace,monospace}
+.matrix td.n{background:#252f3a;color:#a9b6c3;font:600 12px ui-monospace,monospace}
+.bib{font:11.5px ui-monospace,Menlo,monospace;background:#0a141d;border:1px solid var(--line);border-radius:10px;padding:10px 12px;white-space:pre-wrap;color:#d6e2ec;margin:0}
+dl.gloss{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:12.5px;margin:0}
+dl.gloss dt{color:var(--mint);font-weight:600}dl.gloss dd{margin:0;color:#c9d5e0}
+svg text{fill:#98aabc;font:11px ui-monospace,monospace}
+svg .lbl{fill:#d4dee7;font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+svg .big{fill:#f1f6fb;font:600 15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+svg .val{fill:#e9f1f7;font:600 11.5px ui-monospace,monospace}
+svg .hero{font:600 30px ui-monospace,Menlo,monospace}
+[data-click]{cursor:pointer}
+.sv-tip{position:fixed;z-index:60;pointer-events:none;background:#0b1520f2;border:1px solid #33475a;border-radius:8px;padding:7px 10px;font-size:12.5px;color:#e3ecf3;max-width:320px;box-shadow:0 6px 20px #0008;display:none}
+#svMark{position:absolute;left:var(--split);transform:translateX(-50%);padding:1px 6px;font-size:12px;color:#dce6ee}
+#svTransport[hidden]{display:none!important}
+#svMethods{color:var(--ink);width:min(92%,640px);padding:28px 32px;overflow:auto}
+#svMethods h3{font-size:16px;margin:18px 0 0;color:var(--mint)}
+#svMethods p{font-size:14px;color:#bccbd9}
+#svMethods::backdrop{background:#030911d9;backdrop-filter:blur(6px)}
+@media(max-width:840px){.sectionbar{width:94%}#sectionView .svpanel{min-height:auto}.svtabs button{font-size:12px}}
+
+.insection #experiments button[aria-pressed=true]{background:none;color:var(--sub)}
+.svphase[hidden]{display:none}
+/* the panel takes the scene's height and scrolls inside, like the demo's fixed layout */
+@media(min-width:841px){#sectionView .svpanel{contain:size;overflow:hidden}#sectionView .svbody{padding-right:4px}}
+.svbody::-webkit-scrollbar{width:6px}.svbody::-webkit-scrollbar-thumb{background:#2b3b4b;border-radius:3px}

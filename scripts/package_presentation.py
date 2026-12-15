@@ -9,12 +9,13 @@ SITE = ROOT / "presentation"
 
 def main():
     html = (SITE / "index.html").read_text()
-    css = (SITE / "style.css").read_text()
-    html = html.replace('<link rel="stylesheet" href="style.css">', f"<style>{css}</style>")
+    for sheet in ("style.css", "sections.css"):
+        css = (SITE / sheet).read_text()
+        html = html.replace(f'<link rel="stylesheet" href="{sheet}">', f"<style>{css}</style>")
     for image in ("rig.png", "screen.png"):
         png = b64encode((SITE / image).read_bytes()).decode("ascii")
         html = html.replace(f'src="{image}"', f'src="data:image/png;base64,{png}"')
-    for name in ("traces.js", "conditions.js", "paired.js", "demo.js"):
+    for name in ("traces.js", "conditions.js", "paired.js", "demo.js", "results-data.js", "sections.js"):
         code = (SITE / name).read_text()
         html = html.replace(f'<script src="{name}"></script>', f"<script>{code}</script>")
     target = ROOT / "outputs/FlyScope.html"
