@@ -1,0 +1,37 @@
+run,rung,native_used,native,exceed_incl_invalid,n_draws,p_mc,pi_ci_high
+rehearsal-4draws,rung3_degree_strength_swap,12-seed mean,11.791523553251812,4,4,1.0,1.0
+rehearsal-4draws,rung3_degree_strength_swap,12-seed CI low,8.570161740808185,4,4,1.0,1.0
+rehearsal-4draws,rung3_degree_strength_swap,12-seed CI high,15.012885365695439,4,4,1.0,1.0
+rehearsal-4draws,rung4_region_swap,12-seed mean,11.791523553251812,4,4,1.0,1.0
+rehearsal-4draws,rung4_region_swap,12-seed CI low,8.570161740808185,4,4,1.0,1.0
+rehearsal-4draws,rung4_region_swap,12-seed CI high,15.012885365695439,4,4,1.0,1.0
+rehearsal-4draws,rung5_spatial_swap,12-seed mean,11.791523553251812,4,4,1.0,1.0
+rehearsal-4draws,rung5_spatial_swap,12-seed CI low,8.570161740808185,4,4,1.0,1.0
+rehearsal-4draws,rung5_spatial_swap,12-seed CI high,15.012885365695439,4,4,1.0,1.0
+full-100-original-guard,rung3_degree_strength_swap,12-seed mean,11.791523553251812,100,100,1.0,1.0
+full-100-original-guard,rung3_degree_strength_swap,12-seed CI low,8.570161740808185,100,100,1.0,1.0
+full-100-original-guard,rung3_degree_strength_swap,12-seed CI high,15.012885365695439,100,100,1.0,1.0
+full-100-original-guard,rung4_region_swap,12-seed mean,11.791523553251812,100,100,1.0,1.0
+full-100-original-guard,rung4_region_swap,12-seed CI low,8.570161740808185,100,100,1.0,1.0
+full-100-original-guard,rung4_region_swap,12-seed CI high,15.012885365695439,100,100,1.0,1.0
+full-100-original-guard,rung5_spatial_swap,12-seed mean,11.791523553251812,100,100,1.0,1.0
+full-100-original-guard,rung5_spatial_swap,12-seed CI low,8.570161740808185,100,100,1.0,1.0
+full-100-original-guard,rung5_spatial_swap,12-seed CI high,15.012885365695439,100,100,1.0,1.0
+full-100-reanalysis,rung3_degree_strength_swap,12-seed mean,11.791523553251812,15,100,0.15841584158415842,0.23530750014895488
+full-100-reanalysis,rung3_degree_strength_swap,12-seed CI low,8.570161740808185,16,100,0.16831683168316833,0.24678759741086234
+full-100-reanalysis,rung3_degree_strength_swap,12-seed CI high,15.012885365695439,13,100,0.13861386138613863,0.21204067708744978
+full-100-reanalysis,rung4_region_swap,12-seed mean,11.791523553251812,4,100,0.04950495049504951,0.09925715671265992
+full-100-reanalysis,rung4_region_swap,12-seed CI low,8.570161740808185,5,100,0.0594059405940594,0.11283491110546275
+full-100-reanalysis,rung4_region_swap,12-seed CI high,15.012885365695439,3,100,0.039603960396039604,0.08517605297428002
+full-100-reanalysis,rung5_spatial_swap,12-seed mean,11.791523553251812,0,100,0.009900990099009901,0.03621669264517641
+full-100-reanalysis,rung5_spatial_swap,12-seed CI low,8.570161740808185,0,100,0.009900990099009901,0.03621669264517641
+full-100-reanalysis,rung5_spatial_swap,12-seed CI high,15.012885365695439,0,100,0.009900990099009901,0.03621669264517641
+full-1000,rung3_degree_strength_swap,12-seed mean,11.791523553251812,118,1000,0.11888111888111888,0.1396277205344403
+full-1000,rung3_degree_strength_swap,12-seed CI low,8.570161740808185,149,1000,0.14985014985014986,0.17260045358082526
+full-1000,rung3_degree_strength_swap,12-seed CI high,15.012885365695439,104,1000,0.1048951048951049,0.1246001565698985
+full-1000,rung4_region_swap,12-seed mean,11.791523553251812,30,1000,0.030969030969030968,0.042551402470029046
+full-1000,rung4_region_swap,12-seed CI low,8.570161740808185,47,1000,0.04795204795204795,0.06201263069330515
+full-1000,rung4_region_swap,12-seed CI high,15.012885365695439,24,1000,0.024975024975024976,0.03550063853135918
+full-1000,rung5_spatial_swap,12-seed mean,11.791523553251812,1,1000,0.001998001998001998,0.005558924279826672
+full-1000,rung5_spatial_swap,12-seed CI low,8.570161740808185,2,1000,0.002997002997002997,0.007205838911457497
+full-1000,rung5_spatial_swap,12-seed CI high,15.012885365695439,0,1000,0.000999000999000999,0.003682083896865671

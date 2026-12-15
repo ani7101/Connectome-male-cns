@@ -1,0 +1,1139 @@
+{
+  "graph": "binary",
+  "n_neurons": 165122,
+  "tasks": [
+    "vinegar",
+    "looming_threat",
+    "female_fly"
+  ],
+  "control_matching": {
+    "A": {
+      "exact_matches": 1557,
+      "region_mismatches": 0,
+      "degree_bin_mismatches": 0,
+      "max_bin_distance": 0,
+      "target_overlap": 0
+    },
+    "B": {
+      "exact_matches": 311,
+      "region_mismatches": 0,
+      "degree_bin_mismatches": 0,
+      "max_bin_distance": 0,
+      "target_overlap": 0
+    }
+  },
+  "lesions": {
+    "A": 1557,
+    "B": 311,
+    "A_ctrl": 1557,
+    "B_ctrl": 311
+  },
+  "lesion_mode": "outgoing",
+  "readout_cells": {
+    "vinegar": 97,
+    "looming_threat": 2,
+    "female_fly": 4
+  },
+  "rungs": [
+    "standard",
+    "rung1_full_shuffle",
+    "rung2_sign_shuffle",
+    "rung3_degree_strength_swap",
+    "rung4_region_swap",
+    "rung5_spatial_swap"
+  ],
+  "n_draws": 100,
+  "n_seeds": 2,
+  "rhythm": null,
+  "drive_amps": {
+    "vinegar": 30.0,
+    "looming_threat": 34.0,
+    "female_fly": 39.0
+  },
+  "readout": {
+    "native": {
+      "ddi": 19.683848624376907,
+      "a_selectivity": 4.378006658603235,
+      "b_selectivity": 15.30584196577367,
+      "A_vinegar": -2.955327310512976,
+      "A_looming_threat": -7.333333820104599,
+      "B_vinegar": -0.164949315724914,
+      "B_looming_threat": 15.333333015441895,
+      "n_seeds": 2,
+      "n_valid": 1,
+      "valid": false,
+      "crossover": false
+    },
+    "native_seed_test": {
+      "n": 1,
+      "mean": 19.683848624376907,
+      "p": null,
+      "withheld": "Incomplete or invalid native pairs"
+    },
+    "factorial": [
+      {
+        "wiring": "shuffled",
+        "rung": "rung3_degree_strength_swap",
+        "lesion": "A",
+        "task": "looming_threat",
+        "n": 34,
+        "mean_deficit_hz": -0.274509836645687,
+        "ci_low": -0.745343162053648,
+        "ci_high": 0.098039176578031
+      },
+      {
+        "wiring": "shuffled",
+        "rung": "rung3_degree_strength_swap",
+        "lesion": "A",
+        "task": "vinegar",
+        "n": 18,
+        "mean_deficit_hz": -0.059946492843475,
+        "ci_low": -0.185566857256601,
+        "ci_high": 0.073711619780475
+      },
+      {
+        "wiring": "shuffled",
+        "rung": "rung3_degree_strength_swap",
+        "lesion": "A_ctrl",
+        "task": "looming_threat",
+        "n": 36,
+        "mean_deficit_hz": -0.120370362367895,
+        "ci_low": -0.962962990047203,
+        "ci_high": 0.768518570065498
+      },
+      {
+        "wiring": "shuffled",
+        "rung": "rung3_degree_strength_swap",
+        "lesion": "A_ctrl",
+        "task": "vinegar",
+        "n": 18,
+        "mean_deficit_hz": 0.148148214591737,
+        "ci_low": 0.030154681478852,
+        "ci_high": 0.259278544155456
+      },
+      {
+        "wiring": "shuffled",
+        "rung": "rung3_degree_strength_swap",
+        "lesion": "B",
+        "task": "looming_threat",
+        "n": 35,
+        "mean_deficit_hz": 3.085714289120265,
+        "ci_low": 0.247619049889701,
+        "ci_high": 7.239047621871738
+      },
+      {
+        "wiring": "shuffled",
+        "rung": "rung3_degree_strength_swap",
+        "lesion": "B",
+        "task": "vinegar",
+        "n": 17,
+        "mean_deficit_hz": 0.055386973916581,
+        "ci_low": -0.186386004948775,
+        "ci_high": 0.27093175939714
+      },
+      {
+        "wiring": "shuffled",
+        "rung": "rung3_degree_strength_swap",
+        "lesion": "B_ctrl",
+        "task": "looming_threat",
+        "n": 32,
+        "mean_deficit_hz": -0.687500009313226,
+        "ci_low": -1.688021079171449,
+        "ci_high": 0.020833564922214
+      },
+      {
+        "wiring": "shuffled",
+        "rung": "rung3_degree_strength_swap",
+        "lesion": "B_ctrl",
+        "task": "vinegar",
+        "n": 16,
+        "mean_deficit_hz": -0.107388346273567,
+        "ci_low": -0.265904301775562,
+        "ci_high": 0.066591387824875
+      },
+      {
+        "wiring": "shuffled",
+        "rung": "rung4_region_swap",
+        "lesion": "A",
+        "task": "looming_threat",
+        "n": 28,
+        "mean_deficit_hz": -0.214285695127078,
+        "ci_low": -0.785714238882065,
+        "ci_high": 0.095238104462624
+      },
+      {
+        "wiring": "shuffled",
+        "rung": "rung4_region_swap",
+        "lesion": "A",
+        "task": "vinegar",
+        "n": 25,
+        "mean_deficit_hz": 0.070652941944673,
+        "ci_low": -0.074508821265599,
+        "ci_high": 0.213340163131965
+      },
+      {
+        "wiring": "shuffled",
+        "rung": "rung4_region_swap",
+        "lesion": "A_ctrl",
+        "task": "looming_threat",
+        "n": 25,
+        "mean_deficit_hz": 0.146666676998138,
+        "ci_low": -0.079999976158142,
+        "ci_high": 0.440000007152557
+      },
+      {
+        "wiring": "shuffled",
+        "rung": "rung4_region_swap",
+        "lesion": "A_ctrl",
+        "task": "vinegar",
+        "n": 27,
+        "mean_deficit_hz": -0.423826072520088,
+        "ci_low": -0.637908867712169,
+        "ci_high": -0.199809161633105
+      },
+      {
+        "wiring": "shuffled",
+        "rung": "rung4_region_swap",
+        "lesion": "B",
+        "task": "looming_threat",
+        "n": 26,
+        "mean_deficit_hz": 0.282051283579606,
+        "ci_low": 0.025641026405188,
+        "ci_high": 0.666666668194991
+      },
+      {
+        "wiring": "shuffled",
+        "rung": "rung4_region_swap",
+        "lesion": "B",
+        "task": "vinegar",
+        "n": 27,
+        "mean_deficit_hz": 0.05345552197027,
+        "ci_low": -0.090912728869036,
+        "ci_high": 0.196773539519961
+      },
+      {
+        "wiring": "shuffled",
+        "rung": "rung4_region_swap",
+        "lesion": "B_ctrl",
+        "task": "looming_threat",
+        "n": 29,
+        "mean_deficit_hz": 0.057471268135926,
+        "ci_low": -0.264367817804731,
+        "ci_high": 0.425287362830392
+      },
+      {
+        "wiring": "shuffled",
+        "rung": "rung4_region_swap",
+        "lesion": "B_ctrl",
+        "task": "vinegar",
+        "n": 26,
+        "mean_deficit_hz": -0.074015068875524,
+        "ci_low": -0.271794812700325,
+        "ci_high": 0.115794579236281
+      },
+      {
+        "wiring": "shuffled",
+        "rung": "rung5_spatial_swap",
+        "lesion": "A",
+        "task": "looming_threat",
+        "n": 43,
+        "mean_deficit_hz": -0.542635655680368,
+        "ci_low": -0.976744179150393,
+        "ci_high": -0.201550393568915
+      },
+      {
+        "wiring": "shuffled",
+        "rung": "rung5_spatial_swap",
+        "lesion": "A",
+        "task": "vinegar",
+        "n": 39,
+        "mean_deficit_hz": -3.050665257549336,
+        "ci_low": -5.882531577015471,
+        "ci_high": -0.52289196689459
+      },
+      {
+        "wiring": "shuffled",
+        "rung": "rung5_spatial_swap",
+        "lesion": "A_ctrl",
+        "task": "looming_threat",
+        "n": 46,
+        "mean_deficit_hz": 0.130434780017189,
+        "ci_low": 0.0,
+        "ci_high": 0.304347815720931
+      },
+      {
+        "wiring": "shuffled",
+        "rung": "rung5_spatial_swap",
+        "lesion": "A_ctrl",
+        "task": "vinegar",
+        "n": 43,
+        "mean_deficit_hz": 0.885798802752484,
+        "ci_low": 0.642679701357887,
+        "ci_high": 1.141393099938171
+      },
+      {
+        "wiring": "shuffled",
+        "rung": "rung5_spatial_swap",
+        "lesion": "B",
+        "task": "looming_threat",
+        "n": 50,
+        "mean_deficit_hz": 0.173333332538605,
+        "ci_low": 0.026666667461395,
+        "ci_high": 0.4
+      },
+      {
+        "wiring": "shuffled",
+        "rung": "rung5_spatial_swap",
+        "lesion": "B",
+        "task": "vinegar",
+        "n": 43,
+        "mean_deficit_hz": 0.034524132824721,
+        "ci_low": -0.171985030855186,
+        "ci_high": 0.243882448639737
+      },
+      {
+        "wiring": "shuffled",
+        "rung": "rung5_spatial_swap",
+        "lesion": "B_ctrl",
+        "task": "looming_threat",
+        "n": 47,
+        "mean_deficit_hz": 0.113475174345869,
+        "ci_low": 0.014184397585849,
+        "ci_high": 0.241134746277586
+      },
+      {
+        "wiring": "shuffled",
+        "rung": "rung5_spatial_swap",
+        "lesion": "B_ctrl",
+        "task": "vinegar",
+        "n": 43,
+        "mean_deficit_hz": -0.104850995886443,
+        "ci_low": -0.323831124014633,
+        "ci_high": 0.120354743564809
+      },
+      {
+        "wiring": "original",
+        "rung": "standard",
+        "lesion": "A",
+        "task": "looming_threat",
+        "n": 2,
+        "mean_deficit_hz": -2.333333492279053,
+        "ci_low": -4.666666984558106,
+        "ci_high": 0.0
+      },
+      {
+        "wiring": "original",
+        "rung": "standard",
+        "lesion": "A",
+        "task": "vinegar",
+        "n": 2,
+        "mean_deficit_hz": -2.584193689306987,
+        "ci_low": -2.639176353965838,
+        "ci_high": -2.529211024648136
+      },
+      {
+        "wiring": "original",
+        "rung": "standard",
+        "lesion": "A_ctrl",
+        "task": "looming_threat",
+        "n": 2,
+        "mean_deficit_hz": 5.000000327825546,
+        "ci_low": 2.666666984558106,
+        "ci_high": 7.333333671092987
+      },
+      {
+        "wiring": "original",
+        "rung": "standard",
+        "lesion": "A_ctrl",
+        "task": "vinegar",
+        "n": 1,
+        "mean_deficit_hz": 0.42611628586484,
+        "ci_low": 0.42611628586484,
+        "ci_high": 0.42611628586484
+      },
+      {
+        "wiring": "original",
+        "rung": "standard",
+        "lesion": "B",
+        "task": "looming_threat",
+        "n": 2,
+        "mean_deficit_hz": 15.666666835546494,
+        "ci_low": 12.666666984558105,
+        "ci_high": 18.66666668653488
+      },
+      {
+        "wiring": "original",
+        "rung": "standard",
+        "lesion": "B",
+        "task": "vinegar",
+        "n": 2,
+        "mean_deficit_hz": 0.15120212318971,
+        "ci_low": 0.05498227016213,
+        "ci_high": 0.247421976217289
+      },
+      {
+        "wiring": "original",
+        "rung": "standard",
+        "lesion": "B_ctrl",
+        "task": "looming_threat",
+        "n": 1,
+        "mean_deficit_hz": -2.666666030883789,
+        "ci_low": -2.666666030883789,
+        "ci_high": -2.666666030883789
+      },
+      {
+        "wiring": "original",
+        "rung": "standard",
+        "lesion": "B_ctrl",
+        "task": "vinegar",
+        "n": 2,
+        "mean_deficit_hz": 0.316151438914623,
+        "ci_low": 0.219930926549066,
+        "ci_high": 0.412371951280181
+      }
+    ],
+    "wiring_test": {
+      "withheld": "native statistic invalid"
+    }
+  },
+  "intact_wiring": {
+    "tests": {
+      "rung1_full_shuffle": {
+        "native": 6.062004603580667,
+        "n": 100,
+        "failed": 100,
+        "exceedances": 0,
+        "null_mean": null,
+        "effect": null,
+        "z": null,
+        "percentile": null,
+        "p": 1.0,
+        "p_holm": 1.0,
+        "reject": null,
+        "unique_wirings": 100
+      },
+      "rung2_sign_shuffle": {
+        "native": 6.062004603580667,
+        "n": 100,
+        "failed": 100,
+        "exceedances": 0,
+        "null_mean": null,
+        "effect": null,
+        "z": null,
+        "percentile": null,
+        "p": 1.0,
+        "p_holm": 1.0,
+        "reject": null,
+        "unique_wirings": 100
+      },
+      "rung3_degree_strength_swap": {
+        "native": 6.062004603580667,
+        "n": 100,
+        "failed": 100,
+        "exceedances": 0,
+        "null_mean": null,
+        "effect": null,
+        "z": null,
+        "percentile": null,
+        "p": 1.0,
+        "p_holm": 1.0,
+        "reject": null,
+        "unique_wirings": 100
+      },
+      "rung4_region_swap": {
+        "native": 6.062004603580667,
+        "n": 100,
+        "failed": 100,
+        "exceedances": 0,
+        "null_mean": null,
+        "effect": null,
+        "z": null,
+        "percentile": null,
+        "p": 1.0,
+        "p_holm": 1.0,
+        "reject": null,
+        "unique_wirings": 100
+      },
+      "rung5_spatial_swap": {
+        "native": 6.062004603580667,
+        "n": 100,
+        "failed": 100,
+        "exceedances": 0,
+        "null_mean": null,
+        "effect": null,
+        "z": null,
+        "percentile": null,
+        "p": 1.0,
+        "p_holm": 1.0,
+        "reject": null,
+        "unique_wirings": 100
+      }
+    },
+    "calibration": {
+      "rung1_full_shuffle": {
+        "graphs": 100,
+        "draws": 19,
+        "rank_counts": [
+          24,
+          18,
+          18,
+          18,
+          22
+        ],
+        "uniformity_p": 0.808792135410999,
+        "rejection_rate": 0.05,
+        "varying": 100,
+        "excess_p": 0.56401869931429,
+        "passed": true
+      },
+      "rung2_sign_shuffle": {
+        "graphs": 100,
+        "draws": 19,
+        "rank_counts": [
+          22,
+          16,
+          24,
+          17,
+          21
+        ],
+        "uniformity_p": 0.680769054164964,
+        "rejection_rate": 0.04,
+        "varying": 100,
+        "excess_p": 0.742161340883985,
+        "passed": true
+      },
+      "rung3_degree_strength_swap": {
+        "graphs": 100,
+        "draws": 19,
+        "rank_counts": [
+          27,
+          9,
+          12,
+          27,
+          25
+        ],
+        "uniformity_p": 0.003939596491115,
+        "rejection_rate": 0.05,
+        "varying": 100,
+        "excess_p": 0.56401869931429,
+        "passed": false
+      },
+      "rung4_region_swap": {
+        "graphs": 100,
+        "draws": 19,
+        "rank_counts": [
+          16,
+          28,
+          18,
+          17,
+          21
+        ],
+        "uniformity_p": 0.319486693422091,
+        "rejection_rate": 0.05,
+        "varying": 100,
+        "excess_p": 0.56401869931429,
+        "passed": true
+      },
+      "rung5_spatial_swap": {
+        "graphs": 100,
+        "draws": 19,
+        "rank_counts": [
+          31,
+          22,
+          15,
+          14,
+          18
+        ],
+        "uniformity_p": 0.049747247417944,
+        "rejection_rate": 0.12,
+        "varying": 100,
+        "excess_p": 0.004274182466366,
+        "passed": false
+      }
+    },
+    "smoke": false,
+    "readout_cells": {
+      "vinegar": 1654,
+      "looming_threat": 2,
+      "female_fly": 4
+    },
+    "withheld": "Intact response gate failed or unavailable; ranks are descriptive"
+  },
+  "wiring_report": {
+    "graph": "binary",
+    "n_neurons": 165122,
+    "seed": 0,
+    "n_seeds": 2,
+    "native_readouts_hz": {
+      "female_fly": 0.16666667163372,
+      "looming_threat": 15.666666835546494,
+      "vinegar": 2.352680303561788
+    },
+    "integration": {
+      "tasks": {
+        "female_fly": {
+          "n": 2,
+          "failed": 0,
+          "mean_hz": 0.16666667163372,
+          "ci95_hz": [
+            0.0,
+            0.333333343267441
+          ]
+        },
+        "looming_threat": {
+          "n": 2,
+          "failed": 0,
+          "mean_hz": 15.666666835546494,
+          "ci95_hz": [
+            12.666666984558105,
+            18.66666668653488
+          ]
+        },
+        "vinegar": {
+          "n": 2,
+          "failed": 0,
+          "mean_hz": 2.352680303561788,
+          "ci95_hz": [
+            2.285368721170898,
+            2.419991885952678
+          ]
+        }
+      },
+      "mean_hz": 6.062004603580668,
+      "ci95_hz": [
+        5.006449096039964,
+        7.117560111121371
+      ]
+    },
+    "response_gate": false,
+    "native_guards": true,
+    "failed_jobs": 2676,
+    "note": "Intact jobs of the lesion sweep; NMF separability is under nmf.separability_test."
+  },
+  "guard_failures": {
+    "rung1_full_shuffle": {
+      "failed": 3000,
+      "jobs": 3000
+    },
+    "rung2_sign_shuffle": {
+      "failed": 3000,
+      "jobs": 3000
+    },
+    "rung3_degree_strength_swap": {
+      "failed": 2594,
+      "jobs": 3000
+    },
+    "rung4_region_swap": {
+      "failed": 2562,
+      "jobs": 3000
+    },
+    "rung5_spatial_swap": {
+      "failed": 2225,
+      "jobs": 3000
+    },
+    "standard": {
+      "failed": 3,
+      "jobs": 30
+    }
+  },
+  "nmf": {
+    "k": 12,
+    "excluded_driven_cells": 765,
+    "explained": 0.824244346916782,
+    "curve": [
+      {
+        "k": 1,
+        "explained": 0.283875528722415,
+        "n_iter": 2,
+        "converged": true
+      },
+      {
+        "k": 2,
+        "explained": 0.503096357667962,
+        "n_iter": 20,
+        "converged": true
+      },
+      {
+        "k": 3,
+        "explained": 0.621962506454543,
+        "n_iter": 10,
+        "converged": true
+      },
+      {
+        "k": 4,
+        "explained": 0.657441135812402,
+        "n_iter": 39,
+        "converged": true
+      },
+      {
+        "k": 5,
+        "explained": 0.691889534599831,
+        "n_iter": 66,
+        "converged": true
+      },
+      {
+        "k": 6,
+        "explained": 0.72210501804197,
+        "n_iter": 22,
+        "converged": true
+      },
+      {
+        "k": 7,
+        "explained": 0.736515273221216,
+        "n_iter": 80,
+        "converged": true
+      },
+      {
+        "k": 8,
+        "explained": 0.771939505219059,
+        "n_iter": 82,
+        "converged": true
+      },
+      {
+        "k": 9,
+        "explained": 0.790704698041369,
+        "n_iter": 82,
+        "converged": true
+      },
+      {
+        "k": 10,
+        "explained": 0.80747117122461,
+        "n_iter": 82,
+        "converged": true
+      },
+      {
+        "k": 11,
+        "explained": 0.816441406078978,
+        "n_iter": 83,
+        "converged": true
+      },
+      {
+        "k": 12,
+        "explained": 0.824244346916782,
+        "n_iter": 95,
+        "converged": true
+      }
+    ],
+    "group_by": "cell_types",
+    "latent": {
+      "native": {
+        "ddi": 4.332560192098427,
+        "a_selectivity": -0.00218740135166,
+        "b_selectivity": 4.334747593450087,
+        "A_vinegar": -0.049354536975257,
+        "A_looming_threat": -0.034142620230511,
+        "B_vinegar": 0.007142173421532,
+        "B_looming_threat": 4.389940952028155,
+        "n_seeds": 2,
+        "n_valid": 1,
+        "valid": false,
+        "crossover": false
+      },
+      "native_seed_test": {
+        "n": 1,
+        "mean": 4.332560192098427,
+        "p": null,
+        "withheld": "Incomplete or invalid native pairs"
+      },
+      "factorial": [
+        {
+          "wiring": "shuffled",
+          "rung": "rung3_degree_strength_swap",
+          "lesion": "A",
+          "task": "looming_threat",
+          "n": 34,
+          "mean_deficit_hz": 0.310399851869175,
+          "ci_low": 0.091579927931957,
+          "ci_high": 0.639326601712639
+        },
+        {
+          "wiring": "shuffled",
+          "rung": "rung3_degree_strength_swap",
+          "lesion": "A",
+          "task": "vinegar",
+          "n": 18,
+          "mean_deficit_hz": 0.25084356794935,
+          "ci_low": 0.110295509153344,
+          "ci_high": 0.464014356564158
+        },
+        {
+          "wiring": "shuffled",
+          "rung": "rung3_degree_strength_swap",
+          "lesion": "A_ctrl",
+          "task": "looming_threat",
+          "n": 36,
+          "mean_deficit_hz": 0.334685283515189,
+          "ci_low": 0.139143724992935,
+          "ci_high": 0.600304027222165
+        },
+        {
+          "wiring": "shuffled",
+          "rung": "rung3_degree_strength_swap",
+          "lesion": "A_ctrl",
+          "task": "vinegar",
+          "n": 18,
+          "mean_deficit_hz": 1.090566928890994,
+          "ci_low": 0.663212032377249,
+          "ci_high": 1.653634432504858
+        },
+        {
+          "wiring": "shuffled",
+          "rung": "rung3_degree_strength_swap",
+          "lesion": "B",
+          "task": "looming_threat",
+          "n": 35,
+          "mean_deficit_hz": 1.884992396762205,
+          "ci_low": 1.763538022653602,
+          "ci_high": 2.025550878961009
+        },
+        {
+          "wiring": "shuffled",
+          "rung": "rung3_degree_strength_swap",
+          "lesion": "B",
+          "task": "vinegar",
+          "n": 17,
+          "mean_deficit_hz": 0.453020677423474,
+          "ci_low": 0.127829715141772,
+          "ci_high": 0.936771859933849
+        },
+        {
+          "wiring": "shuffled",
+          "rung": "rung3_degree_strength_swap",
+          "lesion": "B_ctrl",
+          "task": "looming_threat",
+          "n": 32,
+          "mean_deficit_hz": 0.374683630550029,
+          "ci_low": 0.168498719785053,
+          "ci_high": 0.642895879614018
+        },
+        {
+          "wiring": "shuffled",
+          "rung": "rung3_degree_strength_swap",
+          "lesion": "B_ctrl",
+          "task": "vinegar",
+          "n": 16,
+          "mean_deficit_hz": 0.465762824299308,
+          "ci_low": 0.108092871932871,
+          "ci_high": 0.972994519495238
+        },
+        {
+          "wiring": "shuffled",
+          "rung": "rung4_region_swap",
+          "lesion": "A",
+          "task": "looming_threat",
+          "n": 28,
+          "mean_deficit_hz": 1.270822091793457,
+          "ci_low": 0.729783840917374,
+          "ci_high": 1.92955503140469
+        },
+        {
+          "wiring": "shuffled",
+          "rung": "rung4_region_swap",
+          "lesion": "A",
+          "task": "vinegar",
+          "n": 25,
+          "mean_deficit_hz": 0.772110444383142,
+          "ci_low": 0.438703532584236,
+          "ci_high": 1.176069729196445
+        },
+        {
+          "wiring": "shuffled",
+          "rung": "rung4_region_swap",
+          "lesion": "A_ctrl",
+          "task": "looming_threat",
+          "n": 25,
+          "mean_deficit_hz": 0.711560192765031,
+          "ci_low": 0.388231405094379,
+          "ci_high": 1.109521930417102
+        },
+        {
+          "wiring": "shuffled",
+          "rung": "rung4_region_swap",
+          "lesion": "A_ctrl",
+          "task": "vinegar",
+          "n": 27,
+          "mean_deficit_hz": 1.068492963281322,
+          "ci_low": 0.6873039154299,
+          "ci_high": 1.497462773354025
+        },
+        {
+          "wiring": "shuffled",
+          "rung": "rung4_region_swap",
+          "lesion": "B",
+          "task": "looming_threat",
+          "n": 26,
+          "mean_deficit_hz": 2.503254773537791,
+          "ci_low": 2.191374000614561,
+          "ci_high": 2.966304460261695
+        },
+        {
+          "wiring": "shuffled",
+          "rung": "rung4_region_swap",
+          "lesion": "B",
+          "task": "vinegar",
+          "n": 27,
+          "mean_deficit_hz": 0.724806492842911,
+          "ci_low": 0.386303768612157,
+          "ci_high": 1.114983887380252
+        },
+        {
+          "wiring": "shuffled",
+          "rung": "rung4_region_swap",
+          "lesion": "B_ctrl",
+          "task": "looming_threat",
+          "n": 29,
+          "mean_deficit_hz": 1.336442022605635,
+          "ci_low": 0.785581234965588,
+          "ci_high": 2.001589404849426
+        },
+        {
+          "wiring": "shuffled",
+          "rung": "rung4_region_swap",
+          "lesion": "B_ctrl",
+          "task": "vinegar",
+          "n": 26,
+          "mean_deficit_hz": 0.917578946311446,
+          "ci_low": 0.536290750540295,
+          "ci_high": 1.339563902584835
+        },
+        {
+          "wiring": "shuffled",
+          "rung": "rung5_spatial_swap",
+          "lesion": "A",
+          "task": "looming_threat",
+          "n": 43,
+          "mean_deficit_hz": 0.949819209862127,
+          "ci_low": 0.630358499298054,
+          "ci_high": 1.311444743594454
+        },
+        {
+          "wiring": "shuffled",
+          "rung": "rung5_spatial_swap",
+          "lesion": "A",
+          "task": "vinegar",
+          "n": 39,
+          "mean_deficit_hz": 0.78000860505237,
+          "ci_low": 0.475133819140308,
+          "ci_high": 1.113502837743715
+        },
+        {
+          "wiring": "shuffled",
+          "rung": "rung5_spatial_swap",
+          "lesion": "A_ctrl",
+          "task": "looming_threat",
+          "n": 46,
+          "mean_deficit_hz": 0.814653668203013,
+          "ci_low": 0.537799900336551,
+          "ci_high": 1.123789900238857
+        },
+        {
+          "wiring": "shuffled",
+          "rung": "rung5_spatial_swap",
+          "lesion": "A_ctrl",
+          "task": "vinegar",
+          "n": 43,
+          "mean_deficit_hz": 0.69000352020136,
+          "ci_low": 0.559422344186505,
+          "ci_high": 0.849744080458307
+        },
+        {
+          "wiring": "shuffled",
+          "rung": "rung5_spatial_swap",
+          "lesion": "B",
+          "task": "looming_threat",
+          "n": 50,
+          "mean_deficit_hz": 3.333207112112083,
+          "ci_low": 3.23471070708443,
+          "ci_high": 3.443286869852992
+        },
+        {
+          "wiring": "shuffled",
+          "rung": "rung5_spatial_swap",
+          "lesion": "B",
+          "task": "vinegar",
+          "n": 43,
+          "mean_deficit_hz": 0.505995879703778,
+          "ci_low": 0.293286128405344,
+          "ci_high": 0.745562728903173
+        },
+        {
+          "wiring": "shuffled",
+          "rung": "rung5_spatial_swap",
+          "lesion": "B_ctrl",
+          "task": "looming_threat",
+          "n": 47,
+          "mean_deficit_hz": 0.941807257739876,
+          "ci_low": 0.636131403830181,
+          "ci_high": 1.294949475431846
+        },
+        {
+          "wiring": "shuffled",
+          "rung": "rung5_spatial_swap",
+          "lesion": "B_ctrl",
+          "task": "vinegar",
+          "n": 43,
+          "mean_deficit_hz": 0.541181341654542,
+          "ci_low": 0.297264913882322,
+          "ci_high": 0.85662625061741
+        },
+        {
+          "wiring": "original",
+          "rung": "standard",
+          "lesion": "A",
+          "task": "looming_threat",
+          "n": 2,
+          "mean_deficit_hz": 1.964056242289182,
+          "ci_low": 0.073665713316244,
+          "ci_high": 3.85444677126212
+        },
+        {
+          "wiring": "original",
+          "rung": "standard",
+          "lesion": "A",
+          "task": "vinegar",
+          "n": 2,
+          "mean_deficit_hz": 0.098804605313477,
+          "ci_low": 0.092087171219067,
+          "ci_high": 0.105522039407886
+        },
+        {
+          "wiring": "original",
+          "rung": "standard",
+          "lesion": "A_ctrl",
+          "task": "looming_threat",
+          "n": 2,
+          "mean_deficit_hz": 1.998198862519693,
+          "ci_low": 0.120832848939842,
+          "ci_high": 3.875564876099544
+        },
+        {
+          "wiring": "original",
+          "rung": "standard",
+          "lesion": "A_ctrl",
+          "task": "vinegar",
+          "n": 1,
+          "mean_deficit_hz": 0.141441708194325,
+          "ci_low": 0.141441708194325,
+          "ci_high": 0.141441708194325
+        },
+        {
+          "wiring": "original",
+          "rung": "standard",
+          "lesion": "B",
+          "task": "looming_threat",
+          "n": 2,
+          "mean_deficit_hz": 5.179851651608507,
+          "ci_low": 4.49598643025966,
+          "ci_high": 5.863716872957353
+        },
+        {
+          "wiring": "original",
+          "rung": "standard",
+          "lesion": "B",
+          "task": "vinegar",
+          "n": 2,
+          "mean_deficit_hz": 0.097187433709849,
+          "ci_low": 0.057111024890387,
+          "ci_high": 0.137263842529312
+        },
+        {
+          "wiring": "original",
+          "rung": "standard",
+          "lesion": "B_ctrl",
+          "task": "looming_threat",
+          "n": 1,
+          "mean_deficit_hz": 0.106045478231505,
+          "ci_low": 0.106045478231505,
+          "ci_high": 0.106045478231505
+        },
+        {
+          "wiring": "original",
+          "rung": "standard",
+          "lesion": "B_ctrl",
+          "task": "vinegar",
+          "n": 2,
+          "mean_deficit_hz": 0.090045260288317,
+          "ci_low": 0.082070483951243,
+          "ci_high": 0.09802003662539
+        }
+      ],
+      "wiring_test": {
+        "withheld": "native statistic invalid"
+      }
+    },
+    "separability_native": {
+      "score": 0.973605032160881,
+      "valid": true,
+      "responsive": true,
+      "min_norm": 0.788584954749013,
+      "pr": 1.930362112260805
+    },
+    "separability_test": {
+      "rung1_full_shuffle": {
+        "native": 0.973605032160881,
+        "n": 100,
+        "failed": 100,
+        "exceedances": 0,
+        "null_mean": null,
+        "effect": null,
+        "z": null,
+        "percentile": null,
+        "p": 1.0,
+        "p_holm": 1.0,
+        "reject": null
+      },
+      "rung2_sign_shuffle": {
+        "native": 0.973605032160881,
+        "n": 100,
+        "failed": 100,
+        "exceedances": 0,
+        "null_mean": null,
+        "effect": null,
+        "z": null,
+        "percentile": null,
+        "p": 1.0,
+        "p_holm": 1.0,
+        "reject": null
+      },
+      "rung3_degree_strength_swap": {
+        "native": 0.973605032160881,
+        "n": 100,
+        "failed": 100,
+        "exceedances": 0,
+        "null_mean": null,
+        "effect": null,
+        "z": null,
+        "percentile": null,
+        "p": 1.0,
+        "p_holm": 1.0,
+        "reject": null
+      },
+      "rung4_region_swap": {
+        "native": 0.973605032160881,
+        "n": 100,
+        "failed": 100,
+        "exceedances": 0,
+        "null_mean": null,
+        "effect": null,
+        "z": null,
+        "percentile": null,
+        "p": 1.0,
+        "p_holm": 1.0,
+        "reject": null
+      },
+      "rung5_spatial_swap": {
+        "native": 0.973605032160881,
+        "n": 100,
+        "failed": 100,
+        "exceedances": 0,
+        "null_mean": null,
+        "effect": null,
+        "z": null,
+        "percentile": null,
+        "p": 1.0,
+        "p_holm": 1.0,
+        "reject": null
+      }
+    }
+  }
+}
