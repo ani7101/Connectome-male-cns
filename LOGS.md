@@ -1381,3 +1381,10 @@ Final two jobs used about 35 seconds of user CPU each despite longer wall time. 
   ```
 
   Then `compare` and `plot_rl_vs_shuffle.py` as above. `python3 -m pytest -q -x` → 254 passed.
+
+## 2026-12-15 — MaleCNS talk and local replication protocol
+
+- Rebuilt the talk separately in `outputs/talk/latex-pi/` from the original LaTeX source. The local PDFs include 30 main slides, 13 discussion slides, 43 matching pages of PI questions and a 21-slide selection. The original directory remains unchanged.
+- Checked the analysis rules in `8090cb1` and `29237ac` against the results from `1468b6c`, learning comparison `cd03db5`, input manifest `661a6df` and manuscript tables. Distinguished the historical tests from the local prospective protocol. No external registration or simulation was performed.
+- Verified the R5 strength and R3 separation counts (0 and 5 of 5,000), conditional power calculation, four-seed lesion replication and 32-seed original interaction. Corrected the main drive to LPLC2 alone. Recorded the activity-screen, spatial coverage, NMF and single-anatomy limits.
+- `python3 -m pytest -v` reported 166 passed, 3 skipped in 33.38 s. Built with LuaLaTeX twice per view and inspected the rendered pages. No overfull boxes or missing characters in final logs. `unzip -t outputs/talk/latex-pi.zip` reported no errors. Only the protocol and this entry enter version control.

@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connectome: Resilience and Reliability</title>
+<meta name="description" content="Which functions of a whole fly central nervous system survive when its wiring is shuffled under progressively tighter constraints? A spiking simulation of MaleCNS with pre-registered Monte Carlo tests.">
+<meta property="og:title" content="Connectome: Resilience and Reliability">
+<meta property="og:description" content="A 165,122-neuron spiking model of the male fly CNS, tested against five nested wiring nulls.">
+<meta property="og:image" content="presentation/rig.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site/project.css">
+</head>
+<body>
+
+<nav class="topbar" aria-label="Page">
+  <a class="mark" href="#top">C:R&amp;R</a>
+  <div class="toc">
+    <a href="#abstract">Abstract</a><a href="#method">Method</a><a href="#resilience">Resilience</a><a href="#reliability">Reliability</a><a href="#learning">Learning</a><a href="experiment/">How it works</a><a href="#limits">Limitations</a><a href="#cite">Cite</a>
+  </div>
+  <a class="explore" href="presentation/">Interactive FlyScope →</a>
+</nav>
+
+<header class="hero" id="top">
+  <p class="venue">Project page · Neural Data Science · NYU Courant · 2026</p>
+  <h1>Connectome:<br><em>Resilience</em> and <em>Reliability</em></h1>
+  <p class="lede">What does the exact wiring of a fly’s nervous system buy it? We simulate all 165,122 neurons of the male <i>Drosophila</i> central nervous system and ask which functions survive when the connectome is shuffled under five progressively tighter constraints.</p>
+  <p class="authors"><span>Anirudh Raghav</span><span>Gangwon Suh</span></p>
+  <p class="affil">Courant Institute of Mathematical Sciences, New York University</p>
+  <div class="links">
+    <span class="btn disabled" title="Manuscript in preparation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z M14 2v6h6"/></svg>Paper <small>coming soon</small></span>
+    <a class="btn" href="https://github.com/ani7101/Connectome-male-cns"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2-6-2.5m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 0 0-6 0C6.8 2.3 5.8 2.6 5.8 2.6a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4.4 9c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2v3.5"/></svg>Code</a>
+    <a class="btn" href="experiment/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h3l2-6 4 12 2-6h5"/></svg>How it works</a>
+    <a class="btn" href="presentation/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/></svg>Interactive FlyScope</a>
+    <a class="btn" href="https://github.com/ani7101/Connectome-male-cns/tree/master/outputs/power-study"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Result tables</a>
+  </div>
+</header>
+
+<section class="teaser" aria-labelledby="teaserCap">
+  <div class="teaser-grid">
+    <div class="ladder-stage">
+      <svg id="ladderSvg" viewBox="0 0 640 400" role="img" aria-label="Toy network rewired according to the selected rung"></svg>
+      <div class="rung-picker" role="radiogroup" aria-label="Wiring rung">
+        <button data-rung="0" aria-checked="true" role="radio">Native</button>
+        <button data-rung="1" role="radio">R1</button>
+        <button data-rung="2" role="radio">R2</button>
+        <button data-rung="3" role="radio">R3</button>
+        <button data-rung="4" role="radio">R4</button>
+        <button data-rung="5" role="radio">R5</button>
+      </div>
+    </div>
+    <aside class="ladder-card" aria-live="polite">
+      <p class="kicker" id="rungKicker">Native wiring</p>
+      <h2 id="rungTitle">The reconstructed connectome</h2>
+      <p id="rungText"></p>
+      <ul class="keeps" id="rungKeeps"></ul>
+      <div class="readout" id="rungReadout"></div>
+    </aside>
+  </div>
+  <p class="caption" id="teaserCap"><b>Figure 1.</b> The wiring ladder on a toy network (regions: visual, central, olfactory; ● inputs, ◆ readouts; red: the native input-to-readout routes, and whichever of those exact connections a rung keeps). Each rung rewires the native graph while keeping more of it fixed. The numbers on the right are the real MaleCNS results: the mean looming + vinegar response of 5,000 shuffled brains per rung, against the native brain.</p>
+</section>
+
+<main>
+
+<section id="abstract" class="block">
+  <h2 class="sec"><span>01</span>Abstract</h2>
+  <div class="prose two">
+    <p>Whole-brain connectomes now let us ask whether specific synaptic wiring matters for function, or whether any graph with the same coarse statistics would do. We drive a leaky integrate-and-fire model of the full male <i>Drosophila</i> central nervous system (MaleCNS v1.0; 165,122 neurons, 6.2 million signed connections) with three sensory probes (a looming threat, a food odor and a courtship target) and compare the native wiring against a ladder of five nested null models, each of which preserves more of the real graph: signs, degrees and synaptic strengths, the source and target superclasses, and finally physical proximity.</p>
+    <p>In pre-registered Monte Carlo rank tests with Holm correction, the native brain gives a larger sensory response than every one of 5,000 spatially constrained surrogates (Glass’s Δ = 41.5), while the separation of tasks in a shared NMF latent space beats only degree-preserving shuffles. Targeted lesions give a robust single dissociation on the native brain (32 seeds, <i>p</i> = 10<sup>−4</sup>), but its advantage over shuffles did not survive the confirmatory rerun. Learning only synaptic gains on the native wiring beats native and random weight changes of the same size, at a cost to untrained pathways. We report where the simulated brain agrees with published physiology and where it does not.</p>
+  </div>
+  <div class="facts" id="facts"></div>
+</section>
+
+<section id="method" class="block">
+  <h2 class="sec"><span>02</span>Method</h2>
+  <div class="steps3">
+    <article>
+      <p class="kicker">Simulate</p>
+      <h3>Paired trials on the whole CNS</h3>
+      <p>MaleCNS v1.0 (Berg et al., 2025), thresholded at five synapses, signed by predicted transmitter. Every graph drives the same current-based LIF model (after Shiu et al., 2024). Each 1 s trial pairs a stimulus with a blank that shares its noise; the score is the readout rate over the final 750 ms, minus blank.</p>
+      <p class="small">Drive is calibrated once, on the intact graph, from the <em>input</em> population only — so calibration cannot favour native wiring.</p>
+    </article>
+    <article>
+      <p class="kicker">Probe</p>
+      <h3>Three sensory pathways</h3>
+      <dl class="probes">
+        <dt>Looming threat</dt><dd>LPLC2 ramp → DNp01 giant-fibre escape</dd>
+        <dt>Vinegar</dt><dd>DM1 / VA2 receptor neurons → γ Kenyon cells and MBONs</dd>
+        <dt>Courtship</dt><dd>LC10a with pC1 arousal → DNa02, pIP10 (descriptive)</dd>
+      </dl>
+      <p class="small">The primary response <i>H</i> averages looming and vinegar. Task separation <i>S</i> is the mean angular distance between the three tasks in one NMF basis fitted to native and surrogates together (<i>k</i> = 12, 81% explained).</p>
+    </article>
+    <article>
+      <p class="kicker">Test</p>
+      <h3>Exact, pre-registered nulls</h3>
+      <p>Besag–Clifford sampling: one walk from the native graph to a hub, then independent continuations give exchangeable surrogates. The p-value is the native graph’s rank; Holm’s procedure covers the five rungs. An effect is <b>relevant</b> only if it is significant <em>and</em> the upper 95% bound on the share of shuffles ≥ native is at most 1%.</p>
+      <p class="small">Guard, task set, calibration seed and run design were committed before the confirmatory rerun (fresh seed 20261213).</p>
+    </article>
+  </div>
+  <a class="howto" href="experiment/"><span class="kicker">Interactive explainer</span><b>How the experiment works</b><span>Run a live spiking network in your browser and follow one trial from individual spikes to the rank test, lesions and NMF →</span></a>
+
+  <figure class="fig">
+    <table class="ladder-table">
+      <thead><tr><th>Rung</th><th>Rewiring rule</th><th>Keeps</th><th>Valid brains</th></tr></thead>
+      <tbody>
+        <tr><td>R1</td><td>Place signed weights on random distinct off-diagonal pairs</td><td>edge count, weight values</td><td class="bad">0 / 5,000</td></tr>
+        <tr><td>R2</td><td>As R1, within each presynaptic sign class</td><td>+ which neurons excite or inhibit</td><td class="bad">0 / 5,000</td></tr>
+        <tr><td>R3</td><td>Swap equal-weight edges A→B, C→D ⇒ A→D, C→B</td><td>+ every in/out degree and signed strength</td><td>5,000 / 5,000</td></tr>
+        <tr><td>R4</td><td>R3 swaps that preserve source and target superclass</td><td>+ the region-to-region edge matrix</td><td>5,000 / 5,000</td></tr>
+        <tr><td>R5</td><td>R4 swaps between nearby neurons only</td><td>+ wiring length (distance ≤ radius)</td><td>5,000 / 5,000</td></tr>
+      </tbody>
+    </table>
+    <figcaption><b>Table 1.</b> Five nested wiring controls. R1 and R2 brains fail the activity guard (runaway firing). The tests count them against the native brain (<i>p</i> = 1), so the informative comparisons are R3–R5.</figcaption>
+  </figure>
+</section>
+
+<section id="resilience" class="block">
+  <h2 class="sec"><span>03</span>Resilience · what survives rewiring</h2>
+  <p class="prose">Two properties of the same brain respond very differently to the ladder. The sensory response depends on <em>which</em> partners each neuron contacts: no spatially constrained shuffle reaches it. Task separation is carried at a coarser scale: shuffles that keep the region-to-region matrix already reproduce it.</p>
+
+  <figure class="fig">
+    <div class="smalls" id="figH1"></div>
+    <div class="smalls" id="figSep"></div>
+    <figcaption><b>Figure 2.</b> Confirmatory null distributions, 5,000 surrogates per rung (square-root count axis). <span class="swatch native"></span>native brain. Top: sensory response <i>H</i> (Hz). Bottom: task separation <i>S</i>. Each panel reports how many shuffles reach the native value and the Holm-adjusted <i>p</i>.</figcaption>
+  </figure>
+
+  <div class="callouts">
+    <div><p class="big">0 / 5,000</p><p>R5 brains reach the native sensory response. Glass’s Δ = 41.5; relevant at α = 0.05.</p></div>
+    <div><p class="big">5 / 5,000</p><p>R3 brains reach the native task separation; at R4 and R5 the native value sits inside the null.</p></div>
+    <div><p class="big">14.1 Hz</p><p>Native lesion dissociation index, 32 seeds, 95% CI 12.0–16.3. Only one lesion impairs its own task, so it is a single dissociation.</p></div>
+  </div>
+
+  <figure class="fig split">
+    <div id="figLesion"></div>
+    <figcaption><b>Figure 3.</b> Lesions on the native brain. Left: per-seed double-dissociation index (DDI), mean and 95% CI; exact sign-flip test, 10,000 flips. Right: the per-lesion deficits behind it. Lesion B (looming) removes the escape response; lesion A (γ Kenyon-cell outputs) <em>raises</em> the vinegar readout, a model artefact traced to the DPM transmitter sign.</figcaption>
+  </figure>
+</section>
+
+<section id="reliability" class="block">
+  <h2 class="sec"><span>04</span>Reliability · does it hold up</h2>
+  <p class="prose">We ran every test at three draw budgets, the last as a pre-registered rerun on a fresh seed, calibrated the whole procedure on structureless networks, and grew the native seed count until the lesion estimate settled. Effects that survive all of it are reported as findings; the rest as not replicated.</p>
+
+  <figure class="fig">
+    <div id="figGrid"></div>
+    <figcaption><b>Figure 4.</b> Replication across runs. Each cell is one rung of one test in one run; the number is the share of shuffles ≥ native (π). Filled cells are Holm-significant at α = 0.05. The sensory response and the R3 separability result replicate; the lesion advantage over shuffles at R5 does not survive the confirmatory rerun. R1–R2 are omitted (always <i>p</i> = 1).</figcaption>
+  </figure>
+
+  <div class="pair">
+    <figure class="fig">
+      <div id="figCalib"></div>
+      <figcaption><b>Figure 5.</b> Known-null calibration: false-positive rate of the full pipeline on 500 structureless networks per rung, at the production swap budget. All rungs sit near the nominal 5%.</figcaption>
+    </figure>
+    <figure class="fig">
+      <div id="figSeeds"></div>
+      <figcaption><b>Figure 6.</b> Native lesion DDI as seeds are added. The two-seed pilot overstated the effect; from 12 seeds on, the estimate is stable.</figcaption>
+    </figure>
+  </div>
+
+  <figure class="fig">
+    <div id="figLit"></div>
+    <figcaption><b>Figure 7.</b> 27 checks of the simulated brain against published experiments. Nine agree, five partly agree, nine disagree and four cannot be compared. Most disagreements sit in the mushroom body, where simulated γ Kenyon cells fire around 36 Hz while recordings show near silence. Hover a square to name the check; all 27 are listed in <a href="presentation/#validation">FlyScope → Sources vs model</a>.</figcaption>
+  </figure>
+</section>
+
+<section id="learning" class="block">
+  <h2 class="sec"><span>05</span>Learning on a fixed wiring</h2>
+  <p class="prose">If shuffling the wiring hurts, can the native wiring be improved without changing a single connection? We learn one gain per block of synapses between 46 labelled cell groups (380 blocks, gains ×0.5 to ×2) with natural evolution strategies, then measure the tuned brain exactly as in the shuffle experiment.</p>
+  <figure class="fig wide">
+    <img src="docs/rl-base/vs-shuffle/rl_vs_shuffle_scale.png" alt="Share of the target reached by each condition: rungs 1 to 5, random weight changes, native and RL." loading="lazy">
+    <figcaption><b>Figure 8.</b> Every condition on one scale (100% = on target). Order: R1–R2 &lt; R3 &lt; R4 &lt; R5 &lt; random weight changes &lt; native &lt; learned gains. The learned brain beats 199 random weight changes of the same size overall (Holm <i>p</i> = 0.04), driven by the courtship readout.</figcaption>
+  </figure>
+  <figure class="fig split">
+    <div id="figUntrained"></div>
+    <figcaption><b>Figure 9.</b> Pathways the learner never saw, as response ÷ native (log scale). Shuffles over-drive backward walking and CO₂ avoidance; learned gains suppress them to 0.19× and 0.39×. Doing better on the trained tasks has a cost elsewhere.</figcaption>
+  </figure>
+</section>
+
+<section id="explore" class="block explore-block">
+  <a class="explore-card" href="presentation/">
+    <img src="presentation/rig.png" alt="" loading="lazy">
+    <div>
+      <p class="kicker">Interactive · runs in the browser</p>
+      <h2>FlyScope</h2>
+      <p>Replay paired trials, scrub through the null distributions draw by draw, rewire a toy network move by move and inspect every literature check.</p>
+      <span class="go">Open the visualizations →</span>
+    </div>
+  </a>
+  <ul class="deep">
+    <li><a href="presentation/#hypotheses">Hypotheses</a></li><li><a href="presentation/#simulation">Data &amp; simulation</a></li><li><a href="presentation/#statistics">Statistics &amp; design</a></li><li><a href="presentation/#shuffling">Shuffling method</a></li><li><a href="presentation/#validation">Sources vs model</a></li><li><a href="presentation/#results">Results</a></li><li><a href="presentation/#rl">RL</a></li><li><a href="presentation/#future">Future &amp; appendix</a></li>
+  </ul>
+</section>
+
+<section id="limits" class="block">
+  <h2 class="sec"><span>06</span>Limitations</h2>
+  <ul class="limits">
+    <li><b>One specimen, one model.</b> All results concern a simulated circuit built from a single male connectome with uniform LIF units. They say nothing directly about behaviour or evolutionary optimality.</li>
+    <li><b>Firing regimes disagree with physiology.</b> Kenyon cells and MBONs fire far above recorded rates; the DPM sign and neuromodulators are treated as fast synapses. A pre-registered model fix is the next step.</li>
+    <li><b>Courtship readout is weak.</b> The courtship probe failed the 1 Hz readiness gate on native wiring and is excluded from the primary response.</li>
+    <li><b>Lesion specificity is hub-dependent.</b> The native single dissociation is robust; its advantage over shuffles is not.</li>
+    <li><b>Few recordings.</b> The γ Kenyon-cell comparison uses three flies; about fifteen would give 80% power.</li>
+  </ul>
+</section>
+
+<section id="cite" class="block">
+  <h2 class="sec"><span>07</span>Cite</h2>
+  <div class="bib">
+    <button class="copy" type="button" data-copy="bibtex">Copy</button>
+<pre id="bibtex">@misc{raghav2026connectome,
+  title        = {Connectome: Resilience and Reliability},
+  author       = {Raghav, Anirudh and Suh, Gangwon},
+  year         = {2026},
+  institution  = {Courant Institute of Mathematical Sciences, New York University},
+  howpublished = {\url{https://ani7101.github.io/Connectome-male-cns/}}
+}</pre>
+  </div>
+  <p class="small ack">Connectome: MaleCNS v1.0 (Berg et al., 2025). Simulator after Shiu et al. (2024). γ Kenyon-cell recordings: Aragon et al. (2022), <i>eLife</i>, CC BY 4.0. Exact Monte Carlo tests: Besag &amp; Clifford (1989).</p>
+</section>
+
+</main>
+
+<footer class="foot">
+  <span>Anirudh Raghav · Gangwon Suh · NYU Courant</span>
+  <a href="https://github.com/ani7101/Connectome-male-cns">github.com/ani7101/Connectome-male-cns</a>
+</footer>
+
+<script src="presentation/results-data.js"></script>
+<script src="site/teaser.js"></script>
+<script src="site/figures.js"></script>
+</body>
+</html>
