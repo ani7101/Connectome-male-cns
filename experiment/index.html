@@ -17,7 +17,7 @@
 <nav class="topbar" aria-label="Page">
   <a class="mark" href="../">C:R&amp;R</a>
   <div class="toc">
-    <a href="#clock">Trial</a><a href="#neuron">Neuron</a><a href="#number">One number</a><a href="#rank">Rank test</a><a href="#guard">Guard</a><a href="#lesion">Lesions</a><a href="#nmf">NMF</a><a href="#kept">Kept &amp; lost</a>
+    <a href="#setup">Inputs</a><a href="#clock">Trial</a><a href="#neuron">Neuron</a><a href="#number">One number</a><a href="#rank">Rungs &amp; test</a><a href="#guard">Guard</a><a href="#lesion">Lesions</a><a href="#nmf">NMF</a><a href="#kept">Kept &amp; lost</a>
   </div>
   <a class="explore" href="../">← Project page</a>
 </nav>
@@ -28,11 +28,54 @@
   <p class="lede">One simulated trial, followed from individual spikes to the statistics on the project page. Hover any <span class="term" data-tip="Dotted underlines and most chart elements have an explanation like this one.">dotted term</span> or chart for an explanation.</p>
   <div class="note-box">The network running in sections 1–4 is a <b>60-neuron toy</b>, simulated live in your browser with exactly the update rule and parameters of the MaleCNS simulator (<code>src/connectome/sim.py</code>). Only the wiring is invented. Sections 5–8 show the <b>real MaleCNS results</b> (165,122 neurons).</div>
   <ul class="steps-toc">
-    <li><a href="#clock">1 · The trial</a></li><li><a href="#neuron">2 · One neuron</a></li><li><a href="#number">3 · Spikes → one number</a></li><li><a href="#rank">4 · Native vs shuffles</a></li><li><a href="#guard">5 · Activity guard</a></li><li><a href="#lesion">6 · Lesions</a></li><li><a href="#nmf">7 · NMF</a></li><li><a href="#kept">8 · What is kept</a></li>
+    <li><a href="#setup">0 · What goes in</a></li><li><a href="#clock">1 · The trial</a></li><li><a href="#neuron">2 · One neuron</a></li><li><a href="#number">3 · Spikes → one number</a></li><li><a href="#rank">4 · Rungs, hub &amp; test</a></li><li><a href="#guard">5 · Activity guard</a></li><li><a href="#lesion">6 · Lesions</a></li><li><a href="#nmf">7 · NMF</a></li><li><a href="#kept">8 · What is kept</a></li>
   </ul>
 </header>
 
 <main>
+
+<section id="setup" class="block">
+  <h2 class="sec"><span>00</span>What goes into a trial</h2>
+  <p class="prose">Everything below runs on one fixed wiring diagram, three sensory tasks and one neuron model. These are the real MaleCNS inputs used in every trial of the confirmatory run.</p>
+  <div class="facts2">
+    <div data-tip="Every neuron of the male central nervous system: brain, optic lobes and ventral nerve cord."><b>165,122</b><span>neurons</span></div>
+    <div data-tip="Neuron pairs joined by at least 5 synapses. The source file keeps pairs with 3 or more; pairs with 3–4 synapses are dropped."><b>6,206,071</b><span>connections (≥ 5 synapses)</span></div>
+    <div data-tip="Connection strength is the synapse count: smallest 5, median 9, largest 2,591."><b>5 – 2,591</b><span>synapses per connection</span></div>
+    <div data-tip="Sign from each neuron's predicted transmitter. 1,437 neurons have no confident sign; none of them has an outgoing connection, so they don't matter."><b>105,515 / 58,170</b><span>excitatory / inhibitory</span></div>
+    <div data-tip="Cell bodies without coordinates. Their connections can never move in R5, the spatial rung."><b>25,098</b><span>neurons without a position</span></div>
+  </div>
+
+  <h3 class="sub">The three tasks</h3>
+  <p class="small">Each task injects current into an <b>input</b> group and measures a <b>readout</b> group. The current is calibrated once on the native brain so the inputs fire about 40 Hz; shuffled brains get exactly the same current.</p>
+  <div class="tasks">
+    <div class="task">
+      <div class="tk" style="background:var(--native)">Looming threat</div>
+      <p><b>Input:</b> <span class="term" data-tip="Lobula plate/lobula columnar type 2: visual projection neurons that respond to an object expanding towards the fly.">185 LPLC2</span></p>
+      <p><b>Readout:</b> <span class="term" data-tip="The giant fibre descending neurons that trigger the escape jump. The code also names DN_escape, which does not exist in MaleCNS, so only these 2 cells are read.">2 DNp01</span> (giant fibre)</p>
+      <p><b>Stimulus:</b> current ramps from 30% to 100%, like an object coming closer</p>
+      <p class="res">native response <b>12.0 Hz</b></p>
+    </div>
+    <div class="task">
+      <div class="tk" style="background:var(--null)">Vinegar</div>
+      <p><b>Input:</b> <span class="term" data-tip="Olfactory receptor neurons of the two glomeruli that respond to vinegar: 74 from DM1 and 83 from VA2.">157 receptor neurons</span> (DM1, VA2)</p>
+      <p><b>Readout:</b> <span class="term" data-tip="1,557 γ Kenyon cells plus 97 mushroom-body output neurons (MBONs). Most of this readout is the γ Kenyon cells themselves.">1,654 cells</span> (γ KC + MBON)</p>
+      <p><b>Stimulus:</b> constant current</p>
+      <p class="res">native response <b>2.37 Hz</b></p>
+    </div>
+    <div class="task">
+      <div class="tk" style="background:#7a5ea8">Courtship</div>
+      <p><b>Input:</b> <span class="term" data-tip="Visual projection neurons that track a moving female.">275 LC10a</span> + <span class="term" data-tip="Courtship arousal neurons, driven at a weaker strength (modulation).">148 pC1</span></p>
+      <p><b>Readout:</b> <span class="term" data-tip="2 DNa02 (steering) and 2 pIP10 (courtship song).">4 cells</span> (DNa02, pIP10)</p>
+      <p><b>Stimulus:</b> constant current</p>
+      <p class="res">native response <b>≈ 0.2 Hz</b> · too weak, so left out of H</p>
+    </div>
+  </div>
+  <p class="small">The 765 stimulated neurons (185 + 157 + 275 + 148) are removed before NMF (section 7), because their activity is forced. Each brain runs <b>3 tasks × 2 seeds × (stimulus + blank) = 12</b> one-second simulations; the 25,000 shuffled brains of the confirmatory run need up to about 300,000 simulations of the full brain.</p>
+
+  <h3 class="sub">Superclasses: the brain's “departments”</h3>
+  <p class="small">Every neuron has three labels, from broad to specific: <b>superclass</b> (27, e.g. <code>visual_projection</code>) → class (22) → <b>cell type</b> (11,752, e.g. <code>LPLC2</code>). A superclass name says <i>where</i> (<code>ol</code> optic lobe, <code>cb</code> central brain, <code>vnc</code> nerve cord) and <i>what role</i> (<code>intrinsic</code> stays local, <code>sensory</code>, <code>motor</code>, <code>descending</code> brain → nerve cord). Superclasses are what R4 and R5 preserve, and what the activity guard checks one by one.</p>
+  <div class="panel scb" id="scBars"></div>
+</section>
 
 <section id="clock" class="block">
   <h2 class="sec"><span>01</span>The trial: one simulated second, run twice</h2>
@@ -100,7 +143,68 @@
 
 <section id="rank" class="block">
   <h2 class="sec"><span>04</span>From one brain to a test: native vs shuffles</h2>
-  <p class="prose">Steps 1–3 give one number per brain. We compute it for the native connectome and for 5,000 <span class="term" data-tip="Each rung rewires the native graph while keeping more of it fixed: R3 degrees, R4 the region-to-region matrix, R5 also wiring length.">shuffled brains per rung</span>, then ask where the native brain ranks. Press <b>draw</b> to add the real MaleCNS shuffles one batch at a time.</p>
+  <p class="prose">Steps 1–3 give one number per brain. We compute it for the native connectome and for 5,000 <span class="term" data-tip="Each rung rewires the native graph while keeping more of it fixed: R3 degrees, R4 the region-to-region matrix, R5 also wiring length.">shuffled brains per rung</span>, then ask where the native brain ranks.</p>
+  <h3 class="sub">How a shuffled brain is made</h3>
+  <div class="two-col">
+    <div class="panel" style="margin-top:12px">
+      <h3>One swap</h3>
+      <svg viewBox="0 0 420 170" style="width:100%;height:auto" aria-label="An edge swap">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#4a463c"/></marker></defs>
+        <g font-family="IBM Plex Mono" font-size="13" fill="#17150f">
+          <text x="10" y="18" fill="#8a8474">before</text><text x="250" y="18" fill="#8a8474">after</text>
+          <circle cx="30" cy="55" r="14" fill="#fffdf7" stroke="#17150f"/><text x="25" y="60">A</text>
+          <circle cx="150" cy="55" r="14" fill="#fffdf7" stroke="#17150f"/><text x="145" y="60">B</text>
+          <circle cx="30" cy="125" r="14" fill="#fffdf7" stroke="#17150f"/><text x="25" y="130">C</text>
+          <circle cx="150" cy="125" r="14" fill="#fffdf7" stroke="#17150f"/><text x="145" y="130">D</text>
+          <line x1="45" y1="55" x2="134" y2="55" stroke="#c8402a" stroke-width="2" marker-end="url(#ah)"/><text x="80" y="48" fill="#c8402a">7</text>
+          <line x1="45" y1="125" x2="134" y2="125" stroke="#2f6f6a" stroke-width="2" marker-end="url(#ah)"/><text x="80" y="118" fill="#2f6f6a">7</text>
+          <text x="190" y="95" font-size="20">→</text>
+          <circle cx="270" cy="55" r="14" fill="#fffdf7" stroke="#17150f"/><text x="265" y="60">A</text>
+          <circle cx="390" cy="55" r="14" fill="#fffdf7" stroke="#17150f"/><text x="385" y="60">B</text>
+          <circle cx="270" cy="125" r="14" fill="#fffdf7" stroke="#17150f"/><text x="265" y="130">C</text>
+          <circle cx="390" cy="125" r="14" fill="#fffdf7" stroke="#17150f"/><text x="385" y="130">D</text>
+          <line x1="283" y1="63" x2="377" y2="117" stroke="#c8402a" stroke-width="2" marker-end="url(#ah)"/>
+          <line x1="283" y1="117" x2="377" y2="63" stroke="#2f6f6a" stroke-width="2" marker-end="url(#ah)"/>
+        </g>
+      </svg>
+      <p class="small">Pick two connections with the <b>same synapse count</b> and exchange their targets: A→B, C→D become A→D, C→B. Cancelled if it would connect a neuron to itself or duplicate an existing connection. Every neuron keeps its number of connections and its total input and output strength; only <i>who talks to whom</i> changes. One shuffled brain = <b>≈ 62 million swap attempts</b> (10 per connection).</p>
+    </div>
+    <div class="panel" style="margin-top:12px">
+      <h3>The hub: making the contest fair</h3>
+      <svg viewBox="0 0 420 200" style="width:100%;height:auto" aria-label="Hub tree">
+        <g font-family="IBM Plex Mono" font-size="12" fill="#17150f">
+          <rect x="170" y="10" width="80" height="30" rx="8" fill="#17150f"/><text x="194" y="30" fill="#f4f1ea">HUB</text>
+          <g stroke="#8a8474" stroke-width="1.2">
+            <line x1="210" y1="40" x2="40" y2="130"/><line x1="210" y1="40" x2="120" y2="130"/><line x1="210" y1="40" x2="200" y2="130"/><line x1="210" y1="40" x2="280" y2="130"/><line x1="210" y1="40" x2="380" y2="130"/>
+          </g>
+          <line x1="210" y1="40" x2="40" y2="130" stroke="#c8402a" stroke-width="2.5" stroke-dasharray="5 3"/>
+          <circle cx="40" cy="145" r="15" fill="#c8402a"/><text x="14" y="182" fill="#c8402a">native</text>
+          <circle cx="120" cy="145" r="15" fill="#a9c6c2"/><text x="112" y="182">#1</text>
+          <circle cx="200" cy="145" r="15" fill="#a9c6c2"/><text x="192" y="182">#2</text>
+          <circle cx="280" cy="145" r="15" fill="#a9c6c2"/><text x="272" y="182">#3</text>
+          <text x="318" y="150" font-size="16">…</text>
+          <circle cx="380" cy="145" r="15" fill="#a9c6c2"/><text x="360" y="182">#5,000</text>
+          <text x="262" y="30" fill="#4a463c" font-size="11">each line = 62 M</text><text x="262" y="44" fill="#4a463c" font-size="11">swap attempts</text>
+        </g>
+      </svg>
+      <p class="small">Making every shuffle from native would leave them all “scrambled copies of native”. Instead: scramble native <b>once</b> to get a <span class="term" data-tip="A scrambled brain used only as a common starting point. It is never simulated or scored.">hub</span>, then make each of the 5,000 shuffles from the hub. A swap can be undone by the same swap, so native → hub is as likely as hub → native: native becomes <b>one more sibling</b> of the hub. If native were nothing special, it would be equally likely to land at any of the 5,001 positions (<span class="term" data-tip="Besag & Clifford (1989), Generalized Monte Carlo significance tests, Biometrika.">Besag–Clifford</span> sampling). Cost: every shuffle of a run shares one hub.</p>
+    </div>
+  </div>
+
+  <h3 class="sub">The five rungs</h3>
+  <table class="kept">
+    <thead><tr><th>Rung</th><th>Rule</th><th>Keeps</th><th>Destroys</th><th>Valid brains</th></tr></thead>
+    <tbody>
+      <tr><td><b>R1</b></td><td>Deal every weight onto a random neuron pair</td><td>number of connections, the weight values</td><td>hubs, signs per neuron, regions</td><td class="no2">0 / 5,000 (runaway)</td></tr>
+      <tr><td><b>R2</b></td><td>R1, but excitatory weights only from excitatory neurons (same for inhibitory)</td><td>+ each neuron's transmitter sign</td><td>hubs, regions</td><td class="no2">0 / 5,000 (runaway)</td></tr>
+      <tr><td><b>R3</b></td><td>Swaps between connections with equal synapse counts</td><td>+ every neuron's number and strength of connections</td><td>partners, regions</td><td class="yes">5,000 / 5,000</td></tr>
+      <tr><td><b>R4</b></td><td>R3, but both connections must run between the same pair of superclasses</td><td>+ the superclass-to-superclass matrix</td><td>which neurons inside each superclass pair</td><td class="yes">5,000 / 5,000</td></tr>
+      <tr><td><b>R5</b></td><td>R4, and the new connections must join cell bodies ≤ 20,000 units apart</td><td>+ short wiring length</td><td>only which nearby neuron of the right class</td><td class="yes">5,000 / 5,000</td></tr>
+    </tbody>
+  </table>
+  <p class="small" style="margin-top:10px">R1 and R2 deal at random and have no swap chain. In R5, connections longer than the radius and connections of neurons without a position never move: on MaleCNS 44% of connections change.</p>
+  <h3 class="sub">Where native ranks</h3>
+  <p class="small">Press <b>draw</b> to add the real shuffled brains, 500 at a time.</p>
   <div class="panel">
     <div class="row">
       <div><svg id="rankSvg" viewBox="0 0 760 300" style="width:100%;height:auto" aria-label="Null distribution filling up"></svg></div>
@@ -115,6 +219,36 @@
     </div>
   </div>
   <p class="small">All shuffles of a rung start from one intermediate <span class="term" data-tip="Besag–Clifford sampling: one random walk from the native graph to a hub, then independent walks from the hub. This makes native and shuffles exchangeable, so the rank gives an exact p-value.">hub graph</span>. Holm’s correction then accounts for testing five rungs, and a result counts as <span class="term" data-tip="Significant after Holm and the upper 95% bound on π is at most 1%: the native brain beats at least 99% of shuffles.">relevant</span> only if native beats at least 99% of shuffles.</p>
+  <h3 class="sub">From a count to a verdict</h3>
+  <div class="two-col">
+    <div class="panel" style="margin-top:12px">
+      <h3>Toy example: 9 shuffles</h3>
+      <p class="small">Native scores <b>7.18</b>. Shuffles score:</p>
+      <p class="mono-row"><span>1.2</span><span>0.7</span><span>3.4</span><span class="hit">8.0</span><span>0.4</span><span class="hit">invalid</span><span>2.2</span><span>0.9</span><span>5.1</span></p>
+      <p class="small"><b>k</b> = shuffles scoring at least native = <b>2</b> (8.0, and the invalid brain, which counts against native).</p>
+      <div class="formula">p = (1 + k) / (1 + n) = 3 / 10 = 0.30</div>
+      <p class="small">The +1 counts native as one of the 10 brains: if native were nothing special, ranking 3rd or better happens 3 times in 10. This is all a <span class="term" data-tip="Monte Carlo: the answer comes from generated random examples rather than a formula. Rank-based: only native's position in the sorted list matters, not the exact values.">rank-based Monte Carlo test</span> is.</p>
+    </div>
+    <div class="panel" style="margin-top:12px">
+      <h3>Holm: five rungs, five chances</h3>
+      <p class="small">Testing five rungs is like buying five lottery tickets, so each p is raised. Sort from smallest, multiply by 5, 4, 3, 2, 1, and stop at the first value above 0.05. Real H values:</p>
+      <table class="comp-table">
+        <tr><th>Rung</th><th>k / 5,000</th><th>p</th><th>×</th><th>Holm p</th></tr>
+        <tr><td>R5</td><td>0</td><td>0.0002</td><td>5</td><td class="yes"><b>0.001 ✓</b></td></tr>
+        <tr><td>R4</td><td>94</td><td>0.019</td><td>4</td><td class="no2">0.076 ✗ stop</td></tr>
+        <tr><td>R3</td><td>746</td><td>0.149</td><td>3</td><td>0.45</td></tr>
+        <tr><td>R1, R2</td><td>all invalid</td><td>1</td><td>2, 1</td><td>1</td></tr>
+      </table>
+      <p class="small">Then two more checks. <span class="term" data-tip="The upper end of the 95% Clopper–Pearson interval on k/n must be at most 1%. R5: 0 of 5,000 gives 0.07%.">Relevance</span>: native must beat at least 99% of shuffles. <span class="term" data-tip="Glass's Δ = (native − mean of shuffles) / SD of shuffles. R5: (7.18 − 0.90) / 0.15 ≈ 41.5. It measures distance from the shuffle cloud, not biological effect size.">Glass’s Δ</span>: how many shuffle SDs native sits above the shuffle mean (41.5 at R5).</p>
+    </div>
+  </div>
+  <table class="kept" style="margin-top:22px">
+    <thead><tr><th>Score</th><th>R3</th><th>R4</th><th>R5</th><th>Reading</th></tr></thead>
+    <tbody>
+      <tr><td><b>H</b> response</td><td>746 ≥ native · n.s.</td><td>94 · Holm 0.076 · n.s.</td><td class="yes"><b>0 · Holm 0.001 · Δ 41.5</b></td><td>The response needs native's specific partners: even keeping degrees, superclasses and wiring length is not enough.</td></tr>
+      <tr><td><b>S</b> separation</td><td class="yes"><b>5 · Holm 0.006</b></td><td>94 · n.s.</td><td>547 · n.s.</td><td>Task separation goes beyond degrees, but keeping the superclass matrix already reproduces it.</td></tr>
+    </tbody>
+  </table>
 </section>
 
 <section id="guard" class="block">

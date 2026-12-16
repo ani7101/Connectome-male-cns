@@ -8,6 +8,16 @@
   const txt = (x, y, s, a = "") => `<text x="${x}" y="${y}" font-family="IBM Plex Mono" font-size="12" fill="${C.ink2}" ${a}>${s}</text>`;
   const RUNG = {rung3_degree_strength_swap: "R3 · keeps degrees", rung4_region_swap: "R4 · keeps region matrix", rung5_spatial_swap: "R5 · keeps wiring length"};
 
+  // ---------- 0. superclass sizes (MaleCNS)
+  (() => {
+    const SC = [["ol_intrinsic", 89390, "Inside the optic lobe: visual processing"], ["cb_intrinsic", 32160, "Inside the central brain. Includes γ Kenyon cells, MBONs and pC1."], ["vnc_intrinsic", 13151, "Inside the ventral nerve cord"],
+      ["visual_projection", 9201, "Optic lobe → central brain. Includes LPLC2, LC4 and LC10a, the looming and courtship inputs.", 1], ["vnc_sensory", 6365, "Sensory input to the nerve cord: legs, wings, touch"],
+      ["cb_sensory", 4868, "Sensory input to the brain. Includes the vinegar olfactory receptor neurons.", 1], ["ol_sensory", 4114, "Photoreceptors"], ["ascending_neuron", 1846, "Nerve cord → brain"],
+      ["descending_neuron", 1314, "Brain → nerve cord commands. Includes DNp01, DNa02 and pIP10, the looming and courtship readouts.", 1], ["18 smaller groups", 2713, "vnc_motor 708, visual_centrifugal 563, sensory_ascending 537, unknown 516, cb_motor 107, vnc_efferent 94, cb_endocrine 72, ENS 47 and 10 groups under 25 cells. Groups under 200 cells are skipped by the activity guard."]];
+    document.getElementById("scBars").innerHTML = `<div class="lbl">neurons per superclass · red = contains task inputs or readouts</div>` + SC.map(([n, v, t, h]) =>
+      `<div class="bar${h ? " hl" : ""}" data-tip="<b>${n}</b>: ${v.toLocaleString("en-US")} neurons. ${t}"><span>${n}</span><i style="width:${Math.max(.6, v / 89390 * 100)}%"></i><span>${v.toLocaleString("en-US")}</span></div>`).join("");
+  })();
+
   // ---------- 4. rank test: refill the real histogram draw by draw
   const RK = {r: "rung3_degree_strength_swap", m: "H1", order: [], n: 0};
   function setup() {
