@@ -1,6 +1,6 @@
 # Male fly connectome experiments
 
-**Project page: [Connectome: Resilience and Reliability](https://ani7101.github.io/Connectome-male-cns/)** · Interactive visualizations: [FlyScope](https://ani7101.github.io/Connectome-male-cns/presentation/)
+**Project page: [Connectome: Resilience and Reliability](https://ani7101.github.io/Connectome-male-cns/)** · [How the experiment works](https://ani7101.github.io/Connectome-male-cns/experiment/) · Interactive visualizations: [FlyScope](https://ani7101.github.io/Connectome-male-cns/presentation/)
 
 **Does the wiring of a fly’s nervous system change how it responds to a looming object, a food odor, or a potential mate?** This project runs paired stimulus and blank trials in a spiking neural network, compares intact wiring with constrained rewires, lesions specific circuits to test for double dissociations, reduces whole-network responses with NMF before testing, and compares a simulated vinegar response with published fly recordings.
 

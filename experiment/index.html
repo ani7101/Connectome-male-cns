@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the experiment works · Connectome: Resilience and Reliability</title>
+<meta name="description" content="An interactive walk through one simulated trial, from spikes to the statistics: paired blanks, averaging, shuffle ranks, lesions and NMF.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../site/project.css">
+<link rel="stylesheet" href="explainer.css">
+</head>
+<body>
+<div id="tip" role="tooltip"></div>
+
+<nav class="topbar" aria-label="Page">
+  <a class="mark" href="../">C:R&amp;R</a>
+  <div class="toc">
+    <a href="#clock">Trial</a><a href="#neuron">Neuron</a><a href="#number">One number</a><a href="#rank">Rank test</a><a href="#guard">Guard</a><a href="#lesion">Lesions</a><a href="#nmf">NMF</a><a href="#kept">Kept &amp; lost</a>
+  </div>
+  <a class="explore" href="../">← Project page</a>
+</nav>
+
+<header class="hero small">
+  <p class="venue">Explainer · Connectome: Resilience and Reliability</p>
+  <h1>How the experiment <em>works</em></h1>
+  <p class="lede">One simulated trial, followed from individual spikes to the statistics on the project page. Hover any <span class="term" data-tip="Dotted underlines and most chart elements have an explanation like this one.">dotted term</span> or chart for an explanation.</p>
+  <div class="note-box">The network running in sections 1–4 is a <b>60-neuron toy</b>, simulated live in your browser with exactly the update rule and parameters of the MaleCNS simulator (<code>src/connectome/sim.py</code>). Only the wiring is invented. Sections 5–8 show the <b>real MaleCNS results</b> (165,122 neurons).</div>
+  <ul class="steps-toc">
+    <li><a href="#clock">1 · The trial</a></li><li><a href="#neuron">2 · One neuron</a></li><li><a href="#number">3 · Spikes → one number</a></li><li><a href="#rank">4 · Native vs shuffles</a></li><li><a href="#guard">5 · Activity guard</a></li><li><a href="#lesion">6 · Lesions</a></li><li><a href="#nmf">7 · NMF</a></li><li><a href="#kept">8 · What is kept</a></li>
+  </ul>
+</header>
+
+<main>
+
+<section id="clock" class="block">
+  <h2 class="sec"><span>01</span>The trial: one simulated second, run twice</h2>
+  <p class="prose">Every trial simulates <b>1,000 ms</b> in steps of <span class="term" data-tip="Every 0.5 ms all neurons are updated at once: 2,000 steps per run.">0.5 ms</span>. The first 250 ms is a <span class="term" data-tip="All neurons start at rest. Background input and noise bring the network to its ongoing activity. Nothing in this period is scored.">warm-up</span>. At 250 ms the stimulus switches on: current is injected straight into the task’s input neurons. The trial is run a second time as a <span class="term" data-tip="Same graph, same random seed, no stimulus. The background kicks and noise are identical step for step, so any difference is caused by the stimulus.">paired blank</span>. Press play and watch activity spread from the inputs to the readouts in the stimulus run but not in the blank.</p>
+  <div class="panel">
+    <div class="row">
+      <div>
+        <canvas id="raster" width="1200" height="620" aria-label="Spike rasters for the stimulus and blank runs"></canvas>
+        <canvas id="driveCv" width="1200" height="120" aria-label="Input current over time"></canvas>
+        <div class="legend-row">
+          <span><i style="background:#c8402a"></i>input cells (driven)</span><span><i style="background:#17150f"></i>relay cells</span><span><i style="background:#2f6f6a"></i>inhibitory relay</span><span><i style="background:#b07d1f"></i>readout cells (scored)</span><span><i style="background:#ece7db"></i>warm-up, not scored</span>
+        </div>
+      </div>
+      <div class="controls">
+        <div><div class="lbl">Task</div>
+          <div class="seg" id="taskSeg"><button data-task="const" aria-pressed="true" data-tip="Vinegar and courtship: a constant current from onset to the end.">Constant</button><button data-task="ramp" data-tip="Looming: the current ramps from 30% to 100% over 750 ms, like an object getting closer.">Looming ramp</button></div></div>
+        <div><div class="lbl">Seed</div>
+          <div class="seg"><button id="seedDown" aria-label="Previous seed">◀</button><button id="seedLbl" aria-pressed="true" data-tip="A seed fixes the random background and noise. A new seed is a new repeat on the same brain, not a new fly.">seed 0</button><button id="seedUp" aria-label="Next seed">▶</button></div></div>
+        <div style="display:flex;gap:8px"><button class="btn-s" id="play">▶ Play</button><button class="btn-s ghost" id="reset">Reset</button></div>
+        <div><div class="lbl">Clock</div><div class="stat" id="clockT">0 <small>ms</small></div><span class="phase" id="phase">Warm-up · not scored</span></div>
+        <div><div class="lbl">Readout spikes after onset</div><div class="stat" id="cntS">0 <small>stimulus</small></div><div class="stat" id="cntB" style="color:#8a8474">0 <small>blank</small></div></div>
+        <p class="small">Click a row in the raster to follow that neuron in section 2.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="neuron" class="block">
+  <h2 class="sec"><span>02</span>Inside one neuron</h2>
+  <p class="prose">Each neuron is a <span class="term" data-tip="A voltage that leaks back toward rest and fires a spike when it crosses a threshold. The same model class as Shiu et al. (2024).">leaky integrate-and-fire</span> unit. Every step it adds three inputs: kicks from partners that just spiked (the only place the <b>wiring</b> enters), random background kicks, and small voltage noise. Input cells also receive the stimulus current. When the voltage reaches the threshold it spikes, resets and rests for 2 ms.</p>
+  <div class="panel">
+    <div class="row">
+      <div>
+        <canvas id="vCv" width="1200" height="380" aria-label="Membrane voltage of the selected neuron"></canvas>
+        <div class="legend-row"><span><i style="background:#c8402a"></i>stimulus run</span><span><i style="background:#b5ae9e"></i>blank run (same noise)</span><span>dashed: threshold −45 mV and rest −52 mV</span></div>
+      </div>
+      <div>
+        <div class="lbl">Following</div><div class="stat" id="nName">readout 1</div>
+        <table class="params" style="margin-top:12px">
+          <tr><td><span class="term" data-tip="Where the voltage settles, and where it returns after a spike.">Rest / reset</span></td><td>−52 mV</td></tr>
+          <tr><td><span class="term" data-tip="A spike fires when the voltage reaches this, 7 mV above rest.">Threshold</span></td><td>−45 mV</td></tr>
+          <tr><td><span class="term" data-tip="How fast the voltage leaks back to rest.">Membrane τ</span></td><td>20 ms</td></tr>
+          <tr><td><span class="term" data-tip="How long one incoming spike keeps pushing the voltage.">Synaptic τ</span></td><td>5 ms</td></tr>
+          <tr><td><span class="term" data-tip="Kick per incoming spike = 0.15 × signed synapse count. Inhibitory synapses are scaled by 1.1.">Synapse kick</span></td><td>0.15 × count</td></tr>
+          <tr><td><span class="term" data-tip="Random kicks standing in for all the inputs the model leaves out. About 25 per second, strength 4.5.">Background</span></td><td>25 Hz × 4.5</td></tr>
+          <tr><td><span class="term" data-tip="Gaussian jitter added to the voltage every step (SD 1 mV).">Noise</span></td><td>1 mV</td></tr>
+          <tr><td><span class="term" data-tip="After a spike the neuron is held at reset.">Refractory</span></td><td>2 ms</td></tr>
+          <tr><td><span class="term" data-tip="Set once on the native brain so input cells fire about 40 Hz, then reused for every shuffled and lesioned brain. It never looks at the readout.">Stimulus current</span></td><td>calibrated</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="number" class="block">
+  <h2 class="sec"><span>03</span>From spikes to one number</h2>
+  <p class="prose">The scores on the project page are averages, taken in a fixed order. Each box below is computed live from the toy trial above. Change the seed or task and the numbers follow.</p>
+  <div class="pipe" id="pipe"></div>
+  <div class="panel">
+    <h3>What averaging over time throws away</h3>
+    <p class="small" style="margin-top:0">Both spike trains below have the same number of spikes after onset, so they get exactly the same rate. One fires a burst at onset, the other spreads out. The project’s scores cannot tell them apart. Only the γ Kenyon-cell comparison with recorded flies and the FlyScope playback use the time course.</p>
+    <svg id="timingSvg" viewBox="0 0 900 150" style="width:100%;height:auto" aria-label="Two spike trains with equal counts and different timing"></svg>
+  </div>
+</section>
+
+<section id="rank" class="block">
+  <h2 class="sec"><span>04</span>From one brain to a test: native vs shuffles</h2>
+  <p class="prose">Steps 1–3 give one number per brain. We compute it for the native connectome and for 5,000 <span class="term" data-tip="Each rung rewires the native graph while keeping more of it fixed: R3 degrees, R4 the region-to-region matrix, R5 also wiring length.">shuffled brains per rung</span>, then ask where the native brain ranks. Press <b>draw</b> to add the real MaleCNS shuffles one batch at a time.</p>
+  <div class="panel">
+    <div class="row">
+      <div><svg id="rankSvg" viewBox="0 0 760 300" style="width:100%;height:auto" aria-label="Null distribution filling up"></svg></div>
+      <div class="controls">
+        <div><div class="lbl">Rung</div><div class="seg" id="rungSeg"><button data-r="rung3_degree_strength_swap" aria-pressed="true">R3</button><button data-r="rung4_region_swap">R4</button><button data-r="rung5_spatial_swap">R5</button></div></div>
+        <div><div class="lbl">Measure</div><div class="seg" id="measSeg"><button data-m="H1" aria-pressed="true" data-tip="H: mean looming + vinegar readout response, Hz.">Response H</button><button data-m="separability" data-tip="S: task separation in the NMF space (section 7).">Separation S</button></div></div>
+        <div style="display:flex;gap:8px"><button class="btn-s" id="drawBtn">Draw 500</button><button class="btn-s ghost" id="drawAll">All 5,000</button></div>
+        <div><div class="lbl">Shuffles drawn</div><div class="stat" id="nDrawn">0</div></div>
+        <div><div class="lbl"><span class="term" data-tip="π: the share of shuffled brains that score at least as high as the native brain.">≥ native (π)</span></div><div class="stat" id="nAbove">–</div></div>
+        <div><div class="lbl"><span class="term" data-tip="Monte Carlo p = (1 + number of shuffles ≥ native) / (1 + number of shuffles). The +1 counts the native brain itself, so p is never 0.">p-value</span></div><div class="stat" id="pVal">–</div></div>
+      </div>
+    </div>
+  </div>
+  <p class="small">All shuffles of a rung start from one intermediate <span class="term" data-tip="Besag–Clifford sampling: one random walk from the native graph to a hub, then independent walks from the hub. This makes native and shuffles exchangeable, so the rank gives an exact p-value.">hub graph</span>. Holm’s correction then accounts for testing five rungs, and a result counts as <span class="term" data-tip="Significant after Holm and the upper 95% bound on π is at most 1%: the native brain beats at least 99% of shuffles.">relevant</span> only if native beats at least 99% of shuffles.</p>
+</section>
+
+<section id="guard" class="block">
+  <h2 class="sec"><span>05</span>The activity guard</h2>
+  <p class="prose">Before a shuffled brain is ranked, every trial is checked against the native brain’s normal activity, region by region (regions under 200 cells are skipped). A brain whose firing has run away or gone silent is <b>invalid</b>, and invalid brains count <em>against</em> the native brain, so a broken network can never make native look good.</p>
+  <div class="panel"><svg id="guardSvg" viewBox="0 0 900 190" style="width:100%;height:auto" aria-label="Valid shuffled brains per rung"></svg></div>
+</section>
+
+<section id="lesion" class="block">
+  <h2 class="sec"><span>06</span>Lesions: does each circuit do one job?</h2>
+  <p class="prose">A lesion removes every outgoing synapse of a cell population, then the same paired trial is run on the same seed. Because any lesion of that size could hurt, each one gets a <span class="term" data-tip="Same number of cells, drawn from the same regions and with similar connectivity, never touching the target or readout cells.">matched random control</span>, and only the damage beyond the control counts.</p>
+  <div class="lesion-grid">
+    <div class="panel">
+      <h3>Try it on the toy network</h3>
+      <p class="small" style="margin-top:0">Lesion the 8 relay cells most strongly driven by the inputs, or 8 random relay cells as the control. Deficit = intact response − lesioned response, averaged over 6 seeds.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-s" id="lesRun" data-tip="Recomputes the lesion and control on the current task, over 6 seeds.">Re-run lesion + control</button></div>
+      <div id="lesOut" style="margin-top:12px"></div>
+    </div>
+    <div class="panel">
+      <h3>MaleCNS, native brain, 32 seeds</h3>
+      <p class="small" style="margin-top:0">Specific deficits d′ in Hz (positive = the lesion reduced the response). Hover a cell.</p>
+      <div class="cell2" id="lesGrid"></div>
+      <div class="formula" id="ddiF" style="margin-top:14px"></div>
+      <div id="ddiChecks" style="margin-top:8px"></div>
+    </div>
+  </div>
+</section>
+
+<section id="nmf" class="block">
+  <h2 class="sec"><span>07</span>NMF: the whole brain in twelve numbers</h2>
+  <p class="prose">The readouts see a few hundred cells. NMF summarises the response of the entire brain, so we can ask whether the three tasks recruit different patterns. Hover each step.</p>
+  <div class="flow">
+    <div data-tip="Stimulus rate − blank rate for every neuron, from the 750 ms window."><b>165,122</b>per-neuron responses</div><span>→</span>
+    <div data-tip="The directly stimulated input and modulator cells respond the same on every wiring, so they are removed."><b>−765</b>driven cells dropped</div><span>→</span>
+    <div data-tip="Average within each cell type. A type of 300 neurons becomes one value, as does a type of 2."><b>1 / type</b>cell-type averages</div><span>→</span>
+    <div data-tip="NMF needs non-negative numbers, so each type becomes 'type+' (rose) and 'type−' (fell)."><b>× 2</b>sign split</div><span>→</span>
+    <div data-tip="One basis fitted to all valid trials of native and shuffled brains together, so all are measured with the same ruler. Capped at 12 components, which explain 81% of the variance."><b>12</b>components</div><span>→</span>
+    <div data-tip="Average each task's loadings over seeds, then S = mean over task pairs of (1 − cosine similarity)."><b>S</b>task separation</div>
+  </div>
+  <div class="lesion-grid">
+    <div class="panel">
+      <h3>The twelve components (confirmatory fit)</h3>
+      <table class="comp-table" id="compTable"></table>
+    </div>
+    <div class="panel">
+      <h3>What S measures</h3>
+      <p class="small" style="margin-top:0">Each task becomes a vector of loadings. Drag to make the tasks share more components and watch S fall. S = 1: completely different patterns; S = 0: the same pattern.</p>
+      <input type="range" id="shareR" min="0" max="100" value="2" aria-label="How much the tasks share components">
+      <svg id="cosSvg" viewBox="0 0 460 220" style="width:100%;height:auto" aria-label="Task loading vectors"></svg>
+      <div class="stat" id="sVal"></div>
+      <svg id="sRungs" viewBox="0 0 460 170" style="width:100%;height:auto;margin-top:10px" aria-label="Mean S per rung, MaleCNS"></svg>
+    </div>
+  </div>
+</section>
+
+<section id="kept" class="block">
+  <h2 class="sec"><span>08</span>What is kept, and what is lost</h2>
+  <table class="kept">
+    <thead><tr><th>Quantity</th><th>Used in</th><th>Kept?</th></tr></thead>
+    <tbody>
+      <tr><td>Per-neuron rate after onset, stimulus and blank</td><td>Every score on the project page</td><td class="yes">Saved per trial (3 × 165,122 values)</td></tr>
+      <tr><td>Spike counts in 50 ms bins</td><td>FlyScope playback, γ Kenyon-cell comparison, spectra</td><td class="no2">Computed while simulating; not saved in the sweep archives</td></tr>
+      <tr><td>Exact spike times</td><td>—</td><td class="no2">Not saved</td></tr>
+      <tr><td>Differences between neurons of one type</td><td>Readouts (mean), NMF (type average)</td><td class="no2">Averaged away</td></tr>
+      <tr><td>Differences between seeds</td><td>Sign-flip test, confidence intervals</td><td class="yes">Kept until the final average</td></tr>
+    </tbody>
+  </table>
+  <p class="small" style="margin-top:14px">Analyses of timing (latency, bursts, time-resolved NMF) would need the simulations re-run with binned output. The interactive replays of the full model are in <a href="../presentation/">FlyScope</a>.</p>
+</section>
+
+</main>
+
+<footer class="foot">
+  <span>Anirudh Raghav · Gangwon Suh · NYU Courant</span>
+  <a href="../">← Connectome: Resilience and Reliability</a>
+</footer>
+
+<script src="../presentation/results-data.js"></script>
+<script src="lif.js"></script>
+<script src="trial.js"></script>
+<script src="analysis.js"></script>
+</body>
+</html>

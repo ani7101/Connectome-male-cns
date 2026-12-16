@@ -91,6 +91,9 @@ svg .hero{font:600 30px ui-monospace,Menlo,monospace}
 /* the panel takes the scene's height and scrolls inside, like the demo's fixed layout */
 @media(min-width:841px){#sectionView .svpanel{contain:size;overflow:hidden}#sectionView .svbody{padding-right:4px}}
 .svbody::-webkit-scrollbar{width:6px}.svbody::-webkit-scrollbar-thumb{background:#2b3b4b;border-radius:3px}
+#explainLink{margin-left:auto;font-size:14px;color:#ccd7e1;text-decoration:none;white-space:nowrap}
+#explainLink:hover{color:#fff}
+#explainLink+#projectLink{margin-left:0}
 #projectLink{margin-left:auto;font-size:14px;color:#ccd7e1;text-decoration:none;white-space:nowrap}
 #projectLink:hover{color:#fff}
 #projectLink+#about{margin-left:0}

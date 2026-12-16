@@ -160,6 +160,11 @@ h2.sec span { font: 500 14px var(--mono); color: var(--native); letter-spacing: 
 .ax { stroke: var(--ink); stroke-width: 1; }
 .grid-l { stroke: var(--rule); stroke-width: 1; }
 
+.howto { display: block; margin-top: 30px; padding: 20px 24px; border: 1px solid var(--ink); border-radius: 14px; text-decoration: none; background: #fffdf7; transition: transform .15s, box-shadow .15s; }
+.howto:hover { transform: translateY(-2px); box-shadow: 0 16px 30px -24px rgba(23, 21, 15, .6); color: var(--ink); }
+.howto b { display: block; font: 500 26px/1.2 var(--serif); margin: 2px 0 6px; }
+.howto > span:last-child { color: var(--ink-2); font-size: 15.5px; }
+
 /* explore */
 .explore-block { border-top: 0; }
 .explore-card {
